@@ -22,6 +22,7 @@ Route::prefix('app')->middleware(['auth', 'verified'])->group(function () {
 
             Route::livewire('members', 'pages::ensembles.admin.members')->name('members');
             Route::livewire('members/invite', 'pages::ensembles.admin.invite')->name('members.invite');
+            Route::livewire('members/{member}', 'pages::ensembles.admin.member')->whereNumber('member')->name('members.show');
         });
 });
 

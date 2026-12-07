@@ -4,6 +4,7 @@ use App\Enums\SecLevel;
 use App\Models\Ensemble;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
@@ -69,7 +70,7 @@ test('the members page lists the members with their security levels', function (
         ->assertDontSee($outsider->email);
 });
 
-test('the active members stat leaves out guests and shows them as an aside', function () {
+test('the members stat counts active members and guests', function () {
     $ensemble = Ensemble::factory()->create();
     $admin = adminSectionUser($ensemble, SecLevel::Admin);
     adminSectionUser($ensemble, SecLevel::Moderator);
@@ -81,23 +82,11 @@ test('the active members stat leaves out guests and shows them as an aside', fun
     adminSectionUser($other, SecLevel::Member);
     adminSectionUser($other, SecLevel::Guest);
 
-    $this->actingAs($admin)->get(route('ensembles.admin.index', $ensemble))
-        ->assertOk()
-        ->assertSeeInOrder(['Active members', 'data-test="active-members-count"', '3', 'data-test="guests-aside"', '+ 2 guests'], false);
-});
+    $page = Livewire::actingAs($admin)->test('pages::ensembles.admin.index', ['ensemble' => $ensemble]);
 
-test('the guests aside is singular for one guest and hidden when there are none', function () {
-    $ensemble = Ensemble::factory()->create();
-    $admin = adminSectionUser($ensemble, SecLevel::Admin);
-
-    $this->actingAs($admin)->get(route('ensembles.admin.index', $ensemble))
-        ->assertDontSee('data-test="guests-aside"', false);
-
-    adminSectionUser($ensemble, SecLevel::Guest);
-
-    $this->actingAs($admin)->get(route('ensembles.admin.index', $ensemble))
-        ->assertSee('+ 1 guest', false)
-        ->assertDontSee('+ 1 guests', false);
+    expect($page->instance()->memberStats)->toBe(['Active members' => 3, 'Guests' => 2]);
+    $page->assertSeeInOrder(['Active members', '3', 'Guests', '2'])
+        ->assertDontSee('Inactive members');
 });
 
 test('the admin home does not list members', function () {
@@ -107,6 +96,6 @@ test('the admin home does not list members', function () {
 
     $this->actingAs($admin)->get(route('ensembles.admin.index', $ensemble))
         ->assertOk()
-        ->assertSee('data-test="active-members-stat"', false)
+        ->assertSee('data-test="members-stat"', false)
         ->assertDontSee($member->email);
 });

@@ -16,10 +16,11 @@ class DeleteUser
     /**
      * Delete the user's account.
      *
-     * In every ensemble where the user is the only admin, the longest
-     * standing member at Member level or above becomes admin and is
-     * emailed. An ensemble with nobody to take over (no other members,
-     * or only guests) is deleted, since it cannot run without an admin.
+     * In every ensemble where the user is the only active admin, the
+     * longest standing active member at Member level or above becomes
+     * admin and is emailed. An ensemble with nobody to take over (no
+     * other active members, or only guests) is deleted, since it cannot
+     * run without an admin. Inactive people are never counted or promoted.
      */
     public function delete(User $user): void
     {
@@ -66,11 +67,12 @@ class DeleteUser
      */
     protected function ensemblesWithUserAsOnlyAdmin(User $user): Collection
     {
-        return $user->ensembles()
+        return $user->activeEnsembles()
             ->wherePivot('seclevel', SecLevel::Admin->value)
             ->get()
             ->filter(fn (Ensemble $ensemble): bool => $ensemble->users()
                 ->wherePivot('seclevel', SecLevel::Admin->value)
+                ->wherePivot('is_active', true)
                 ->where('users.id', '!=', $user->id)
                 ->doesntExist())
             ->values();
@@ -85,13 +87,14 @@ class DeleteUser
     }
 
     /**
-     * The longest standing member at Member level or above. Members who
+     * The longest standing active member at Member level or above. Members who
      * joined at the same moment are separated by who registered first.
      */
     protected function successor(Ensemble $ensemble, User $user): ?User
     {
         return $this->otherMembers($ensemble, $user)
             ->wherePivot('seclevel', '<=', SecLevel::Member->value)
+            ->wherePivot('is_active', true)
             ->orderBy('ensemble_user.created_at')
             ->orderBy('users.id')
             ->first();

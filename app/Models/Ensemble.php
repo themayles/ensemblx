@@ -34,7 +34,7 @@ class Ensemble extends Model
         return $this->belongsToMany(User::class)
             ->using(Membership::class)
             ->as('membership')
-            ->withPivot(['seclevel', 'is_committee'])
+            ->withPivot(['seclevel', 'is_committee', 'is_active'])
             ->withTimestamps();
     }
 
@@ -55,6 +55,21 @@ class Ensemble extends Model
     {
         $seclevel = $this->users()
             ->where('users.id', $user->id)
+            ->value('ensemble_user.seclevel');
+
+        return $seclevel === null ? null : SecLevel::from((int) $seclevel);
+    }
+
+    /**
+     * The user's security level in the ensemble, or null if they are not
+     * a member or their membership is inactive. Use this for what the
+     * user may do, since an inactive membership gives no access.
+     */
+    public function activeSecLevelOf(User $user): ?SecLevel
+    {
+        $seclevel = $this->users()
+            ->where('users.id', $user->id)
+            ->wherePivot('is_active', true)
             ->value('ensemble_user.seclevel');
 
         return $seclevel === null ? null : SecLevel::from((int) $seclevel);
@@ -87,7 +102,25 @@ class Ensemble extends Model
     }
 
     /**
-     * Remove a user from the ensemble.
+     * Make a member active or inactive in the ensemble.
+     *
+     * @throws LastAdminException
+     */
+    public function setMemberActive(User $user, bool $active): void
+    {
+        $this->users()->updateExistingPivot($user->id, ['is_active' => $active]);
+    }
+
+    /**
+     * Put a member on or take them off the committee.
+     */
+    public function setMemberCommittee(User $user, bool $committee): void
+    {
+        $this->users()->updateExistingPivot($user->id, ['is_committee' => $committee]);
+    }
+
+    /**
+     * Remove a user from the ensemble. Their account is kept.
      *
      * @throws LastAdminException
      */

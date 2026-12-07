@@ -12,7 +12,7 @@
 
             @php
                 $currentEnsemble = auth()->user()->currentEnsemble();
-                $ensembles = auth()->user()->ensembles()->orderBy('name')->get();
+                $ensembles = auth()->user()->activeEnsembles()->orderBy('name')->get();
             @endphp
 
             @if ($ensembles->count() > 1)
