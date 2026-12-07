@@ -19,6 +19,12 @@ new class extends Component {
             'password' => $this->currentPasswordRules(),
         ]);
 
+        if (Auth::user()?->isLastAdminOfAnEnsemble()) {
+            $this->addError('account', __('You are the only admin of an ensemble. Make another member an admin before deleting your account.'));
+
+            return;
+        }
+
         tap(Auth::user(), $logout(...))->delete();
 
         $this->redirect('/', navigate: true);
@@ -36,6 +42,8 @@ new class extends Component {
         </div>
 
         <flux:input wire:model="password" :label="__('Password')" type="password" viewable />
+
+        <flux:error name="account" />
 
         <div class="flex justify-end space-x-2 rtl:space-x-reverse">
             <flux:modal.close>
