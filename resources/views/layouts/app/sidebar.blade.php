@@ -11,32 +11,24 @@
             </flux:sidebar.header>
 
             <flux:sidebar.nav>
+                @foreach (auth()->user()->ensembles()->orderBy('name')->get() as $ensemble)
+                    <flux:sidebar.group :heading="$ensemble->name" class="grid">
+                        @if (in_array($ensemble->membership->seclevel, [\App\Enums\SecLevel::Admin, \App\Enums\SecLevel::Moderator], true))
+                            <flux:sidebar.item icon="shield-check" :href="route('ensembles.admin.members', $ensemble)" :current="request()->routeIs('ensembles.admin.*') && request()->route('ensemble')?->is($ensemble)" wire:navigate>
+                                {{ __('Admin') }}
+                            </flux:sidebar.item>
+                        @endif
+                    </flux:sidebar.group>
+                @endforeach
+
                 <flux:sidebar.group :heading="__('Platform')" class="grid">
                     <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
                         {{ __('Dashboard') }}
                     </flux:sidebar.item>
                 </flux:sidebar.group>
-
-                @foreach (auth()->user()->administeredEnsembles as $ensemble)
-                    <flux:sidebar.group :heading="$ensemble->name" class="grid">
-                        <flux:sidebar.item icon="shield-check" :href="route('ensembles.admin.members', $ensemble)" :current="request()->routeIs('ensembles.admin.*') && request()->route('ensemble')?->is($ensemble)" wire:navigate>
-                            {{ __('Admin') }}
-                        </flux:sidebar.item>
-                    </flux:sidebar.group>
-                @endforeach
             </flux:sidebar.nav>
 
             <flux:spacer />
-
-            <flux:sidebar.nav>
-                <flux:sidebar.item icon="folder-git-2" href="https://github.com/laravel/livewire-starter-kit" target="_blank">
-                    {{ __('Repository') }}
-                </flux:sidebar.item>
-
-                <flux:sidebar.item icon="book-open-text" href="https://laravel.com/docs/starter-kits#livewire" target="_blank">
-                    {{ __('Documentation') }}
-                </flux:sidebar.item>
-            </flux:sidebar.nav>
 
             <x-desktop-user-menu class="hidden lg:block" :name="auth()->user()->name" />
         </flux:sidebar>
