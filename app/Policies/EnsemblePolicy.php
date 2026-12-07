@@ -12,6 +12,14 @@ use App\Models\User;
 class EnsemblePolicy
 {
     /**
+     * Only someone who is Admin of at least one ensemble may create another.
+     */
+    public function create(User $user): bool
+    {
+        return $user->isAdminOfAnEnsemble();
+    }
+
+    /**
      * Only the ensemble's Admins and Moderators may use its Admin section.
      */
     public function administer(User $user, Ensemble $ensemble): bool
