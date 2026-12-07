@@ -16,6 +16,14 @@
                         {{ __('Dashboard') }}
                     </flux:sidebar.item>
                 </flux:sidebar.group>
+
+                @foreach (auth()->user()->administeredEnsembles as $ensemble)
+                    <flux:sidebar.group :heading="$ensemble->name" class="grid">
+                        <flux:sidebar.item icon="shield-check" :href="route('ensembles.admin.members', $ensemble)" :current="request()->routeIs('ensembles.admin.*') && request()->route('ensemble')?->is($ensemble)" wire:navigate>
+                            {{ __('Admin') }}
+                        </flux:sidebar.item>
+                    </flux:sidebar.group>
+                @endforeach
             </flux:sidebar.nav>
 
             <flux:spacer />

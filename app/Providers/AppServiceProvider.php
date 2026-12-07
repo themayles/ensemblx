@@ -2,11 +2,13 @@
 
 namespace App\Providers;
 
+use App\Models\Ensemble;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -27,6 +29,16 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureSuperAdmin();
+        $this->configureRouteBindings();
+    }
+
+    /**
+     * Bind {ensemble} explicitly, so route middleware such as
+     * can:administer,ensemble always receives the model.
+     */
+    protected function configureRouteBindings(): void
+    {
+        Route::model('ensemble', Ensemble::class);
     }
 
     /**
