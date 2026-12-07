@@ -284,6 +284,21 @@ test('names on the members list link to the member page', function () {
         ->assertSee(route('ensembles.admin.members.show', [$ensemble, $member]));
 });
 
+test('the members list shows a committee icon only for committee members', function () {
+    $ensemble = Ensemble::factory()->create();
+    $admin = managedMember($ensemble, SecLevel::Admin);
+    $committee = managedMember($ensemble, SecLevel::Member);
+    $ensemble->setMemberCommittee($committee, true);
+    $other = managedMember($ensemble, SecLevel::Member);
+
+    $this->actingAs($admin)->get(route('ensembles.admin.members', $ensemble))
+        ->assertOk()
+        ->assertSee('data-test="committee-icon-'.$committee->id.'"', false)
+        ->assertDontSee('data-test="committee-icon-'.$other->id.'"', false)
+        ->assertDontSee('data-test="committee-icon-'.$admin->id.'"', false)
+        ->assertSee('aria-label="Committee"', false);
+});
+
 test('the member page shows all their information', function () {
     $ensemble = Ensemble::factory()->create();
     $admin = managedMember($ensemble, SecLevel::Admin);

@@ -94,17 +94,30 @@ test('a town longer than 100 characters is refused', function () {
         ->assertHasErrors(['town']);
 });
 
-test('admins and moderators see phone and town on the members page', function (SecLevel $seclevel) {
+test('the members list leaves out email, phone and town', function () {
+    $ensemble = Ensemble::factory()->create();
+    $viewer = User::factory()->create();
+    $ensemble->addMember($viewer, SecLevel::Admin);
+    $member = User::factory()->create(['phone' => '0412 345 678', 'town' => 'Ballarat']);
+    $ensemble->addMember($member, SecLevel::Member);
+
+    $this->actingAs($viewer)->get(route('ensembles.admin.members', $ensemble))
+        ->assertOk()
+        ->assertSee($member->name)
+        ->assertDontSee($member->email)
+        ->assertDontSee('0412 345 678')
+        ->assertDontSee('Ballarat');
+});
+
+test('admins and moderators see phone and town on the member page', function (SecLevel $seclevel) {
     $ensemble = Ensemble::factory()->create();
     $viewer = User::factory()->create();
     $ensemble->addMember($viewer, $seclevel);
     $member = User::factory()->create(['phone' => '0412 345 678', 'town' => 'Ballarat']);
     $ensemble->addMember($member, SecLevel::Member);
 
-    $this->actingAs($viewer)->get(route('ensembles.admin.members', $ensemble))
+    $this->actingAs($viewer)->get(route('ensembles.admin.members.show', [$ensemble, $member]))
         ->assertOk()
-        ->assertSee('Phone')
-        ->assertSee('Town')
         ->assertSee('0412 345 678')
         ->assertSee('Ballarat');
 })->with([SecLevel::Admin, SecLevel::Moderator]);

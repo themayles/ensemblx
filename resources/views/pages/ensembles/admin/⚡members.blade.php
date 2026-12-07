@@ -121,9 +121,7 @@ new #[Title('Members')] class extends Component {
         <thead>
             <tr class="border-b border-zinc-200 dark:border-zinc-700">
                 <th class="py-2 text-start font-medium">{{ __('Name') }}</th>
-                <th class="py-2 text-start font-medium">{{ __('Email') }}</th>
-                <th class="py-2 text-start font-medium">{{ __('Phone') }}</th>
-                <th class="py-2 text-start font-medium">{{ __('Town') }}</th>
+                <th class="py-2"><span class="sr-only">{{ __('Committee') }}</span></th>
                 <th class="py-2 text-start font-medium">{{ __('Security level') }}</th>
                 <th class="py-2 text-start font-medium">{{ __('Status') }}</th>
                 <th class="py-2"><span class="sr-only">{{ __('Actions') }}</span></th>
@@ -135,9 +133,13 @@ new #[Title('Members')] class extends Component {
                     <td class="py-2">
                         <flux:link :href="route('ensembles.admin.members.show', [$ensemble, $member])" wire:navigate>{{ $member->name }}</flux:link>
                     </td>
-                    <td class="py-2">{{ $member->email }}</td>
-                    <td class="py-2">{{ $member->phone }}</td>
-                    <td class="py-2">{{ $member->town }}</td>
+                    <td class="py-2">
+                        @if ($member->membership->is_committee)
+                            <flux:tooltip :content="__('Committee')">
+                                <flux:icon.user-group variant="mini" class="text-zinc-500 dark:text-zinc-400" role="img" :aria-label="__('Committee')" data-test="committee-icon-{{ $member->id }}" />
+                            </flux:tooltip>
+                        @endif
+                    </td>
                     <td class="py-2">{{ $member->membership->seclevel->label() }}</td>
                     <td class="py-2">
                         @if ($member->membership->is_active)
