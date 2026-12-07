@@ -1,11 +1,25 @@
 <?php
 
+use App\Models\Ensemble;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::view('dashboard', 'dashboard')->name('dashboard');
+
+    Route::prefix('ensembles/{ensemble}/admin')
+        ->middleware('can:administer,ensemble')
+        ->name('ensembles.admin.')
+        ->group(function () {
+            Route::get('/', fn (Ensemble $ensemble) => redirect()->route('ensembles.admin.members', $ensemble))
+                ->name('index');
+
+            Route::livewire('members', 'pages::ensembles.admin.members')->name('members');
+            Route::livewire('members/invite', 'pages::ensembles.admin.invite')->name('members.invite');
+        });
 });
+
+Route::livewire('invitations/{token}', 'pages::invitations.accept')->name('invitations.accept');
 
 require __DIR__.'/settings.php';

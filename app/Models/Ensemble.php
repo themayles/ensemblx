@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -35,6 +36,36 @@ class Ensemble extends Model
             ->as('membership')
             ->withPivot(['seclevel', 'is_committee'])
             ->withTimestamps();
+    }
+
+    /**
+     * The invitations sent for the ensemble.
+     *
+     * @return HasMany<Invitation, $this>
+     */
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(Invitation::class);
+    }
+
+    /**
+     * The user's security level in the ensemble, or null if they are not a member.
+     */
+    public function secLevelOf(User $user): ?SecLevel
+    {
+        $seclevel = $this->users()
+            ->where('users.id', $user->id)
+            ->value('ensemble_user.seclevel');
+
+        return $seclevel === null ? null : SecLevel::from((int) $seclevel);
+    }
+
+    /**
+     * Whether someone with the given email address is already a member.
+     */
+    public function hasMemberWithEmail(string $email): bool
+    {
+        return $this->users()->where('email', $email)->exists();
     }
 
     /**
