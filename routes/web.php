@@ -5,7 +5,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::prefix('app')->middleware(['auth', 'verified'])->group(function () {
+    Route::redirect('/', '/app/dashboard');
+
     Route::view('dashboard', 'dashboard')->name('dashboard');
 
     Route::prefix('ensembles/{ensemble}/admin')
