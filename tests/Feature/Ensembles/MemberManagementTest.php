@@ -58,20 +58,32 @@ test('the members list shows each status', function () {
         ->assertSeeInOrder(['Alice', 'Active', 'Bob', 'Inactive']);
 });
 
-test('the active members stat counts active memberships only', function () {
+test('the members stat splits active and inactive members and counts active guests', function () {
     $ensemble = Ensemble::factory()->create();
     $admin = managedMember($ensemble, SecLevel::Admin);
-    $member = managedMember($ensemble, SecLevel::Member);
-    $guest = managedMember($ensemble, SecLevel::Guest);
+    managedMember($ensemble, SecLevel::Member);
+    $inactiveMember = managedMember($ensemble, SecLevel::Member);
+    $inactiveModerator = managedMember($ensemble, SecLevel::Moderator);
+    $inactiveGuest = managedMember($ensemble, SecLevel::Guest);
     managedMember($ensemble, SecLevel::Guest);
-    $ensemble->setMemberActive($member, false);
-    $ensemble->setMemberActive($guest, false);
+    $ensemble->setMemberActive($inactiveMember, false);
+    $ensemble->setMemberActive($inactiveModerator, false);
+    $ensemble->setMemberActive($inactiveGuest, false);
 
     $page = Livewire::actingAs($admin)->test('pages::ensembles.admin.index', ['ensemble' => $ensemble]);
 
-    expect($page->instance()->activeMembers)->toBe(1)
-        ->and($page->instance()->guests)->toBe(1);
-    $page->assertSee('+ 1 guest')->assertDontSee('+ 2 guests');
+    expect($page->instance()->memberStats)->toBe(['Active members' => 2, 'Inactive members' => 2, 'Guests' => 1]);
+    $page->assertSeeInOrder(['Active members', 'Inactive members', 'Guests']);
+});
+
+test('members stat figures of zero are not shown', function () {
+    $ensemble = Ensemble::factory()->create();
+    $admin = managedMember($ensemble, SecLevel::Admin);
+
+    $page = Livewire::actingAs($admin)->test('pages::ensembles.admin.index', ['ensemble' => $ensemble]);
+
+    expect($page->instance()->memberStats)->toBe(['Active members' => 1]);
+    $page->assertDontSee('Inactive members')->assertDontSee('Guests');
 });
 
 // Last active admin

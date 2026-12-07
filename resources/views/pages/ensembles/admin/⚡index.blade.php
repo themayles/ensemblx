@@ -10,21 +10,24 @@ new #[Title('Admin')] class extends Component {
     public Ensemble $ensemble;
 
     /**
-     * Active members other than Guests.
+     * The members stat figures, label => count, leaving out any that are zero.
+     * Active and inactive members exclude Guests; Guests counts active Guests only.
+     *
+     * @return array<string, int>
      */
     #[Computed]
-    public function activeMembers(): int
+    public function memberStats(): array
     {
-        return $this->ensemble->users()->wherePivot('is_active', true)->wherePivot('seclevel', '!=', SecLevel::Guest->value)->count();
-    }
+        $count = fn (bool $active, string $operator) => $this->ensemble->users()
+            ->wherePivot('is_active', $active)
+            ->wherePivot('seclevel', $operator, SecLevel::Guest->value)
+            ->count();
 
-    /**
-     * Active Guests, shown as an aside to the Active members stat.
-     */
-    #[Computed]
-    public function guests(): int
-    {
-        return $this->ensemble->users()->wherePivot('is_active', true)->wherePivot('seclevel', SecLevel::Guest->value)->count();
+        return array_filter([
+            __('Active members') => $count(true, '!='),
+            __('Inactive members') => $count(false, '!='),
+            __('Guests') => $count(true, '='),
+        ], fn (int $figure): bool => $figure > 0);
     }
 }; ?>
 
@@ -35,14 +38,13 @@ new #[Title('Admin')] class extends Component {
     </div>
 
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <flux:card class="space-y-2" data-test="active-members-stat">
-            <flux:text>{{ __('Active members') }}</flux:text>
-            <div class="flex items-baseline gap-2">
-                <flux:heading size="xl" data-test="active-members-count">{{ $this->activeMembers }}</flux:heading>
-                @if ($this->guests > 0)
-                    <flux:text size="sm" data-test="guests-aside">+ {{ trans_choice(':count guest|:count guests', $this->guests) }}</flux:text>
-                @endif
-            </div>
+        <flux:card class="space-y-3" data-test="members-stat">
+            @foreach ($this->memberStats as $label => $figure)
+                <div>
+                    <flux:text>{{ $label }}</flux:text>
+                    <flux:heading size="xl">{{ $figure }}</flux:heading>
+                </div>
+            @endforeach
         </flux:card>
     </div>
 </section>
