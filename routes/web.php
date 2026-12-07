@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Ensembles\SwitchEnsembleController;
 use App\Models\Ensemble;
 use Illuminate\Support\Facades\Route;
 
@@ -11,6 +12,8 @@ Route::prefix('app')->middleware(['auth', 'verified'])->group(function () {
     Route::view('dashboard', 'dashboard')->name('dashboard');
 
     Route::livewire('ensembles/create', 'pages::ensembles.create')->name('ensembles.create');
+
+    Route::post('ensembles/{ensemble}/switch', SwitchEnsembleController::class)->name('ensembles.switch');
 
     Route::prefix('ensembles/{ensemble}/admin')
         ->middleware('can:administer,ensemble')

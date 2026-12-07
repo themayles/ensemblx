@@ -10,21 +10,48 @@
                 <flux:sidebar.collapse class="lg:hidden" />
             </flux:sidebar.header>
 
-            <flux:sidebar.nav>
-                @foreach (auth()->user()->ensembles()->orderBy('name')->get() as $ensemble)
-                    <flux:sidebar.group :heading="$ensemble->name" class="grid">
-                        @if (in_array($ensemble->membership->seclevel, [\App\Enums\SecLevel::Admin, \App\Enums\SecLevel::Moderator], true))
-                            <flux:sidebar.item icon="shield-check" :href="route('ensembles.admin.members', $ensemble)" :current="request()->routeIs('ensembles.admin.*') && request()->route('ensemble')?->is($ensemble)" wire:navigate>
-                                {{ __('Admin') }}
-                            </flux:sidebar.item>
-                        @endif
-                    </flux:sidebar.group>
-                @endforeach
+            @php
+                $currentEnsemble = auth()->user()->currentEnsemble();
+                $ensembles = auth()->user()->ensembles()->orderBy('name')->get();
+            @endphp
 
+            @if ($ensembles->count() > 1)
+                <flux:dropdown position="bottom" align="start" data-test="ensemble-switcher">
+                    <flux:button variant="ghost" icon-trailing="chevron-up-down" class="w-full justify-between! truncate">
+                        {{ $currentEnsemble->name }}
+                    </flux:button>
+
+                    <flux:menu>
+                        @foreach ($ensembles as $ensemble)
+                            <form method="POST" action="{{ route('ensembles.switch', $ensemble) }}" class="w-full">
+                                @csrf
+                                <flux:menu.item
+                                    as="button"
+                                    type="submit"
+                                    :icon="$ensemble->is($currentEnsemble) ? 'check' : null"
+                                    class="w-full cursor-pointer"
+                                >
+                                    {{ $ensemble->name }}
+                                </flux:menu.item>
+                            </form>
+                        @endforeach
+                    </flux:menu>
+                </flux:dropdown>
+            @elseif ($currentEnsemble)
+                <flux:heading class="truncate px-2" data-test="ensemble-name">{{ $currentEnsemble->name }}</flux:heading>
+            @endif
+
+            <flux:sidebar.nav>
                 <flux:sidebar.group :heading="__('Platform')" class="grid">
                     <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
                         {{ __('Dashboard') }}
                     </flux:sidebar.item>
+
+                    @if ($currentEnsemble && auth()->user()->can('administer', $currentEnsemble))
+                        <flux:sidebar.item icon="shield-check" :href="route('ensembles.admin.members', $currentEnsemble)" :current="request()->routeIs('ensembles.admin.*')" wire:navigate>
+                            {{ __('Admin') }}
+                        </flux:sidebar.item>
+                    @endif
                 </flux:sidebar.group>
             </flux:sidebar.nav>
 

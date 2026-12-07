@@ -9,6 +9,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -25,6 +26,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property bool $is_super_admin
+ * @property int|null $active_ensemble_id
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
  * @property Carbon|null $two_factor_confirmed_at
@@ -79,6 +81,53 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             ->as('membership')
             ->withPivot(['seclevel', 'is_committee'])
             ->withTimestamps();
+    }
+
+    /**
+     * The ensemble the user is currently working in, as stored. Use
+     * currentEnsemble() to read it, since this may be out of date.
+     *
+     * @return BelongsTo<Ensemble, $this>
+     */
+    public function activeEnsemble(): BelongsTo
+    {
+        return $this->belongsTo(Ensemble::class, 'active_ensemble_id');
+    }
+
+    /**
+     * The ensemble the user is currently working in. If none is set, or
+     * the user no longer belongs to it, the ensemble they joined first
+     * becomes active instead. Null when they belong to no ensemble.
+     */
+    public function currentEnsemble(): ?Ensemble
+    {
+        $ensembles = $this->ensembles()
+            ->orderBy('ensemble_user.created_at')
+            ->orderBy('ensembles.id');
+
+        if ($this->active_ensemble_id !== null) {
+            $active = (clone $ensembles)->where('ensembles.id', $this->active_ensemble_id)->first();
+
+            if ($active !== null) {
+                return $active;
+            }
+        }
+
+        $fallback = $ensembles->first();
+
+        if ($this->active_ensemble_id !== $fallback?->id) {
+            $this->forceFill(['active_ensemble_id' => $fallback?->id])->save();
+        }
+
+        return $fallback;
+    }
+
+    /**
+     * Make one of the user's ensembles the one they are working in.
+     */
+    public function switchEnsemble(Ensemble $ensemble): void
+    {
+        $this->forceFill(['active_ensemble_id' => $ensemble->id])->save();
     }
 
     /**
