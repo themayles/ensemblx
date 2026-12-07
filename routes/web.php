@@ -10,6 +10,8 @@ Route::prefix('app')->middleware(['auth', 'verified'])->group(function () {
 
     Route::view('dashboard', 'dashboard')->name('dashboard');
 
+    Route::livewire('ensembles/create', 'pages::ensembles.create')->name('ensembles.create');
+
     Route::prefix('ensembles/{ensemble}/admin')
         ->middleware('can:administer,ensemble')
         ->name('ensembles.admin.')
