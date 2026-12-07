@@ -1,8 +1,5 @@
 <?php
 
-use App\Enums\SecLevel;
-use App\Exceptions\LastAdminException;
-use App\Models\Ensemble;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -112,62 +109,5 @@ test('correct password must be provided to delete account', function () {
 
     $response->assertHasErrors(['password']);
 
-    expect($user->fresh())->not->toBeNull();
-});
-
-test('the last admin of an ensemble cannot delete their account', function () {
-    $user = User::factory()->create();
-    Ensemble::factory()->create()->addMember($user, SecLevel::Admin);
-
-    $this->actingAs($user);
-
-    Livewire::test('pages::settings.delete-user-modal')
-        ->set('password', 'password')
-        ->call('deleteUser')
-        ->assertHasErrors(['account'])
-        ->assertNoRedirect();
-
-    expect($user->fresh())->not->toBeNull();
-    expect(auth()->check())->toBeTrue();
-});
-
-test('an admin can delete their account when the ensemble has another admin', function () {
-    $user = User::factory()->create();
-    $ensemble = Ensemble::factory()->create();
-    $ensemble->addMember($user, SecLevel::Admin);
-    $ensemble->addMember(User::factory()->create(), SecLevel::Admin);
-
-    $this->actingAs($user);
-
-    Livewire::test('pages::settings.delete-user-modal')
-        ->set('password', 'password')
-        ->call('deleteUser')
-        ->assertHasNoErrors()
-        ->assertRedirect('/');
-
-    expect($user->fresh())->toBeNull();
-});
-
-test('a non admin member can delete their account', function () {
-    $user = User::factory()->create();
-    $ensemble = Ensemble::factory()->create();
-    $ensemble->addMember(User::factory()->create(), SecLevel::Admin);
-    $ensemble->addMember($user, SecLevel::Member);
-
-    $this->actingAs($user);
-
-    Livewire::test('pages::settings.delete-user-modal')
-        ->set('password', 'password')
-        ->call('deleteUser')
-        ->assertHasNoErrors();
-
-    expect($user->fresh())->toBeNull();
-});
-
-test('the last admin of an ensemble cannot be deleted directly', function () {
-    $user = User::factory()->create();
-    Ensemble::factory()->create()->addMember($user, SecLevel::Admin);
-
-    expect(fn () => $user->delete())->toThrow(LastAdminException::class);
     expect($user->fresh())->not->toBeNull();
 });

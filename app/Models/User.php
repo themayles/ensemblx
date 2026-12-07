@@ -40,8 +40,9 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
     /**
-     * An ensemble must always keep at least one admin, so its last
-     * admin cannot delete their account.
+     * An ensemble must always keep at least one admin, so its last admin
+     * cannot be deleted directly. App\Actions\Users\DeleteUser hands the
+     * ensemble over first.
      */
     protected static function booted(): void
     {
