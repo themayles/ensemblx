@@ -13,6 +13,7 @@ test('logged in pages live under /app', function () {
         ->and(route('profile.edit', absolute: false))->toBe('/app/settings/profile')
         ->and(route('security.edit', absolute: false))->toBe('/app/settings/security')
         ->and(route('appearance.edit', absolute: false))->toBe('/app/settings/appearance')
+        ->and(route('ensembles.admin.index', $ensemble, absolute: false))->toBe("/app/ensembles/{$ensemble->id}/admin")
         ->and(route('ensembles.admin.members', $ensemble, absolute: false))->toBe("/app/ensembles/{$ensemble->id}/admin/members")
         ->and(route('ensembles.admin.members.invite', $ensemble, absolute: false))->toBe("/app/ensembles/{$ensemble->id}/admin/members/invite");
 });

@@ -118,8 +118,20 @@ test('there is one admin link and it comes after the dashboard', function () {
     $user->switchEnsemble($first);
 
     $response = $this->actingAs($user)->get(route('dashboard'))
-        ->assertSeeInOrder(['Platform', 'Dashboard', route('ensembles.admin.members', $first)])
+        ->assertSeeInOrder(['Platform', 'Dashboard', 'Admin', route('ensembles.admin.index', $first), route('ensembles.admin.members', $first)])
         ->assertDontSee(route('ensembles.admin.members', $second));
 
     expect(substr_count($response->getContent(), route('ensembles.admin.members', $first)))->toBe(1);
+});
+
+test('the admin menu holds the admin overview and members pages', function () {
+    $user = User::factory()->create();
+    $ensemble = Ensemble::factory()->create();
+    $ensemble->addMember($user, SecLevel::Admin);
+
+    $this->actingAs($user)->get(route('dashboard'))
+        ->assertSee('data-test="admin-menu"', false)
+        ->assertSeeInOrder(['Overview', 'Members'])
+        ->assertSee(route('ensembles.admin.index', $ensemble))
+        ->assertSee(route('ensembles.admin.members', $ensemble));
 });

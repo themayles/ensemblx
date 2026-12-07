@@ -4,6 +4,7 @@ use App\Enums\SecLevel;
 use App\Models\Ensemble;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
@@ -19,8 +20,7 @@ test('admins and moderators can open the admin section', function (SecLevel $sec
     $ensemble = Ensemble::factory()->create();
     $user = adminSectionUser($ensemble, $seclevel);
 
-    $this->actingAs($user)->get(route('ensembles.admin.index', $ensemble))
-        ->assertRedirect(route('ensembles.admin.members', $ensemble));
+    $this->actingAs($user)->get(route('ensembles.admin.index', $ensemble))->assertOk();
     $this->actingAs($user)->get(route('ensembles.admin.members', $ensemble))->assertOk();
     $this->actingAs($user)->get(route('ensembles.admin.members.invite', $ensemble))->assertOk();
 })->with([SecLevel::Admin, SecLevel::Moderator]);
@@ -68,4 +68,31 @@ test('the members page lists the members with their security levels', function (
         ->assertSee($guest->email)
         ->assertSee('Guest')
         ->assertDontSee($outsider->email);
+});
+
+test('the admin home shows an active members stat counting every current member', function () {
+    $ensemble = Ensemble::factory()->create();
+    $admin = adminSectionUser($ensemble, SecLevel::Admin);
+    adminSectionUser($ensemble, SecLevel::Moderator);
+    adminSectionUser($ensemble, SecLevel::Member);
+    adminSectionUser($ensemble, SecLevel::Guest);
+
+    $other = Ensemble::factory()->create();
+    adminSectionUser($other, SecLevel::Member);
+
+    Livewire::actingAs($admin)
+        ->test('pages::ensembles.admin.index', ['ensemble' => $ensemble])
+        ->assertSee('Active members')
+        ->assertSeeInOrder(['Active members', '4']);
+});
+
+test('the admin home does not list members', function () {
+    $ensemble = Ensemble::factory()->create();
+    $admin = adminSectionUser($ensemble, SecLevel::Admin);
+    $member = adminSectionUser($ensemble, SecLevel::Member);
+
+    $this->actingAs($admin)->get(route('ensembles.admin.index', $ensemble))
+        ->assertOk()
+        ->assertSee('data-test="active-members-stat"', false)
+        ->assertDontSee($member->email);
 });
