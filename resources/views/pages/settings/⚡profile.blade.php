@@ -15,6 +15,8 @@ new #[Title('Profile settings')] class extends Component {
 
     public string $name = '';
     public string $email = '';
+    public string $phone = '';
+    public string $town = '';
 
     /**
      * Mount the component.
@@ -23,6 +25,8 @@ new #[Title('Profile settings')] class extends Component {
     {
         $this->name = Auth::user()->name;
         $this->email = Auth::user()->email;
+        $this->phone = Auth::user()->phone ?? '';
+        $this->town = Auth::user()->town ?? '';
     }
 
     /**
@@ -36,9 +40,20 @@ new #[Title('Profile settings')] class extends Component {
             $this->email = Str::lower($this->email);
         }
 
-        $validated = $this->validate($this->profileRules($user->id));
+        $this->phone = trim($this->phone);
+        $this->town = trim($this->town);
 
-        $user->fill($validated);
+        $validated = $this->validate([
+            ...$this->profileRules($user->id),
+            'phone' => $this->phoneRules(),
+            'town' => $this->townRules(),
+        ]);
+
+        $user->fill([
+            ...$validated,
+            'phone' => $this->phone === '' ? null : $this->phone,
+            'town' => $this->town === '' ? null : $this->town,
+        ]);
 
         if ($user->isDirty('email')) {
             $user->email_verified_at = null;
@@ -110,6 +125,16 @@ new #[Title('Profile settings')] class extends Component {
                         @endif
                     </div>
                 @endif
+            </div>
+
+            <div class="space-y-6">
+                <flux:input wire:model="phone" :label="__('Contact phone')" type="tel" autocomplete="tel" />
+
+                <flux:input wire:model="town" :label="__('Town')" type="text" autocomplete="address-level2" />
+
+                <flux:text data-test="contact-details-notice">
+                    {{ __('Optional. Your phone and town are visible to the admins and moderators of your ensembles.') }}
+                </flux:text>
             </div>
 
             <div class="flex items-center gap-4">
