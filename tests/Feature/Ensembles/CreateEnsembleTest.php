@@ -82,6 +82,6 @@ test('the ensemble name is required and at most 255 characters', function (strin
 test('the dashboard invites everyone to create another ensemble', function (SecLevel $seclevel) {
     $this->actingAs(userWithSecLevel($seclevel))
         ->get(route('dashboard'))
-        ->assertSee('Loving ensemblx? Create a space for your other ensemble.')
+        ->assertSee('Loving ensemblx? Create a space for your other ensemble(s).')
         ->assertSee(route('ensembles.create'));
 })->with(SecLevel::cases());

@@ -162,3 +162,18 @@ test('the switch route is under /app', function () {
 
     expect(route('ensembles.switch', $ensemble, absolute: false))->toBe("/app/ensembles/{$ensemble->id}/switch");
 });
+
+test('the dashboard shows the active ensemble and follows a switch', function () {
+    $user = User::factory()->create();
+    (new CreateEnsemble)->create($user, 'First Band');
+    (new CreateEnsemble)->create($user, 'Second Band');
+    $first = Ensemble::where('name', 'First Band')->sole();
+
+    $this->actingAs($user)->get(route('dashboard'))
+        ->assertSeeInOrder(['data-test="dashboard-active-ensemble"', 'Second Band'], false);
+
+    $this->actingAs($user)->post(route('ensembles.switch', $first));
+
+    $this->actingAs($user)->get(route('dashboard'))
+        ->assertSeeInOrder(['data-test="dashboard-active-ensemble"', 'First Band'], false);
+});
