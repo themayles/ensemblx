@@ -58,9 +58,7 @@ class Membership extends Pivot
      */
     protected function wasAdmin(): bool
     {
-        $original = $this->getOriginal('seclevel');
-
-        return $original === SecLevel::Admin || (int) $original === SecLevel::Admin->value;
+        return (int) $this->getRawOriginal('seclevel') === SecLevel::Admin->value;
     }
 
     /**
