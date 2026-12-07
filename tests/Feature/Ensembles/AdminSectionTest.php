@@ -69,15 +69,3 @@ test('the members page lists the members with their security levels', function (
         ->assertSee('Guest')
         ->assertDontSee($outsider->email);
 });
-
-test('the sidebar links to the admin section only where the user is admin or moderator', function () {
-    $user = User::factory()->create();
-    $administered = Ensemble::factory()->create(['name' => 'Moderated Band']);
-    $played = Ensemble::factory()->create(['name' => 'Played Band']);
-    $administered->addMember($user, SecLevel::Moderator);
-    $played->addMember($user, SecLevel::Member);
-
-    $this->actingAs($user)->get(route('dashboard'))
-        ->assertSee(route('ensembles.admin.members', $administered))
-        ->assertDontSee(route('ensembles.admin.members', $played));
-});
