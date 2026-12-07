@@ -15,12 +15,6 @@
                     <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
                         {{ __('Dashboard') }}
                     </flux:sidebar.item>
-
-                    @can('create', \App\Models\Ensemble::class)
-                        <flux:sidebar.item icon="plus" :href="route('ensembles.create')" :current="request()->routeIs('ensembles.create')" wire:navigate>
-                            {{ __('Create ensemble') }}
-                        </flux:sidebar.item>
-                    @endcan
                 </flux:sidebar.group>
 
                 @foreach (auth()->user()->administeredEnsembles as $ensemble)

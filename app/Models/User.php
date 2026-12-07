@@ -94,16 +94,6 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
-     * Whether the user is Admin of at least one ensemble.
-     */
-    public function isAdminOfAnEnsemble(): bool
-    {
-        return $this->ensembles()
-            ->wherePivot('seclevel', SecLevel::Admin->value)
-            ->exists();
-    }
-
-    /**
      * Whether the user is the only admin of at least one ensemble.
      */
     public function isLastAdminOfAnEnsemble(): bool

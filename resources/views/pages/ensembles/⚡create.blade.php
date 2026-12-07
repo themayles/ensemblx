@@ -16,8 +16,6 @@ new #[Title('Create ensemble')] class extends Component {
      */
     public function create(CreateEnsemble $creator): void
     {
-        $this->authorize('create', Ensemble::class);
-
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:255'],
         ], attributes: ['name' => __('ensemble name')]);
