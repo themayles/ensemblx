@@ -1,6 +1,5 @@
 <?php
 
-use Closure;
 use App\Actions\Invitations\SendInvitation;
 use App\Enums\SecLevel;
 use App\Models\Ensemble;
@@ -49,7 +48,7 @@ new #[Title('Invite member')] class extends Component {
             'name' => ['required', 'string', 'max:255'],
             'email' => [
                 'required', 'string', 'email', 'max:255',
-                function (string $attribute, string $value, Closure $fail): void {
+                function (string $attribute, string $value, \Closure $fail): void {
                     if ($this->ensemble->hasMemberWithEmail($value)) {
                         $fail(__('That person is already a member of this ensemble.'));
                     }
