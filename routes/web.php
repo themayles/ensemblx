@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\Ensembles\SwitchEnsembleController;
-use App\Models\Ensemble;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
@@ -19,8 +18,7 @@ Route::prefix('app')->middleware(['auth', 'verified'])->group(function () {
         ->middleware('can:administer,ensemble')
         ->name('ensembles.admin.')
         ->group(function () {
-            Route::get('/', fn (Ensemble $ensemble) => redirect()->route('ensembles.admin.members', $ensemble))
-                ->name('index');
+            Route::livewire('/', 'pages::ensembles.admin.index')->name('index');
 
             Route::livewire('members', 'pages::ensembles.admin.members')->name('members');
             Route::livewire('members/invite', 'pages::ensembles.admin.invite')->name('members.invite');

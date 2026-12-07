@@ -46,13 +46,18 @@
                     <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
                         {{ __('Dashboard') }}
                     </flux:sidebar.item>
-
-                    @if ($currentEnsemble && auth()->user()->can('administer', $currentEnsemble))
-                        <flux:sidebar.item icon="shield-check" :href="route('ensembles.admin.members', $currentEnsemble)" :current="request()->routeIs('ensembles.admin.*')" wire:navigate>
-                            {{ __('Admin') }}
-                        </flux:sidebar.item>
-                    @endif
                 </flux:sidebar.group>
+
+                @if ($currentEnsemble && auth()->user()->can('administer', $currentEnsemble))
+                    <flux:sidebar.group expandable icon="shield-check" :heading="__('Admin')" class="grid" data-test="admin-menu">
+                        <flux:sidebar.item :href="route('ensembles.admin.index', $currentEnsemble)" :current="request()->routeIs('ensembles.admin.index')" wire:navigate>
+                            {{ __('Overview') }}
+                        </flux:sidebar.item>
+                        <flux:sidebar.item :href="route('ensembles.admin.members', $currentEnsemble)" :current="request()->routeIs('ensembles.admin.members*')" wire:navigate>
+                            {{ __('Members') }}
+                        </flux:sidebar.item>
+                    </flux:sidebar.group>
+                @endif
             </flux:sidebar.nav>
 
             <flux:spacer />
