@@ -82,18 +82,6 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
-     * The ensembles whose Admin section the user may use, as Admin or Moderator.
-     *
-     * @return BelongsToMany<Ensemble, $this, Membership, 'membership'>
-     */
-    public function administeredEnsembles(): BelongsToMany
-    {
-        return $this->ensembles()
-            ->wherePivotIn('seclevel', [SecLevel::Admin->value, SecLevel::Moderator->value])
-            ->orderBy('name');
-    }
-
-    /**
      * Whether the user is the only admin of at least one ensemble.
      */
     public function isLastAdminOfAnEnsemble(): bool

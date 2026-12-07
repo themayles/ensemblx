@@ -11,11 +11,13 @@
             </flux:sidebar.header>
 
             <flux:sidebar.nav>
-                @foreach (auth()->user()->administeredEnsembles as $ensemble)
+                @foreach (auth()->user()->ensembles()->orderBy('name')->get() as $ensemble)
                     <flux:sidebar.group :heading="$ensemble->name" class="grid">
-                        <flux:sidebar.item icon="shield-check" :href="route('ensembles.admin.members', $ensemble)" :current="request()->routeIs('ensembles.admin.*') && request()->route('ensemble')?->is($ensemble)" wire:navigate>
-                            {{ __('Admin') }}
-                        </flux:sidebar.item>
+                        @if (in_array($ensemble->membership->seclevel, [\App\Enums\SecLevel::Admin, \App\Enums\SecLevel::Moderator], true))
+                            <flux:sidebar.item icon="shield-check" :href="route('ensembles.admin.members', $ensemble)" :current="request()->routeIs('ensembles.admin.*') && request()->route('ensemble')?->is($ensemble)" wire:navigate>
+                                {{ __('Admin') }}
+                            </flux:sidebar.item>
+                        @endif
                     </flux:sidebar.group>
                 @endforeach
 
