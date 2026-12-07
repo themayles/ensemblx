@@ -37,6 +37,8 @@ new #[Title('Members')] class extends Component {
             <tr class="border-b border-zinc-200 dark:border-zinc-700">
                 <th class="py-2 text-start font-medium">{{ __('Name') }}</th>
                 <th class="py-2 text-start font-medium">{{ __('Email') }}</th>
+                <th class="py-2 text-start font-medium">{{ __('Phone') }}</th>
+                <th class="py-2 text-start font-medium">{{ __('Town') }}</th>
                 <th class="py-2 text-start font-medium">{{ __('Security level') }}</th>
             </tr>
         </thead>
@@ -45,6 +47,8 @@ new #[Title('Members')] class extends Component {
                 <tr wire:key="member-{{ $member->id }}" class="border-b border-zinc-100 dark:border-zinc-800">
                     <td class="py-2">{{ $member->name }}</td>
                     <td class="py-2">{{ $member->email }}</td>
+                    <td class="py-2">{{ $member->phone }}</td>
+                    <td class="py-2">{{ $member->town }}</td>
                     <td class="py-2">{{ $member->membership->seclevel->label() }}</td>
                 </tr>
             @endforeach
