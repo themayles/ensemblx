@@ -10,22 +10,21 @@ new #[Title('Admin')] class extends Component {
     public Ensemble $ensemble;
 
     /**
-     * Current members other than Guests. There is no active/inactive membership status yet,
-     * so every current membership counts as active.
+     * Active members other than Guests.
      */
     #[Computed]
     public function activeMembers(): int
     {
-        return $this->ensemble->users()->wherePivot('seclevel', '!=', SecLevel::Guest->value)->count();
+        return $this->ensemble->users()->wherePivot('is_active', true)->wherePivot('seclevel', '!=', SecLevel::Guest->value)->count();
     }
 
     /**
-     * Current Guests, shown as an aside to the Active members stat.
+     * Active Guests, shown as an aside to the Active members stat.
      */
     #[Computed]
     public function guests(): int
     {
-        return $this->ensemble->users()->wherePivot('seclevel', SecLevel::Guest->value)->count();
+        return $this->ensemble->users()->wherePivot('is_active', true)->wherePivot('seclevel', SecLevel::Guest->value)->count();
     }
 }; ?>
 

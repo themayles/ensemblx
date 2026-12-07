@@ -15,6 +15,7 @@ test('logged in pages live under /app', function () {
         ->and(route('appearance.edit', absolute: false))->toBe('/app/settings/appearance')
         ->and(route('ensembles.admin.index', $ensemble, absolute: false))->toBe("/app/ensembles/{$ensemble->id}/admin")
         ->and(route('ensembles.admin.members', $ensemble, absolute: false))->toBe("/app/ensembles/{$ensemble->id}/admin/members")
+        ->and(route('ensembles.admin.members.show', [$ensemble, 7], absolute: false))->toBe("/app/ensembles/{$ensemble->id}/admin/members/7")
         ->and(route('ensembles.admin.members.invite', $ensemble, absolute: false))->toBe("/app/ensembles/{$ensemble->id}/admin/members/invite");
 });
 

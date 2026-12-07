@@ -30,4 +30,16 @@ class EnsemblePolicy
             default => false,
         };
     }
+
+    /**
+     * Admins may manage any member; Moderators any member who is not an Admin.
+     */
+    public function manageMember(User $user, Ensemble $ensemble, User $member): bool
+    {
+        return match ($ensemble->secLevelOf($user)) {
+            SecLevel::Admin => true,
+            SecLevel::Moderator => $ensemble->secLevelOf($member) !== SecLevel::Admin,
+            default => false,
+        };
+    }
 }

@@ -34,7 +34,7 @@ class Ensemble extends Model
         return $this->belongsToMany(User::class)
             ->using(Membership::class)
             ->as('membership')
-            ->withPivot(['seclevel', 'is_committee'])
+            ->withPivot(['seclevel', 'is_committee', 'is_active'])
             ->withTimestamps();
     }
 
@@ -87,7 +87,25 @@ class Ensemble extends Model
     }
 
     /**
-     * Remove a user from the ensemble.
+     * Make a member active or inactive in the ensemble.
+     *
+     * @throws LastAdminException
+     */
+    public function setMemberActive(User $user, bool $active): void
+    {
+        $this->users()->updateExistingPivot($user->id, ['is_active' => $active]);
+    }
+
+    /**
+     * Put a member on or take them off the committee.
+     */
+    public function setMemberCommittee(User $user, bool $committee): void
+    {
+        $this->users()->updateExistingPivot($user->id, ['is_committee' => $committee]);
+    }
+
+    /**
+     * Remove a user from the ensemble. Their account is kept.
      *
      * @throws LastAdminException
      */

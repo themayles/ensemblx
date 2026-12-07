@@ -81,7 +81,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->belongsToMany(Ensemble::class)
             ->using(Membership::class)
             ->as('membership')
-            ->withPivot(['seclevel', 'is_committee'])
+            ->withPivot(['seclevel', 'is_committee', 'is_active'])
             ->withTimestamps();
     }
 
