@@ -86,6 +86,17 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
+     * The ensembles where the user's membership is active. An inactive
+     * membership gives no access to that ensemble.
+     *
+     * @return BelongsToMany<Ensemble, $this, Membership, 'membership'>
+     */
+    public function activeEnsembles(): BelongsToMany
+    {
+        return $this->ensembles()->wherePivot('is_active', true);
+    }
+
+    /**
      * The ensemble the user is currently working in, as stored. Use
      * currentEnsemble() to read it, since this may be out of date.
      *
@@ -98,12 +109,13 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
     /**
      * The ensemble the user is currently working in. If none is set, or
-     * the user no longer belongs to it, the ensemble they joined first
-     * becomes active instead. Null when they belong to no ensemble.
+     * the user is no longer an active member of it, the ensemble they
+     * joined first (among active memberships) becomes active instead.
+     * Null when they have no active membership.
      */
     public function currentEnsemble(): ?Ensemble
     {
-        $ensembles = $this->ensembles()
+        $ensembles = $this->activeEnsembles()
             ->orderBy('ensemble_user.created_at')
             ->orderBy('ensembles.id');
 
@@ -133,15 +145,16 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
-     * Whether the user is the only admin of at least one ensemble.
+     * Whether the user is the only active admin of at least one ensemble.
      */
     public function isLastAdminOfAnEnsemble(): bool
     {
-        return $this->ensembles()
+        return $this->activeEnsembles()
             ->wherePivot('seclevel', SecLevel::Admin->value)
             ->whereDoesntHave('users', fn ($query) => $query
                 ->where('users.id', '!=', $this->id)
-                ->where('ensemble_user.seclevel', SecLevel::Admin->value))
+                ->where('ensemble_user.seclevel', SecLevel::Admin->value)
+                ->where('ensemble_user.is_active', true))
             ->exists();
     }
 

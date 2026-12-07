@@ -8,6 +8,7 @@ use App\Models\User;
 
 /**
  * Super admins pass every check through Gate::before in AppServiceProvider.
+ * An inactive membership gives no rights in that ensemble.
  */
 class EnsemblePolicy
 {
@@ -16,7 +17,7 @@ class EnsemblePolicy
      */
     public function administer(User $user, Ensemble $ensemble): bool
     {
-        return in_array($ensemble->secLevelOf($user), [SecLevel::Admin, SecLevel::Moderator], true);
+        return in_array($ensemble->activeSecLevelOf($user), [SecLevel::Admin, SecLevel::Moderator], true);
     }
 
     /**
@@ -24,7 +25,7 @@ class EnsemblePolicy
      */
     public function assignSecLevel(User $user, Ensemble $ensemble, SecLevel $seclevel): bool
     {
-        return match ($ensemble->secLevelOf($user)) {
+        return match ($ensemble->activeSecLevelOf($user)) {
             SecLevel::Admin => true,
             SecLevel::Moderator => $seclevel !== SecLevel::Admin,
             default => false,
@@ -36,7 +37,7 @@ class EnsemblePolicy
      */
     public function manageMember(User $user, Ensemble $ensemble, User $member): bool
     {
-        return match ($ensemble->secLevelOf($user)) {
+        return match ($ensemble->activeSecLevelOf($user)) {
             SecLevel::Admin => true,
             SecLevel::Moderator => $ensemble->secLevelOf($member) !== SecLevel::Admin,
             default => false,

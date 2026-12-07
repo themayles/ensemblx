@@ -226,3 +226,42 @@ test('the last admin of an ensemble cannot be deleted directly', function () {
     expect(fn () => $user->delete())->toThrow(LastAdminException::class);
     expect($user->fresh())->not->toBeNull();
 });
+
+test('an inactive member is never promoted', function () {
+    $ensemble = Ensemble::factory()->create();
+    $admin = joinAt($ensemble, SecLevel::Admin, '2020-01-01');
+    $inactive = joinAt($ensemble, SecLevel::Member, '2020-06-01');
+    $active = joinAt($ensemble, SecLevel::Member, '2022-01-01');
+    $ensemble->setMemberActive($inactive, false);
+
+    deleteAccountThroughSettings($admin);
+
+    expect(seclevelIn($ensemble, $active))->toBe(SecLevel::Admin)
+        ->and(seclevelIn($ensemble, $inactive))->toBe(SecLevel::Member);
+    Notification::assertNotSentTo($inactive, PromotedToAdmin::class);
+});
+
+test('an inactive admin does not count as another admin when the last active admin deletes their account', function () {
+    $ensemble = Ensemble::factory()->create();
+    $admin = joinAt($ensemble, SecLevel::Admin, '2020-01-01');
+    $inactiveAdmin = joinAt($ensemble, SecLevel::Admin, '2020-02-01');
+    $member = joinAt($ensemble, SecLevel::Member, '2021-01-01');
+    $ensemble->setMemberActive($inactiveAdmin, false);
+
+    deleteAccountThroughSettings($admin);
+
+    expect(seclevelIn($ensemble, $member))->toBe(SecLevel::Admin);
+    Notification::assertSentTo($member, PromotedToAdmin::class);
+});
+
+test('the ensemble is deleted when only inactive people could take over', function () {
+    $ensemble = Ensemble::factory()->create();
+    $admin = joinAt($ensemble, SecLevel::Admin, '2020-01-01');
+    $inactive = joinAt($ensemble, SecLevel::Member, '2020-06-01');
+    $ensemble->setMemberActive($inactive, false);
+
+    deleteAccountThroughSettings($admin);
+
+    expect($ensemble->fresh())->toBeNull()
+        ->and($inactive->fresh())->not->toBeNull();
+});

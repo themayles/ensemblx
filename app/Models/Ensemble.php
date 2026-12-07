@@ -61,6 +61,21 @@ class Ensemble extends Model
     }
 
     /**
+     * The user's security level in the ensemble, or null if they are not
+     * a member or their membership is inactive. Use this for what the
+     * user may do, since an inactive membership gives no access.
+     */
+    public function activeSecLevelOf(User $user): ?SecLevel
+    {
+        $seclevel = $this->users()
+            ->where('users.id', $user->id)
+            ->wherePivot('is_active', true)
+            ->value('ensemble_user.seclevel');
+
+        return $seclevel === null ? null : SecLevel::from((int) $seclevel);
+    }
+
+    /**
      * Whether someone with the given email address is already a member.
      */
     public function hasMemberWithEmail(string $email): bool

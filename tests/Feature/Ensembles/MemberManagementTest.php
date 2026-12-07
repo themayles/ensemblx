@@ -319,3 +319,98 @@ test('the invite page still opens', function () {
 
     $this->actingAs($admin)->get(route('ensembles.admin.members.invite', $ensemble))->assertOk();
 });
+
+// Inactive means no access to that ensemble
+
+test('an inactive admin or moderator cannot open the admin section', function (SecLevel $seclevel) {
+    $ensemble = Ensemble::factory()->create();
+    managedMember($ensemble, SecLevel::Admin);
+    $user = managedMember($ensemble, $seclevel);
+    $ensemble->setMemberActive($user, false);
+
+    $this->actingAs($user)->get(route('ensembles.admin.index', $ensemble))->assertForbidden();
+    $this->actingAs($user)->get(route('ensembles.admin.members', $ensemble))->assertForbidden();
+})->with([SecLevel::Admin, SecLevel::Moderator]);
+
+test('an inactive admin cannot use the member actions', function () {
+    $ensemble = Ensemble::factory()->create();
+    managedMember($ensemble, SecLevel::Admin);
+    $inactive = managedMember($ensemble, SecLevel::Admin);
+    $member = managedMember($ensemble, SecLevel::Member);
+    $ensemble->setMemberActive($inactive, false);
+
+    membersPage($inactive, $ensemble)->call('removeMember', $member->id)->assertForbidden();
+
+    expect(membershipOf($ensemble, $member))->not->toBeNull();
+});
+
+test('an inactive ensemble is left out of the sidebar and switcher', function () {
+    $user = User::factory()->create();
+    $kept = Ensemble::factory()->create(['name' => 'Kept Band']);
+    $other = Ensemble::factory()->create(['name' => 'Other Band']);
+    $left = Ensemble::factory()->create(['name' => 'Paused Band']);
+    managedMember($left, SecLevel::Admin);
+    $kept->addMember($user, SecLevel::Member);
+    $other->addMember($user, SecLevel::Member);
+    $left->addMember($user, SecLevel::Member);
+    $left->setMemberActive($user, false);
+
+    $this->actingAs($user)->get(route('dashboard'))
+        ->assertSee('Kept Band')
+        ->assertSee('Other Band')
+        ->assertDontSee('Paused Band');
+});
+
+test('a user cannot switch to an ensemble where they are inactive', function () {
+    $user = User::factory()->create();
+    $kept = Ensemble::factory()->create();
+    $left = Ensemble::factory()->create();
+    managedMember($left, SecLevel::Admin);
+    $kept->addMember($user, SecLevel::Member);
+    $left->addMember($user, SecLevel::Member);
+    $user->switchEnsemble($kept);
+    $left->setMemberActive($user, false);
+
+    $this->actingAs($user)->post(route('ensembles.switch', $left))->assertForbidden();
+
+    expect($user->fresh()->active_ensemble_id)->toBe($kept->id);
+});
+
+test('making someone inactive moves them to their next active ensemble', function () {
+    $user = User::factory()->create();
+    $first = Ensemble::factory()->create();
+    $second = Ensemble::factory()->create();
+    managedMember($second, SecLevel::Admin);
+    $first->addMember($user, SecLevel::Member);
+    $second->addMember($user, SecLevel::Member);
+    $user->switchEnsemble($second);
+
+    $second->setMemberActive($user, false);
+
+    expect($user->fresh()->currentEnsemble()?->is($first))->toBeTrue();
+});
+
+test('someone inactive everywhere has no current ensemble and sees the create prompt', function () {
+    $ensemble = Ensemble::factory()->create(['name' => 'Paused Band']);
+    managedMember($ensemble, SecLevel::Admin);
+    $user = managedMember($ensemble, SecLevel::Member);
+    $user->switchEnsemble($ensemble);
+    $ensemble->setMemberActive($user, false);
+
+    expect($user->fresh()->currentEnsemble())->toBeNull();
+
+    $this->actingAs($user)->get(route('dashboard'))
+        ->assertOk()
+        ->assertDontSee('Paused Band')
+        ->assertSee('data-test="create-ensemble-link"', false);
+});
+
+test('reactivating restores access', function () {
+    $ensemble = Ensemble::factory()->create();
+    managedMember($ensemble, SecLevel::Admin);
+    $user = managedMember($ensemble, SecLevel::Moderator);
+    $ensemble->setMemberActive($user, false);
+    $ensemble->setMemberActive($user, true);
+
+    $this->actingAs($user)->get(route('ensembles.admin.index', $ensemble))->assertOk();
+});
