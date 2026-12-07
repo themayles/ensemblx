@@ -18,6 +18,7 @@ new #[Title('Member')] class extends Component {
 
     /**
      * Everything known about the member, as label => value. Add new fields here.
+     * Access until only appears when the member has that date.
      *
      * @return array<string, string|null>
      */
@@ -26,16 +27,23 @@ new #[Title('Member')] class extends Component {
     {
         $membership = $this->ensemble->users()->where('users.id', $this->member->id)->firstOrFail()->membership;
 
-        return [
+        $details = [
             __('Name') => $this->member->name,
             __('Email') => $this->member->email,
             __('Phone') => $this->member->phone,
             __('Town') => $this->member->town,
             __('Security level') => $membership->seclevel->label(),
             __('Committee') => $membership->is_committee ? __('Yes') : __('No'),
-            __('Status') => $membership->is_active ? __('Active') : __('Inactive'),
+            __('Status') => $membership->hasAccess() ? __('Active') : __('Inactive'),
+            __('Access until') => $membership->access_until?->toFormattedDateString(),
             __('Joined') => $membership->created_at?->toFormattedDateString(),
         ];
+
+        if ($membership->access_until === null) {
+            unset($details[__('Access until')]);
+        }
+
+        return $details;
     }
 }; ?>
 

@@ -10,7 +10,7 @@ class AcceptInvitation
 {
     /**
      * Add the user to the invitation's ensemble at its security level,
-     * then use up the invitation. If the user has no active ensemble
+     * with any access until date it carries, then use up the invitation. If the user has no active ensemble
      * yet, this one becomes it.
      */
     public function accept(Invitation $invitation, User $user): void
@@ -21,7 +21,7 @@ class AcceptInvitation
             $hasActiveEnsemble = $user->currentEnsemble() !== null;
 
             if ($ensemble->secLevelOf($user) === null) {
-                $ensemble->addMember($user, $invitation->seclevel);
+                $ensemble->addMember($user, $invitation->seclevel, $invitation->access_until);
             }
 
             if (! $hasActiveEnsemble) {

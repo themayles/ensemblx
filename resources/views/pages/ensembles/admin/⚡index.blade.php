@@ -2,6 +2,7 @@
 
 use App\Enums\SecLevel;
 use App\Models\Ensemble;
+use App\Models\Membership;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -11,22 +12,23 @@ new #[Title('Admin')] class extends Component {
 
     /**
      * The members stat figures, label => count, leaving out any that are zero.
-     * Active and inactive members exclude Guests; Guests counts active Guests only.
+     * Active and inactive members exclude Guests; Guests counts Guests with
+     * access only, so a Guest past their access until date is not counted.
      *
      * @return array<string, int>
      */
     #[Computed]
     public function memberStats(): array
     {
-        $count = fn (bool $active, string $operator) => $this->ensemble->users()
-            ->wherePivot('is_active', $active)
-            ->wherePivot('seclevel', $operator, SecLevel::Guest->value)
-            ->count();
+        $members = fn () => $this->ensemble->users()->wherePivot('seclevel', '!=', SecLevel::Guest->value);
 
         return array_filter([
-            __('Active members') => $count(true, '!='),
-            __('Inactive members') => $count(false, '!='),
-            __('Guests') => $count(true, '='),
+            __('Active members') => $members()->wherePivot('is_active', true)->count(),
+            __('Inactive members') => $members()->wherePivot('is_active', false)->count(),
+            __('Guests') => $this->ensemble->users()
+                ->wherePivot('seclevel', SecLevel::Guest->value)
+                ->where(Membership::givesAccess())
+                ->count(),
         ], fn (int $figure): bool => $figure > 0);
     }
 }; ?>

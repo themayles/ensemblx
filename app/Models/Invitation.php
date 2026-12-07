@@ -20,12 +20,13 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property string $email
  * @property SecLevel $seclevel
+ * @property Carbon|null $access_until
  * @property string $token
  * @property Carbon $expires_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'seclevel', 'token', 'expires_at', 'invited_by'])]
+#[Fillable(['name', 'email', 'seclevel', 'access_until', 'token', 'expires_at', 'invited_by'])]
 class Invitation extends Model
 {
     /** @use HasFactory<InvitationFactory> */
@@ -45,6 +46,7 @@ class Invitation extends Model
     {
         return [
             'seclevel' => SecLevel::class,
+            'access_until' => 'date',
             'expires_at' => 'datetime',
         ];
     }
