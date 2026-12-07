@@ -4,13 +4,13 @@ namespace App\Models;
 
 use App\Enums\SecLevel;
 use App\Exceptions\LastAdminException;
+use Carbon\CarbonInterface;
 use Database\Factories\EnsembleFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 
 /**
