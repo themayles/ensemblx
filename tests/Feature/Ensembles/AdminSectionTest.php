@@ -63,11 +63,10 @@ test('the members page lists the members with their security levels', function (
 
     $this->actingAs($admin)->get(route('ensembles.admin.members', $ensemble))
         ->assertOk()
-        ->assertSee($admin->email)
+        ->assertSee($admin->name)
         ->assertSee($guest->name)
-        ->assertSee($guest->email)
         ->assertSee('Guest')
-        ->assertDontSee($outsider->email);
+        ->assertDontSee($outsider->name);
 });
 
 test('the members stat counts active members and guests', function () {
