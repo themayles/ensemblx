@@ -81,19 +81,19 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->belongsToMany(Ensemble::class)
             ->using(Membership::class)
             ->as('membership')
-            ->withPivot(['seclevel', 'is_committee', 'is_active'])
+            ->withPivot(['seclevel', 'is_committee', 'is_active', 'access_until'])
             ->withTimestamps();
     }
 
     /**
-     * The ensembles where the user's membership is active. An inactive
-     * membership gives no access to that ensemble.
+     * The ensembles where the user's membership gives access: it is active
+     * and any access until date has not passed.
      *
      * @return BelongsToMany<Ensemble, $this, Membership, 'membership'>
      */
     public function activeEnsembles(): BelongsToMany
     {
-        return $this->ensembles()->wherePivot('is_active', true);
+        return $this->ensembles()->where(Membership::givesAccess());
     }
 
     /**

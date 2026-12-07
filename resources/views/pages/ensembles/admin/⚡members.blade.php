@@ -142,7 +142,7 @@ new #[Title('Members')] class extends Component {
                     </td>
                     <td class="py-2">{{ $member->membership->seclevel->label() }}</td>
                     <td class="py-2">
-                        @if ($member->membership->is_active)
+                        @if ($member->membership->hasAccess())
                             <flux:badge size="sm" color="green">{{ __('Active') }}</flux:badge>
                         @else
                             <flux:badge size="sm" color="zinc">{{ __('Inactive') }}</flux:badge>
@@ -171,7 +171,7 @@ new #[Title('Members')] class extends Component {
                                         <flux:menu.item icon="user-group" wire:click="setCommittee({{ $member->id }}, true)">{{ __('Add to committee') }}</flux:menu.item>
                                     @endif
 
-                                    @if ($member->membership->is_active)
+                                    @if ($member->membership->hasAccess())
                                         <flux:menu.item icon="pause-circle" wire:click="makeInactive({{ $member->id }})" wire:confirm="{{ __('Make :name inactive?', ['name' => $member->name]) }}">{{ __('Make inactive') }}</flux:menu.item>
                                     @else
                                         <flux:menu.item icon="play-circle" wire:click="reactivate({{ $member->id }})">{{ __('Reactivate') }}</flux:menu.item>

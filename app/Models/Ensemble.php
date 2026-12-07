@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\SecLevel;
 use App\Exceptions\LastAdminException;
+use Carbon\CarbonInterface;
 use Database\Factories\EnsembleFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -34,7 +35,7 @@ class Ensemble extends Model
         return $this->belongsToMany(User::class)
             ->using(Membership::class)
             ->as('membership')
-            ->withPivot(['seclevel', 'is_committee', 'is_active'])
+            ->withPivot(['seclevel', 'is_committee', 'is_active', 'access_until'])
             ->withTimestamps();
     }
 
@@ -62,14 +63,14 @@ class Ensemble extends Model
 
     /**
      * The user's security level in the ensemble, or null if they are not
-     * a member or their membership is inactive. Use this for what the
-     * user may do, since an inactive membership gives no access.
+     * a member or their membership gives no access (inactive, or past its
+     * access until date). Use this for what the user may do.
      */
     public function activeSecLevelOf(User $user): ?SecLevel
     {
         $seclevel = $this->users()
             ->where('users.id', $user->id)
-            ->wherePivot('is_active', true)
+            ->where(Membership::givesAccess())
             ->value('ensemble_user.seclevel');
 
         return $seclevel === null ? null : SecLevel::from((int) $seclevel);
@@ -84,31 +85,58 @@ class Ensemble extends Model
     }
 
     /**
-     * Add a user to the ensemble at the given security level.
+     * Add a user to the ensemble at the given security level. Only a Guest
+     * keeps an access until date.
      */
-    public function addMember(User $user, SecLevel $seclevel): void
+    public function addMember(User $user, SecLevel $seclevel, ?CarbonInterface $accessUntil = null): void
     {
-        $this->users()->attach($user, ['seclevel' => $seclevel->value]);
+        $this->users()->attach($user, [
+            'seclevel' => $seclevel->value,
+            'access_until' => $seclevel === SecLevel::Guest ? $accessUntil?->toDateString() : null,
+        ]);
     }
 
     /**
-     * Change a member's security level.
+     * Change a member's security level. Moving a Guest to any other level
+     * clears their access until date, since only Guests have one.
      *
      * @throws LastAdminException
      */
     public function changeSecLevel(User $user, SecLevel $seclevel): void
     {
-        $this->users()->updateExistingPivot($user->id, ['seclevel' => $seclevel->value]);
+        $attributes = ['seclevel' => $seclevel->value];
+
+        if ($seclevel !== SecLevel::Guest) {
+            $attributes['access_until'] = null;
+        }
+
+        $this->users()->updateExistingPivot($user->id, $attributes);
     }
 
     /**
-     * Make a member active or inactive in the ensemble.
+     * Make a member active or inactive in the ensemble. Reactivating a
+     * member whose access until date has passed clears that date, or
+     * they would stay without access.
      *
      * @throws LastAdminException
      */
     public function setMemberActive(User $user, bool $active): void
     {
-        $this->users()->updateExistingPivot($user->id, ['is_active' => $active]);
+        $attributes = ['is_active' => $active];
+
+        if ($active && $this->membershipOf($user)?->accessHasEnded()) {
+            $attributes['access_until'] = null;
+        }
+
+        $this->users()->updateExistingPivot($user->id, $attributes);
+    }
+
+    /**
+     * The user's membership of the ensemble, or null if they are not a member.
+     */
+    public function membershipOf(User $user): ?Membership
+    {
+        return $this->users()->where('users.id', $user->id)->first()?->membership;
     }
 
     /**
