@@ -1,8 +1,10 @@
 <?php
 
+use App\Actions\Users\DeleteUser;
 use App\Concerns\PasswordValidationRules;
 use App\Livewire\Actions\Logout;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Computed;
 use Livewire\Component;
 
 new class extends Component {
@@ -11,21 +13,39 @@ new class extends Component {
     public string $password = '';
 
     /**
+     * Names of the ensembles that will be deleted with the account.
+     *
+     * @return array<int, string>
+     */
+    #[Computed]
+    public function ensemblesToBeDeleted(): array
+    {
+        $user = Auth::user();
+
+        if ($user === null) {
+            return [];
+        }
+
+        return app(DeleteUser::class)
+            ->ensemblesToBeDeleted($user)
+            ->pluck('name')
+            ->all();
+    }
+
+    /**
      * Delete the currently authenticated user.
      */
-    public function deleteUser(Logout $logout): void
+    public function deleteUser(Logout $logout, DeleteUser $deleteUser): void
     {
         $this->validate([
             'password' => $this->currentPasswordRules(),
         ]);
 
-        if (Auth::user()?->isLastAdminOfAnEnsemble()) {
-            $this->addError('account', __('You are the only admin of an ensemble. Make another member an admin before deleting your account.'));
+        $user = Auth::user();
 
-            return;
-        }
+        $logout();
 
-        tap(Auth::user(), $logout(...))->delete();
+        $deleteUser->delete($user);
 
         $this->redirect('/', navigate: true);
     }
@@ -43,7 +63,19 @@ new class extends Component {
 
         <flux:input wire:model="password" :label="__('Password')" type="password" viewable />
 
-        <flux:error name="account" />
+        @if ($this->ensemblesToBeDeleted)
+            <flux:callout variant="danger" icon="exclamation-triangle" data-test="ensembles-to-be-deleted">
+                <flux:callout.heading>{{ __('These ensembles will also be permanently deleted') }}</flux:callout.heading>
+                <flux:callout.text>
+                    {{ __('You are their only admin and no member is left to take over.') }}
+                    <ul class="mt-2 list-disc ps-5">
+                        @foreach ($this->ensemblesToBeDeleted as $ensembleName)
+                            <li>{{ $ensembleName }}</li>
+                        @endforeach
+                    </ul>
+                </flux:callout.text>
+            </flux:callout>
+        @endif
 
         <div class="flex justify-end space-x-2 rtl:space-x-reverse">
             <flux:modal.close>
