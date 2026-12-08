@@ -273,6 +273,47 @@ test('the super admin can manage members of any ensemble', function () {
     expect(membershipOf($ensemble, $member)->is_active)->toBeFalse();
 });
 
+// The super admin's own membership
+
+test('nobody else can manage the super admin', function (Role $role, string $method, array $args) {
+    $ensemble = Ensemble::factory()->create();
+    managedMember($ensemble, Role::Admin);
+    $actor = managedMember($ensemble, $role);
+    $superAdmin = managedMember($ensemble, Role::Admin, ['is_super_admin' => true]);
+
+    membersPage($actor, $ensemble)->call($method, $superAdmin->id, ...$args)->assertForbidden();
+
+    $membership = membershipOf($ensemble, $superAdmin);
+    expect($membership)->not->toBeNull()
+        ->and($membership->role)->toBe(Role::Admin)
+        ->and($membership->is_active)->toBeTrue();
+})->with([Role::Admin, Role::Moderator])->with([
+    'make inactive' => ['makeInactive', []],
+    'change role' => ['changeRole', [Role::Member->value]],
+    'remove' => ['removeMember', []],
+]);
+
+test('the members list shows no actions for the super admin', function () {
+    $ensemble = Ensemble::factory()->create();
+    $admin = managedMember($ensemble, Role::Admin);
+    $superAdmin = managedMember($ensemble, Role::Member, ['is_super_admin' => true]);
+
+    $this->actingAs($admin)->get(route('ensembles.admin.members', $ensemble))
+        ->assertSee($superAdmin->name)
+        ->assertDontSee('data-test="member-actions-'.$superAdmin->id.'"', false)
+        ->assertSee('data-test="member-actions-'.$admin->id.'"', false);
+});
+
+test('the super admin can still manage their own membership', function () {
+    $ensemble = Ensemble::factory()->create();
+    managedMember($ensemble, Role::Admin);
+    $superAdmin = managedMember($ensemble, Role::Admin, ['is_super_admin' => true]);
+
+    membersPage($superAdmin, $ensemble)->call('changeRole', $superAdmin->id, Role::Member->value);
+
+    expect(membershipOf($ensemble, $superAdmin)->role)->toBe(Role::Member);
+});
+
 // Member page
 
 test('names on the members list link to the member page', function () {

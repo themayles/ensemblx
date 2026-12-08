@@ -86,6 +86,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Local Super Admin
+    |--------------------------------------------------------------------------
+    |
+    | The account SuperAdminSeeder creates on a local database, so that
+    | "migrate:fresh --seed" always brings the super admin back. Leave the
+    | email empty to skip it. Never used outside a local environment.
+    |
+    */
+
+    'super_admin' => [
+        'name' => env('SUPER_ADMIN_NAME'),
+        'email' => env('SUPER_ADMIN_EMAIL'),
+        'password' => env('SUPER_ADMIN_PASSWORD'),
+        'ensemble' => env('SUPER_ADMIN_ENSEMBLE'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Encryption Key
     |--------------------------------------------------------------------------
     |
