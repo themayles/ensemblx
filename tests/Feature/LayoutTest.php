@@ -1,6 +1,9 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
 
 test('the home screen has a top bar and no sidebar', function () {
     $user = User::factory()->create(['name' => 'Jamie Citizen']);

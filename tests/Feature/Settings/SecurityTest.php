@@ -41,7 +41,7 @@ class SecurityTest extends TestCase
         $response->assertSee('Passkeys');
         $response->assertSee('No passkeys yet');
         $response->assertSee('Two-factor authentication');
-        $response->assertSee('Enable 2FA');
+        $response->assertSee('Turn it on');
     }
 
     public function test_security_settings_page_requires_password_confirmation_when_enabled(): void
