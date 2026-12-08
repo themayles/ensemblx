@@ -42,11 +42,14 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Super admins pass every authorization check.
+     * Super admins pass every authorization check. The super-admin ability
+     * guards the super admin area, which nobody else may open.
      */
     protected function configureSuperAdmin(): void
     {
         Gate::before(fn (User $user): ?bool => $user->is_super_admin ? true : null);
+
+        Gate::define('super-admin', fn (User $user): bool => $user->is_super_admin === true);
     }
 
     /**

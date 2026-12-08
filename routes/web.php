@@ -24,6 +24,14 @@ Route::prefix('app')->middleware(['auth', 'verified'])->group(function () {
             Route::livewire('members/invite', 'pages::ensembles.admin.invite')->name('members.invite');
             Route::livewire('members/{member}', 'pages::ensembles.admin.member')->whereNumber('member')->name('members.show');
         });
+
+    Route::prefix('super-admin')
+        ->middleware('can:super-admin')
+        ->name('super-admin.')
+        ->group(function () {
+            Route::livewire('ensembles', 'pages::super-admin.ensembles')->name('ensembles');
+            Route::livewire('members', 'pages::super-admin.members')->name('members');
+        });
 });
 
 Route::livewire('invitations/{token}', 'pages::invitations.accept')->name('invitations.accept');

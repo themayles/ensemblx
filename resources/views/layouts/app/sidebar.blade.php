@@ -58,6 +58,17 @@
                         </flux:sidebar.item>
                     </flux:sidebar.group>
                 @endif
+
+                @can('super-admin')
+                    <flux:sidebar.group expandable icon="key" :heading="__('Super admin')" class="grid" data-test="super-admin-menu">
+                        <flux:sidebar.item :href="route('super-admin.ensembles')" :current="request()->routeIs('super-admin.ensembles')" wire:navigate>
+                            {{ __('All ensembles') }}
+                        </flux:sidebar.item>
+                        <flux:sidebar.item :href="route('super-admin.members')" :current="request()->routeIs('super-admin.members')" wire:navigate>
+                            {{ __('All members') }}
+                        </flux:sidebar.item>
+                    </flux:sidebar.group>
+                @endcan
             </flux:sidebar.nav>
 
             <flux:spacer />
