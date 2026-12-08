@@ -1,6 +1,6 @@
 <?php
 
-use App\Enums\SecLevel;
+use App\Enums\Role;
 use App\Models\Ensemble;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -48,7 +48,7 @@ test('registering creates the ensemble with the new user as its admin', function
     $membership = $user->ensembles()->sole()->membership;
 
     expect($membership->ensemble_id)->toBe($ensemble->id)
-        ->and($membership->seclevel)->toBe(SecLevel::Admin)
+        ->and($membership->role)->toBe(Role::Admin)
         ->and($membership->is_committee)->toBeFalse()
         ->and($user->is_super_admin)->toBeFalse();
 });

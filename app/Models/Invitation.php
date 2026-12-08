@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Enums\SecLevel;
+use App\Enums\Role;
 use Database\Factories\InvitationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -19,14 +19,14 @@ use Illuminate\Support\Carbon;
  * @property int|null $invited_by
  * @property string $name
  * @property string $email
- * @property SecLevel $seclevel
+ * @property Role $role
  * @property Carbon|null $access_until
  * @property string $token
  * @property Carbon $expires_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'seclevel', 'access_until', 'token', 'expires_at', 'invited_by'])]
+#[Fillable(['name', 'email', 'role', 'access_until', 'token', 'expires_at', 'invited_by'])]
 class Invitation extends Model
 {
     /** @use HasFactory<InvitationFactory> */
@@ -45,7 +45,7 @@ class Invitation extends Model
     protected function casts(): array
     {
         return [
-            'seclevel' => SecLevel::class,
+            'role' => Role::class,
             'access_until' => 'date',
             'expires_at' => 'datetime',
         ];

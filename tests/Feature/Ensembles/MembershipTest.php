@@ -1,6 +1,6 @@
 <?php
 
-use App\Enums\SecLevel;
+use App\Enums\Role;
 use App\Exceptions\LastAdminException;
 use App\Models\Ensemble;
 use App\Models\User;
@@ -8,118 +8,118 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-function seclevelOf(Ensemble $ensemble, User $user): ?SecLevel
+function roleOf(Ensemble $ensemble, User $user): ?Role
 {
-    return $ensemble->users()->find($user->id)?->membership->seclevel;
+    return $ensemble->users()->find($user->id)?->membership->role;
 }
 
-test('seclevels have the agreed values', function () {
-    expect(SecLevel::Admin->value)->toBe(1)
-        ->and(SecLevel::Moderator->value)->toBe(2)
-        ->and(SecLevel::Member->value)->toBe(3)
-        ->and(SecLevel::Guest->value)->toBe(5)
-        ->and(SecLevel::cases())->toHaveCount(4);
+test('roles have the agreed values', function () {
+    expect(Role::Admin->value)->toBe('admin')
+        ->and(Role::Moderator->value)->toBe('moderator')
+        ->and(Role::Member->value)->toBe('member')
+        ->and(Role::Guest->value)->toBe('guest')
+        ->and(Role::cases())->toHaveCount(4);
 });
 
-test('a user can belong to an ensemble at a seclevel', function () {
+test('a user can belong to an ensemble with a role', function () {
     $ensemble = Ensemble::factory()->create();
     $user = User::factory()->create();
 
-    $ensemble->addMember($user, SecLevel::Member);
+    $ensemble->addMember($user, Role::Member);
 
-    expect(seclevelOf($ensemble, $user))->toBe(SecLevel::Member)
+    expect(roleOf($ensemble, $user))->toBe(Role::Member)
         ->and($user->ensembles()->sole()->is($ensemble))->toBeTrue()
         ->and($user->ensembles()->sole()->membership->is_committee)->toBeFalse();
 });
 
-test('a user can hold different seclevels in different ensembles', function () {
+test('a user can hold different roles in different ensembles', function () {
     $user = User::factory()->create();
     $first = Ensemble::factory()->create();
     $second = Ensemble::factory()->create();
 
-    $first->addMember($user, SecLevel::Admin);
-    $second->addMember($user, SecLevel::Guest);
+    $first->addMember($user, Role::Admin);
+    $second->addMember($user, Role::Guest);
 
-    expect(seclevelOf($first, $user))->toBe(SecLevel::Admin)
-        ->and(seclevelOf($second, $user))->toBe(SecLevel::Guest);
+    expect(roleOf($first, $user))->toBe(Role::Admin)
+        ->and(roleOf($second, $user))->toBe(Role::Guest);
 });
 
 test('the last admin cannot be removed from an ensemble', function () {
     $ensemble = Ensemble::factory()->create();
     $admin = User::factory()->create();
-    $ensemble->addMember($admin, SecLevel::Admin);
+    $ensemble->addMember($admin, Role::Admin);
 
     expect(fn () => $ensemble->removeMember($admin))->toThrow(LastAdminException::class);
 
-    expect(seclevelOf($ensemble, $admin))->toBe(SecLevel::Admin);
+    expect(roleOf($ensemble, $admin))->toBe(Role::Admin);
 });
 
-test('the last admin cannot be demoted', function (SecLevel $lower) {
+test('the last admin cannot be demoted', function (Role $lower) {
     $ensemble = Ensemble::factory()->create();
     $admin = User::factory()->create();
-    $ensemble->addMember($admin, SecLevel::Admin);
+    $ensemble->addMember($admin, Role::Admin);
 
-    expect(fn () => $ensemble->changeSecLevel($admin, $lower))->toThrow(LastAdminException::class);
+    expect(fn () => $ensemble->changeRole($admin, $lower))->toThrow(LastAdminException::class);
 
-    expect(seclevelOf($ensemble, $admin))->toBe(SecLevel::Admin);
-})->with([SecLevel::Moderator, SecLevel::Member, SecLevel::Guest]);
+    expect(roleOf($ensemble, $admin))->toBe(Role::Admin);
+})->with([Role::Moderator, Role::Member, Role::Guest]);
 
 test('an admin can be removed when another admin remains', function () {
     $ensemble = Ensemble::factory()->create();
     $first = User::factory()->create();
     $second = User::factory()->create();
-    $ensemble->addMember($first, SecLevel::Admin);
-    $ensemble->addMember($second, SecLevel::Admin);
+    $ensemble->addMember($first, Role::Admin);
+    $ensemble->addMember($second, Role::Admin);
 
     $ensemble->removeMember($first);
 
-    expect(seclevelOf($ensemble, $first))->toBeNull()
-        ->and(seclevelOf($ensemble, $second))->toBe(SecLevel::Admin);
+    expect(roleOf($ensemble, $first))->toBeNull()
+        ->and(roleOf($ensemble, $second))->toBe(Role::Admin);
 });
 
 test('an admin can be demoted when another admin remains', function () {
     $ensemble = Ensemble::factory()->create();
     $first = User::factory()->create();
     $second = User::factory()->create();
-    $ensemble->addMember($first, SecLevel::Admin);
-    $ensemble->addMember($second, SecLevel::Admin);
+    $ensemble->addMember($first, Role::Admin);
+    $ensemble->addMember($second, Role::Admin);
 
-    $ensemble->changeSecLevel($first, SecLevel::Member);
+    $ensemble->changeRole($first, Role::Member);
 
-    expect(seclevelOf($ensemble, $first))->toBe(SecLevel::Member)
-        ->and(seclevelOf($ensemble, $second))->toBe(SecLevel::Admin);
+    expect(roleOf($ensemble, $first))->toBe(Role::Member)
+        ->and(roleOf($ensemble, $second))->toBe(Role::Admin);
 });
 
 test('admins in other ensembles do not count towards the minimum', function () {
     $ensemble = Ensemble::factory()->create();
     $other = Ensemble::factory()->create();
     $admin = User::factory()->create();
-    $ensemble->addMember($admin, SecLevel::Admin);
-    $other->addMember(User::factory()->create(), SecLevel::Admin);
+    $ensemble->addMember($admin, Role::Admin);
+    $other->addMember(User::factory()->create(), Role::Admin);
 
     expect(fn () => $ensemble->removeMember($admin))->toThrow(LastAdminException::class);
 });
 
 test('non admins can be removed and changed freely', function () {
     $ensemble = Ensemble::factory()->create();
-    $ensemble->addMember(User::factory()->create(), SecLevel::Admin);
+    $ensemble->addMember(User::factory()->create(), Role::Admin);
     $member = User::factory()->create();
-    $ensemble->addMember($member, SecLevel::Member);
+    $ensemble->addMember($member, Role::Member);
 
-    $ensemble->changeSecLevel($member, SecLevel::Moderator);
-    expect(seclevelOf($ensemble, $member))->toBe(SecLevel::Moderator);
+    $ensemble->changeRole($member, Role::Moderator);
+    expect(roleOf($ensemble, $member))->toBe(Role::Moderator);
 
     $ensemble->removeMember($member);
-    expect(seclevelOf($ensemble, $member))->toBeNull();
+    expect(roleOf($ensemble, $member))->toBeNull();
 });
 
 test('a member can be promoted to admin', function () {
     $ensemble = Ensemble::factory()->create();
-    $ensemble->addMember(User::factory()->create(), SecLevel::Admin);
+    $ensemble->addMember(User::factory()->create(), Role::Admin);
     $member = User::factory()->create();
-    $ensemble->addMember($member, SecLevel::Member);
+    $ensemble->addMember($member, Role::Member);
 
-    $ensemble->changeSecLevel($member, SecLevel::Admin);
+    $ensemble->changeRole($member, Role::Admin);
 
-    expect(seclevelOf($ensemble, $member))->toBe(SecLevel::Admin);
+    expect(roleOf($ensemble, $member))->toBe(Role::Admin);
 });

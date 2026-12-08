@@ -32,7 +32,7 @@ new #[Title('Member')] class extends Component {
             __('Email') => $this->member->email,
             __('Phone') => $this->member->phone,
             __('Town') => $this->member->town,
-            __('Security level') => $membership->seclevel->label(),
+            __('Role') => $membership->role->label(),
             __('Committee') => $membership->is_committee ? __('Yes') : __('No'),
             __('Status') => $membership->hasAccess() ? __('Active') : __('Inactive'),
             __('Access until') => $membership->access_until?->toFormattedDateString(),

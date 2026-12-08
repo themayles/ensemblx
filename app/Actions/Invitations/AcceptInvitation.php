@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 class AcceptInvitation
 {
     /**
-     * Add the user to the invitation's ensemble at its security level,
+     * Add the user to the invitation's ensemble at its role,
      * with any access until date it carries, then use up the invitation. If the user has no active ensemble
      * yet, this one becomes it.
      */
@@ -20,8 +20,8 @@ class AcceptInvitation
 
             $hasActiveEnsemble = $user->currentEnsemble() !== null;
 
-            if ($ensemble->secLevelOf($user) === null) {
-                $ensemble->addMember($user, $invitation->seclevel, $invitation->access_until);
+            if ($ensemble->roleOf($user) === null) {
+                $ensemble->addMember($user, $invitation->role, $invitation->access_until);
             }
 
             if (! $hasActiveEnsemble) {

@@ -1,6 +1,6 @@
 <?php
 
-use App\Enums\SecLevel;
+use App\Enums\Role;
 use App\Models\Ensemble;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -97,9 +97,9 @@ test('a town longer than 100 characters is refused', function () {
 test('the members list leaves out email, phone and town', function () {
     $ensemble = Ensemble::factory()->create();
     $viewer = User::factory()->create();
-    $ensemble->addMember($viewer, SecLevel::Admin);
+    $ensemble->addMember($viewer, Role::Admin);
     $member = User::factory()->create(['phone' => '0412 345 678', 'town' => 'Ballarat']);
-    $ensemble->addMember($member, SecLevel::Member);
+    $ensemble->addMember($member, Role::Member);
 
     $this->actingAs($viewer)->get(route('ensembles.admin.members', $ensemble))
         ->assertOk()
@@ -109,23 +109,23 @@ test('the members list leaves out email, phone and town', function () {
         ->assertDontSee('Ballarat');
 });
 
-test('admins and moderators see phone and town on the member page', function (SecLevel $seclevel) {
+test('admins and moderators see phone and town on the member page', function (Role $role) {
     $ensemble = Ensemble::factory()->create();
     $viewer = User::factory()->create();
-    $ensemble->addMember($viewer, $seclevel);
+    $ensemble->addMember($viewer, $role);
     $member = User::factory()->create(['phone' => '0412 345 678', 'town' => 'Ballarat']);
-    $ensemble->addMember($member, SecLevel::Member);
+    $ensemble->addMember($member, Role::Member);
 
     $this->actingAs($viewer)->get(route('ensembles.admin.members.show', [$ensemble, $member]))
         ->assertOk()
         ->assertSee('0412 345 678')
         ->assertSee('Ballarat');
-})->with([SecLevel::Admin, SecLevel::Moderator]);
+})->with([Role::Admin, Role::Moderator]);
 
-test('members and guests still cannot open the members page', function (SecLevel $seclevel) {
+test('members and guests still cannot open the members page', function (Role $role) {
     $ensemble = Ensemble::factory()->create();
     $viewer = User::factory()->create();
-    $ensemble->addMember($viewer, $seclevel);
+    $ensemble->addMember($viewer, $role);
 
     $this->actingAs($viewer)->get(route('ensembles.admin.members', $ensemble))->assertForbidden();
-})->with([SecLevel::Member, SecLevel::Guest]);
+})->with([Role::Member, Role::Guest]);

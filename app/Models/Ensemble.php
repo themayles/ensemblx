@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Enums\SecLevel;
+use App\Enums\Role;
 use App\Exceptions\LastAdminException;
 use Carbon\CarbonInterface;
 use Database\Factories\EnsembleFactory;
@@ -35,7 +35,7 @@ class Ensemble extends Model
         return $this->belongsToMany(User::class)
             ->using(Membership::class)
             ->as('membership')
-            ->withPivot(['seclevel', 'is_committee', 'is_active', 'access_until'])
+            ->withPivot(['role', 'is_committee', 'is_active', 'access_until'])
             ->withTimestamps();
     }
 
@@ -50,30 +50,30 @@ class Ensemble extends Model
     }
 
     /**
-     * The user's security level in the ensemble, or null if they are not a member.
+     * The user's role in the ensemble, or null if they are not a member.
      */
-    public function secLevelOf(User $user): ?SecLevel
+    public function roleOf(User $user): ?Role
     {
-        $seclevel = $this->users()
+        $role = $this->users()
             ->where('users.id', $user->id)
-            ->value('ensemble_user.seclevel');
+            ->value('ensemble_user.role');
 
-        return $seclevel === null ? null : SecLevel::from((int) $seclevel);
+        return $role === null ? null : Role::from($role);
     }
 
     /**
-     * The user's security level in the ensemble, or null if they are not
+     * The user's role in the ensemble, or null if they are not
      * a member or their membership gives no access (inactive, or past its
      * access until date). Use this for what the user may do.
      */
-    public function activeSecLevelOf(User $user): ?SecLevel
+    public function activeRoleOf(User $user): ?Role
     {
-        $seclevel = $this->users()
+        $role = $this->users()
             ->where('users.id', $user->id)
             ->where(Membership::givesAccess())
-            ->value('ensemble_user.seclevel');
+            ->value('ensemble_user.role');
 
-        return $seclevel === null ? null : SecLevel::from((int) $seclevel);
+        return $role === null ? null : Role::from($role);
     }
 
     /**
@@ -85,28 +85,28 @@ class Ensemble extends Model
     }
 
     /**
-     * Add a user to the ensemble at the given security level. Only a Guest
+     * Add a user to the ensemble at the given role. Only a Guest
      * keeps an access until date.
      */
-    public function addMember(User $user, SecLevel $seclevel, ?CarbonInterface $accessUntil = null): void
+    public function addMember(User $user, Role $role, ?CarbonInterface $accessUntil = null): void
     {
         $this->users()->attach($user, [
-            'seclevel' => $seclevel->value,
-            'access_until' => $seclevel === SecLevel::Guest ? $accessUntil?->toDateString() : null,
+            'role' => $role->value,
+            'access_until' => $role === Role::Guest ? $accessUntil?->toDateString() : null,
         ]);
     }
 
     /**
-     * Change a member's security level. Moving a Guest to any other level
+     * Change a member's role. Moving a Guest to any other role
      * clears their access until date, since only Guests have one.
      *
      * @throws LastAdminException
      */
-    public function changeSecLevel(User $user, SecLevel $seclevel): void
+    public function changeRole(User $user, Role $role): void
     {
-        $attributes = ['seclevel' => $seclevel->value];
+        $attributes = ['role' => $role->value];
 
-        if ($seclevel !== SecLevel::Guest) {
+        if ($role !== Role::Guest) {
             $attributes['access_until'] = null;
         }
 

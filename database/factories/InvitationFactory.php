@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\Enums\SecLevel;
+use App\Enums\Role;
 use App\Models\Ensemble;
 use App\Models\Invitation;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -24,7 +24,7 @@ class InvitationFactory extends Factory
             'ensemble_id' => Ensemble::factory(),
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
-            'seclevel' => SecLevel::Member,
+            'role' => Role::Member,
             'token' => Invitation::hashToken(Str::random(40)),
             'expires_at' => now()->addDays(Invitation::VALID_DAYS),
         ];

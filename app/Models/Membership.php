@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Enums\SecLevel;
+use App\Enums\Role;
 use App\Exceptions\LastAdminException;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Support\Carbon;
@@ -12,7 +12,7 @@ use Illuminate\Support\Carbon;
  *
  * @property int $ensemble_id
  * @property int $user_id
- * @property SecLevel $seclevel
+ * @property Role $role
  * @property bool $is_committee
  * @property bool $is_active
  * @property Carbon|null $access_until
@@ -31,7 +31,7 @@ class Membership extends Pivot
     protected function casts(): array
     {
         return [
-            'seclevel' => SecLevel::class,
+            'role' => Role::class,
             'is_committee' => 'boolean',
             'is_active' => 'boolean',
             'access_until' => 'date',
@@ -73,7 +73,7 @@ class Membership extends Pivot
 
     /**
      * Every ensemble must keep at least one active admin, so its last active
-     * admin can be neither removed, moved to a lower security level, nor
+     * admin can be neither removed, given another role, nor
      * made inactive.
      */
     protected static function booted(): void
@@ -96,7 +96,7 @@ class Membership extends Pivot
      */
     protected function wasActiveAdmin(): bool
     {
-        return (int) $this->getRawOriginal('seclevel') === SecLevel::Admin->value
+        return $this->getRawOriginal('role') === Role::Admin->value
             && (bool) $this->getRawOriginal('is_active', true);
     }
 
@@ -105,7 +105,7 @@ class Membership extends Pivot
      */
     protected function isActiveAdmin(): bool
     {
-        return $this->seclevel === SecLevel::Admin && $this->is_active !== false;
+        return $this->role === Role::Admin && $this->is_active !== false;
     }
 
     /**
@@ -116,7 +116,7 @@ class Membership extends Pivot
         $others = static::query()
             ->where('ensemble_id', $this->ensemble_id)
             ->where('user_id', '!=', $this->user_id)
-            ->where('seclevel', SecLevel::Admin->value)
+            ->where('role', Role::Admin->value)
             ->where('is_active', true)
             ->count();
 

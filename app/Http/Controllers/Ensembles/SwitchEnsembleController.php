@@ -19,7 +19,7 @@ class SwitchEnsembleController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        abort_if($ensemble->activeSecLevelOf($user) === null, 403);
+        abort_if($ensemble->activeRoleOf($user) === null, 403);
 
         $user->switchEnsemble($ensemble);
 

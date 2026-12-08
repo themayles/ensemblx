@@ -99,7 +99,7 @@ new #[Layout('layouts::auth')] #[Title('Accept invitation')] class extends Compo
 <div class="flex flex-col gap-6">
     <x-auth-header
         :title="__('Join :ensemble', ['ensemble' => $invitation->ensemble->name])"
-        :description="__('You have been invited as :seclevel.', ['seclevel' => $invitation->seclevel->label()])"
+        :description="__('You have been invited as :role.', ['role' => $invitation->role->label()])"
     />
 
     @if ($invitation->isExpired())

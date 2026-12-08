@@ -2,7 +2,7 @@
 
 namespace App\Actions\Users;
 
-use App\Enums\SecLevel;
+use App\Enums\Role;
 use App\Models\Ensemble;
 use App\Models\Membership;
 use App\Models\User;
@@ -17,7 +17,7 @@ class DeleteUser
      * Delete the user's account.
      *
      * In every ensemble where the user is the only active admin, the
-     * longest standing active member at Member level or above becomes
+     * longest standing active member who is not a Guest becomes
      * admin and is emailed. An ensemble with nobody to take over (no
      * other active members, or only guests) is deleted, since it cannot
      * run without an admin. Inactive people are never counted or promoted.
@@ -37,7 +37,7 @@ class DeleteUser
                     continue;
                 }
 
-                $ensemble->changeSecLevel($successor, SecLevel::Admin);
+                $ensemble->changeRole($successor, Role::Admin);
                 $promotions[] = [$successor, $ensemble];
             }
 
@@ -51,7 +51,7 @@ class DeleteUser
 
     /**
      * The ensembles that will be deleted along with the user's account,
-     * because nobody at Member level or above is left to take over.
+     * because nobody but Guests is left to take over.
      *
      * @return Collection<int, Ensemble>
      */
@@ -68,10 +68,10 @@ class DeleteUser
     protected function ensemblesWithUserAsOnlyAdmin(User $user): Collection
     {
         return $user->activeEnsembles()
-            ->wherePivot('seclevel', SecLevel::Admin->value)
+            ->wherePivot('role', Role::Admin->value)
             ->get()
             ->filter(fn (Ensemble $ensemble): bool => $ensemble->users()
-                ->wherePivot('seclevel', SecLevel::Admin->value)
+                ->wherePivot('role', Role::Admin->value)
                 ->wherePivot('is_active', true)
                 ->where('users.id', '!=', $user->id)
                 ->doesntExist())
@@ -87,13 +87,13 @@ class DeleteUser
     }
 
     /**
-     * The longest standing active member at Member level or above. Members who
+     * The longest standing active member who is not a Guest. Members who
      * joined at the same moment are separated by who registered first.
      */
     protected function successor(Ensemble $ensemble, User $user): ?User
     {
         return $this->otherMembers($ensemble, $user)
-            ->wherePivot('seclevel', '<=', SecLevel::Member->value)
+            ->wherePivotIn('role', [Role::Admin->value, Role::Moderator->value, Role::Member->value])
             ->wherePivot('is_active', true)
             ->orderBy('ensemble_user.created_at')
             ->orderBy('users.id')

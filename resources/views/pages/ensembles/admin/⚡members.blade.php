@@ -1,6 +1,6 @@
 <?php
 
-use App\Enums\SecLevel;
+use App\Enums\Role;
 use App\Exceptions\LastAdminException;
 use App\Models\Ensemble;
 use App\Models\User;
@@ -24,16 +24,16 @@ new #[Title('Members')] class extends Component {
     }
 
     /**
-     * The security levels the current user may give.
+     * The roles the current user may give.
      *
-     * @return array<int, SecLevel>
+     * @return array<int, Role>
      */
     #[Computed]
-    public function seclevels(): array
+    public function roles(): array
     {
         return array_values(array_filter(
-            SecLevel::cases(),
-            fn (SecLevel $seclevel): bool => Gate::allows('assignSecLevel', [$this->ensemble, $seclevel]),
+            Role::cases(),
+            fn (Role $role): bool => Gate::allows('assignRole', [$this->ensemble, $role]),
         ));
     }
 
@@ -49,14 +49,14 @@ new #[Title('Members')] class extends Component {
             __(':name is active again.'));
     }
 
-    public function changeSecLevel(int $userId, int $seclevel): void
+    public function changeRole(int $userId, string $role): void
     {
-        $level = SecLevel::from($seclevel);
+        $newRole = Role::from($role);
 
-        $this->authorize('assignSecLevel', [$this->ensemble, $level]);
+        $this->authorize('assignRole', [$this->ensemble, $newRole]);
 
-        $this->manage($userId, fn (User $member) => $this->ensemble->changeSecLevel($member, $level),
-            __(':name is now :level.', ['level' => $level->label()]));
+        $this->manage($userId, fn (User $member) => $this->ensemble->changeRole($member, $newRole),
+            __(':name is now :role.', ['role' => $newRole->label()]));
     }
 
     public function setCommittee(int $userId, bool $committee): void
@@ -122,7 +122,7 @@ new #[Title('Members')] class extends Component {
             <tr class="border-b border-zinc-200 dark:border-zinc-700">
                 <th class="py-2 text-start font-medium">{{ __('Name') }}</th>
                 <th class="py-2"><span class="sr-only">{{ __('Committee') }}</span></th>
-                <th class="py-2 text-start font-medium">{{ __('Security level') }}</th>
+                <th class="py-2 text-start font-medium">{{ __('Role') }}</th>
                 <th class="py-2 text-start font-medium">{{ __('Status') }}</th>
                 <th class="py-2"><span class="sr-only">{{ __('Actions') }}</span></th>
             </tr>
@@ -140,7 +140,7 @@ new #[Title('Members')] class extends Component {
                             </flux:tooltip>
                         @endif
                     </td>
-                    <td class="py-2">{{ $member->membership->seclevel->label() }}</td>
+                    <td class="py-2">{{ $member->membership->role->label() }}</td>
                     <td class="py-2">
                         @if ($member->membership->hasAccess())
                             <flux:badge size="sm" color="green">{{ __('Active') }}</flux:badge>
@@ -154,13 +154,13 @@ new #[Title('Members')] class extends Component {
                                 <flux:button size="sm" variant="ghost" icon="ellipsis-horizontal" :aria-label="__('Actions for :name', ['name' => $member->name])" data-test="member-actions-{{ $member->id }}" />
 
                                 <flux:menu>
-                                    <flux:menu.submenu :heading="__('Security level')">
-                                        @foreach ($this->seclevels as $seclevel)
+                                    <flux:menu.submenu :heading="__('Role')">
+                                        @foreach ($this->roles as $role)
                                             <flux:menu.item
-                                                wire:click="changeSecLevel({{ $member->id }}, {{ $seclevel->value }})"
-                                                :icon="$member->membership->seclevel === $seclevel ? 'check' : null"
+                                                wire:click="changeRole({{ $member->id }}, '{{ $role->value }}')"
+                                                :icon="$member->membership->role === $role ? 'check' : null"
                                             >
-                                                {{ $seclevel->label() }}
+                                                {{ $role->label() }}
                                             </flux:menu.item>
                                         @endforeach
                                     </flux:menu.submenu>

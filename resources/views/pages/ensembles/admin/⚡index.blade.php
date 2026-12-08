@@ -1,6 +1,6 @@
 <?php
 
-use App\Enums\SecLevel;
+use App\Enums\Role;
 use App\Models\Ensemble;
 use App\Models\Membership;
 use Livewire\Attributes\Computed;
@@ -20,13 +20,13 @@ new #[Title('Admin')] class extends Component {
     #[Computed]
     public function memberStats(): array
     {
-        $members = fn () => $this->ensemble->users()->wherePivot('seclevel', '!=', SecLevel::Guest->value);
+        $members = fn () => $this->ensemble->users()->wherePivot('role', '!=', Role::Guest->value);
 
         return array_filter([
             __('Active members') => $members()->wherePivot('is_active', true)->count(),
             __('Inactive members') => $members()->wherePivot('is_active', false)->count(),
             __('Guests') => $this->ensemble->users()
-                ->wherePivot('seclevel', SecLevel::Guest->value)
+                ->wherePivot('role', Role::Guest->value)
                 ->where(Membership::givesAccess())
                 ->count(),
         ], fn (int $figure): bool => $figure > 0);
