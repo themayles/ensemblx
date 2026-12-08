@@ -49,7 +49,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::before(fn (User $user): ?bool => $user->is_super_admin ? true : null);
 
-        Gate::define('super-admin', fn (User $user): bool => $user->is_super_admin);
+        Gate::define('super-admin', fn (User $user): bool => $user->is_super_admin === true);
     }
 
     /**
