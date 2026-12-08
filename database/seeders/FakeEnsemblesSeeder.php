@@ -80,7 +80,7 @@ class FakeEnsemblesSeeder extends Seeder
         $this->faker = Faker::create('en_AU');
 
         $ensembleCount = random_int(3, 8);
-        $userCount = random_int($ensembleCount * 5, $ensembleCount * 10);
+        $userCount = $ensembleCount * random_int(5, 10);
 
         $ensembles = collect(range(1, $ensembleCount))->map(fn (): Ensemble => Ensemble::create([
             'name' => $this->faker->randomElement(self::TOWNS).' '.$this->faker->randomElement(self::KINDS),
