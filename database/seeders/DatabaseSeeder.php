@@ -23,7 +23,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         if (app()->environment('local')) {
-            $this->call(FakeEnsemblesSeeder::class);
+            $this->call([SuperAdminSeeder::class, FakeEnsemblesSeeder::class]);
         }
     }
 }

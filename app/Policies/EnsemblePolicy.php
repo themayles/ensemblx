@@ -34,9 +34,15 @@ class EnsemblePolicy
 
     /**
      * Admins may manage any member; Moderators any member who is not an Admin.
+     * Nobody may manage the super admin's membership but the super admin,
+     * who passes through Gate::before.
      */
     public function manageMember(User $user, Ensemble $ensemble, User $member): bool
     {
+        if ($member->is_super_admin) {
+            return false;
+        }
+
         return match ($ensemble->activeRoleOf($user)) {
             Role::Admin => true,
             Role::Moderator => $ensemble->roleOf($member) !== Role::Admin,
