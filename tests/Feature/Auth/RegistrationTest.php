@@ -174,7 +174,7 @@ test('the type of ensemble must come from the list', function () {
 });
 
 test('every type on the list can be chosen', function (EnsembleType $type) {
-    $this->post(route('register.store'), registration(['ensemble_type' => $type->value]))
+    $this->post(route('register.store'), registration(['ensemble_type' => $type->value, 'ensemble_type_other' => 'Ukulele Group']))
         ->assertSessionHasNoErrors();
 
     expect(Ensemble::sole()->type)->toBe($type);
