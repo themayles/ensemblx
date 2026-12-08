@@ -38,6 +38,35 @@ class FakeEnsemblesSeeder extends Seeder
         'Community Choir',
     ];
 
+    /**
+     * Real towns and suburbs, mostly around Melbourne, for ensemble names
+     * and member towns. Faker only makes up town names.
+     *
+     * @var list<string>
+     */
+    protected const TOWNS = [
+        'Ballarat',
+        'Bendigo',
+        'Geelong',
+        'Frankston',
+        'Box Hill',
+        'Brunswick',
+        'Coburg',
+        'Dandenong',
+        'Doncaster',
+        'Footscray',
+        'Glen Waverley',
+        'Hawthorn',
+        'Kew',
+        'Mornington',
+        'Ringwood',
+        'St Kilda',
+        'Werribee',
+        'Williamstown',
+        'Warragul',
+        'Castlemaine',
+    ];
+
     protected Generator $faker;
 
     public function run(): void
@@ -48,13 +77,13 @@ class FakeEnsemblesSeeder extends Seeder
             return;
         }
 
-        $this->faker = Faker::create('en_GB');
+        $this->faker = Faker::create('en_AU');
 
         $ensembleCount = random_int(3, 8);
         $userCount = random_int($ensembleCount * 5, $ensembleCount * 10);
 
         $ensembles = collect(range(1, $ensembleCount))->map(fn (): Ensemble => Ensemble::create([
-            'name' => $this->faker->city().' '.$this->faker->randomElement(self::KINDS),
+            'name' => $this->faker->randomElement(self::TOWNS).' '.$this->faker->randomElement(self::KINDS),
         ]));
 
         $users = collect(range(1, $userCount))->map(fn (): User => $this->makeUser());
@@ -99,7 +128,7 @@ class FakeEnsemblesSeeder extends Seeder
             'name' => $name,
             'email' => $email,
             'phone' => $this->faker->boolean(75) ? $this->faker->phoneNumber() : null,
-            'town' => $this->faker->boolean(75) ? $this->faker->city() : null,
+            'town' => $this->faker->boolean(75) ? $this->faker->randomElement(self::TOWNS) : null,
         ]);
     }
 
