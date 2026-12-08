@@ -145,7 +145,7 @@ new class extends Component {
         if ($this->showVerificationStep) {
             return [
                 'title' => __('Verify authentication code'),
-                'description' => __('Enter the 6-digit code from your authenticator app.'),
+                'description' => __('Type in the 6 digit code from your authenticator app.'),
                 'buttonText' => __('Continue'),
             ];
         }
