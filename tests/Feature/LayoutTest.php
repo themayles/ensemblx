@@ -42,7 +42,7 @@ test('settings use friendly words', function () {
 test('the welcome page invites people to log in or create an account', function () {
     $this->get(route('home'))
         ->assertOk()
-        ->assertSee('A friendly home for your ensemble.')
+        ->assertSee('A friendly home for your band, orchestra or ensemble.')
         ->assertSee(route('login'))
         ->assertSee(route('register'));
 });

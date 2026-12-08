@@ -7,7 +7,7 @@
         <div class="flex min-h-svh flex-col items-center justify-center gap-8 px-6 py-12 text-center">
             <x-app-logo class="text-5xl" />
 
-            <flux:text class="max-w-md text-xl">{{ __('A friendly home for your ensemble.') }}</flux:text>
+            <flux:text class="max-w-md text-xl">{{ __('A friendly home for your band, orchestra or ensemble.') }}</flux:text>
 
             <div class="flex flex-wrap items-center justify-center gap-3">
                 @auth
