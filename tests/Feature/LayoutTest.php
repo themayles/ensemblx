@@ -1,0 +1,63 @@
+<?php
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
+test('the home screen has a top bar and no sidebar', function () {
+    $user = User::factory()->create(['name' => 'Jamie Citizen']);
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('data-test="home-link"', false)
+        ->assertSee('data-test="account-menu-button"', false)
+        ->assertDontSee('data-flux-sidebar', false)
+        ->assertSee('Settings')
+        ->assertSee('Log out');
+});
+
+test('the home screen greets people by their first name', function () {
+    $user = User::factory()->create(['name' => 'Jamie Citizen']);
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertSee('Hi Jamie, welcome in.')
+        ->assertSee("It's nice and quiet in here.");
+});
+
+test('settings use friendly words', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->get(route('profile.edit'))
+        ->assertOk()
+        ->assertSee('Settings')
+        ->assertSee('Name and email')
+        ->assertSee('Password and log in')
+        ->assertSee('Light or dark');
+});
+
+test('the welcome page invites people to log in or create an account', function () {
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSee('A friendly home for your ensemble.')
+        ->assertSee(route('login'))
+        ->assertSee(route('register'));
+});
+
+test('the welcome page sends logged in people to their home', function () {
+    $this->actingAs(User::factory()->create())
+        ->get(route('home'))
+        ->assertOk()
+        ->assertSee('Go to your home')
+        ->assertSee(route('dashboard'));
+});
+
+test('the log in page uses friendly words', function () {
+    $this->get(route('login'))
+        ->assertOk()
+        ->assertSee('Welcome back')
+        ->assertSee('New here?');
+});

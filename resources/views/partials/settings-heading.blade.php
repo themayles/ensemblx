@@ -1,5 +1,4 @@
-<div class="relative mb-6 w-full">
-    <flux:heading size="xl" level="1">{{ __('Settings') }}</flux:heading>
-    <flux:subheading size="lg" class="mb-6">{{ __('Manage your profile and account settings') }}</flux:subheading>
-    <flux:separator variant="subtle" />
+<div class="mb-8 w-full">
+    <flux:heading size="xl" level="1" class="text-3xl!">{{ __('Settings') }}</flux:heading>
+    <flux:text class="mt-2 text-lg">{{ __('These apply to you everywhere in ensemblx, whichever ensemble you are in.') }}</flux:text>
 </div>

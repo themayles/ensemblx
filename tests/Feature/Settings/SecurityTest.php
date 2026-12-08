@@ -41,7 +41,7 @@ class SecurityTest extends TestCase
         $response->assertSee('Passkeys');
         $response->assertSee('No passkeys yet');
         $response->assertSee('Two-factor authentication');
-        $response->assertSee('Enable 2FA');
+        $response->assertSee('Turn it on');
     }
 
     public function test_security_settings_page_requires_password_confirmation_when_enabled(): void
@@ -64,9 +64,9 @@ class SecurityTest extends TestCase
             ->withSession(['auth.password_confirmed_at' => time()])
             ->get(route('security.edit'))
             ->assertOk()
-            ->assertSee('Update password')
-            ->assertDontSee('Manage your passkeys for passwordless sign-in')
-            ->assertDontSee('Add a passkey to sign in without a password')
+            ->assertSee('Change your password')
+            ->assertDontSee('Log in with your fingerprint, face or device instead of a password.')
+            ->assertDontSee('Add one to log in without typing a password.')
             ->assertDontSee('Two-factor authentication');
     }
 

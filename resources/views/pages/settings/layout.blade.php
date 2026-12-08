@@ -1,19 +1,15 @@
-<div class="flex items-start max-md:flex-col">
-    <div class="me-10 w-full pb-4 md:w-[220px]">
-        <flux:navlist aria-label="{{ __('Settings') }}">
-            <flux:navlist.item :href="route('profile.edit')" wire:navigate>{{ __('Profile') }}</flux:navlist.item>
-            <flux:navlist.item :href="route('security.edit')" wire:navigate>{{ __('Security') }}</flux:navlist.item>
-            <flux:navlist.item :href="route('appearance.edit')" wire:navigate>{{ __('Appearance') }}</flux:navlist.item>
-        </flux:navlist>
-    </div>
+<div>
+    <flux:navbar aria-label="{{ __('Settings') }}" class="-mx-3 mb-8 overflow-x-auto">
+        <flux:navbar.item :href="route('profile.edit')" :current="request()->routeIs('profile.edit')" wire:navigate>{{ __('Name and email') }}</flux:navbar.item>
+        <flux:navbar.item :href="route('security.edit')" :current="request()->routeIs('security.edit')" wire:navigate>{{ __('Password and log in') }}</flux:navbar.item>
+        <flux:navbar.item :href="route('appearance.edit')" :current="request()->routeIs('appearance.edit')" wire:navigate>{{ __('Light or dark') }}</flux:navbar.item>
+    </flux:navbar>
 
-    <flux:separator class="md:hidden" />
+    <div class="rounded-3xl border border-zinc-200/70 bg-white p-8 shadow-sm sm:p-10 dark:border-zinc-800 dark:bg-zinc-800">
+        <flux:heading size="lg" level="2">{{ $heading ?? '' }}</flux:heading>
+        <flux:text class="mt-1 text-base">{{ $subheading ?? '' }}</flux:text>
 
-    <div class="flex-1 self-stretch max-md:pt-6">
-        <flux:heading>{{ $heading ?? '' }}</flux:heading>
-        <flux:subheading>{{ $subheading ?? '' }}</flux:subheading>
-
-        <div class="mt-5 w-full max-w-lg">
+        <div class="mt-6 w-full max-w-lg">
             {{ $slot }}
         </div>
     </div>
