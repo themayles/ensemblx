@@ -16,6 +16,7 @@
             class="flex flex-col gap-6"
             x-data="{
                 step: 1,
+                type: @js(old('ensemble_type', '')),
                 next() {
                     const fields = this.$refs.stepOne.querySelectorAll('input');
 
@@ -111,11 +112,24 @@
                     />
                 </div>
 
-                <flux:select name="ensemble_type" :label="__('What kind of ensemble is it?')" :placeholder="__('Choose one')" required>
-                    @foreach (\App\Enums\EnsembleType::cases() as $type)
-                        <flux:select.option :value="$type->value" :selected="old('ensemble_type') === $type->value">{{ $type->label() }}</flux:select.option>
-                    @endforeach
-                </flux:select>
+                <div x-on:change="type = $event.target.value">
+                    <flux:select name="ensemble_type" :label="__('What kind of ensemble is it?')" :placeholder="__('Choose one')" required>
+                        @foreach (\App\Enums\EnsembleType::cases() as $type)
+                            <flux:select.option :value="$type->value" :selected="old('ensemble_type') === $type->value">{{ $type->label() }}</flux:select.option>
+                        @endforeach
+                    </flux:select>
+                </div>
+
+                <div x-show="type === 'other'" @if (old('ensemble_type') !== 'other') style="display: none" @endif data-test="type-other">
+                    <flux:input
+                        name="ensemble_type_other"
+                        :label="__('Tell us what kind')"
+                        :value="old('ensemble_type_other')"
+                        type="text"
+                        x-bind:required="type === 'other'"
+                        :placeholder="__('For example, Ukulele Group')"
+                    />
+                </div>
 
                 <flux:input
                     name="town"

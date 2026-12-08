@@ -14,13 +14,14 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property string $name
  * @property EnsembleType $type
+ * @property string|null $type_other
  * @property string $town
  * @property string $state
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Membership $membership
  */
-#[Fillable(['name', 'type', 'town', 'state'])]
+#[Fillable(['name', 'type', 'type_other', 'town', 'state'])]
 class Ensemble extends Model
 {
     /** @use HasFactory<EnsembleFactory> */

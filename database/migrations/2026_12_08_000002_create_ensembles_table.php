@@ -12,6 +12,7 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->string('type');
+            $table->string('type_other')->nullable();
             $table->string('town');
             $table->string('state', 3)->default('VIC');
             $table->timestamps();

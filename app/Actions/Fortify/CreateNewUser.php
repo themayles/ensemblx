@@ -31,12 +31,14 @@ class CreateNewUser implements CreatesNewUsers
             'password' => $this->passwordRules(),
             'ensemble_name' => ['required', 'string', 'max:255'],
             'ensemble_type' => ['required', Rule::enum(EnsembleType::class)],
+            'ensemble_type_other' => ['nullable', 'required_if:ensemble_type,'.EnsembleType::Other->value, 'string', 'max:255'],
             'town' => ['required', 'string', 'max:255'],
         ], attributes: [
             'first_name' => __('first name'),
             'last_name' => __('last name'),
             'ensemble_name' => __('ensemble name'),
             'ensemble_type' => __('type of ensemble'),
+            'ensemble_type_other' => __('kind of ensemble'),
         ])->validate();
 
         return DB::transaction(function () use ($input): User {
@@ -50,6 +52,9 @@ class CreateNewUser implements CreatesNewUsers
             $ensemble = Ensemble::create([
                 'name' => $input['ensemble_name'],
                 'type' => $input['ensemble_type'],
+                'type_other' => $input['ensemble_type'] === EnsembleType::Other->value
+                    ? $input['ensemble_type_other']
+                    : null,
                 'town' => $input['town'],
                 'state' => 'VIC',
             ]);
@@ -73,6 +78,7 @@ class CreateNewUser implements CreatesNewUsers
                 ->withProperties([
                     'name' => $ensemble->name,
                     'type' => $ensemble->type->value,
+                    'type_other' => $ensemble->type_other,
                     'town' => $ensemble->town,
                     'state' => $ensemble->state,
                 ])

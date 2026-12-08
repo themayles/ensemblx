@@ -194,3 +194,41 @@ test('logged in people cannot reach the registration page', function () {
         ->get(route('register'))
         ->assertRedirect();
 });
+
+test('choosing Other asks what kind of ensemble it is', function () {
+    $this->get(route('register'))
+        ->assertSee('name="ensemble_type_other"', false)
+        ->assertSee('Tell us what kind');
+});
+
+test('choosing Other saves what kind of ensemble it is', function () {
+    $this->post(route('register.store'), registration([
+        'ensemble_type' => 'other',
+        'ensemble_type_other' => 'Ukulele Group',
+    ]))->assertSessionHasNoErrors();
+
+    $ensemble = Ensemble::sole();
+    expect($ensemble->type)->toBe(EnsembleType::Other)
+        ->and($ensemble->type_other)->toBe('Ukulele Group');
+
+    expect(Activity::query()->where('description', 'Created the ensemble')->sole()->getProperty('type_other'))
+        ->toBe('Ukulele Group');
+});
+
+test('choosing Other needs the kind of ensemble filled in', function () {
+    $this->post(route('register.store'), registration([
+        'ensemble_type' => 'other',
+        'ensemble_type_other' => '',
+    ]))->assertSessionHasErrors('ensemble_type_other');
+
+    expect(Ensemble::count())->toBe(0);
+});
+
+test('the kind of ensemble is only kept when Other is chosen', function () {
+    $this->post(route('register.store'), registration([
+        'ensemble_type' => 'concert_band',
+        'ensemble_type_other' => 'Ukulele Group',
+    ]))->assertSessionHasNoErrors();
+
+    expect(Ensemble::sole()->type_other)->toBeNull();
+});
