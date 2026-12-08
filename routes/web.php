@@ -2,10 +2,23 @@
 
 use Illuminate\Support\Facades\Route;
 
+// The root is kept for a future public website.
 Route::view('/', 'welcome')->name('home');
 
-Route::middleware(['auth', 'verified'])->group(function () {
-    Route::view('dashboard', 'dashboard')->name('dashboard');
+// Everything you see once logged in lives under /app.
+Route::prefix('app')->group(function () {
+    Route::redirect('/', '/app/dashboard');
+
+    Route::middleware(['auth', 'verified'])->group(function () {
+        Route::view('dashboard', 'dashboard')->name('dashboard');
+    });
+
+    require __DIR__.'/settings.php';
 });
 
-require __DIR__.'/settings.php';
+Route::get('.well-known/passkey-endpoints', function () {
+    return response()->json([
+        'enroll' => route('security.edit'),
+        'manage' => route('security.edit'),
+    ]);
+})->name('well-known.passkeys');

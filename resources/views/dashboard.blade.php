@@ -2,7 +2,7 @@
     <div class="space-y-10">
         <div>
             <flux:heading size="xl" level="1" class="text-3xl! sm:text-4xl!">
-                {{ __('Hi :name, welcome in.', ['name' => Str::before(auth()->user()->name, ' ')]) }}
+                {{ __('Hi :name, welcome in.', ['name' => auth()->user()->first_name]) }}
             </flux:heading>
             <flux:text class="mt-2 text-lg">{{ __('This is your home in ensemblx.') }}</flux:text>
         </div>

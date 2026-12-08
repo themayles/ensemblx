@@ -6,7 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 test('the home screen has a top bar and no sidebar', function () {
-    $user = User::factory()->create(['name' => 'Jamie Citizen']);
+    $user = User::factory()->create(['first_name' => 'Jamie', 'last_name' => 'Citizen']);
 
     $this->actingAs($user)
         ->get(route('dashboard'))
@@ -19,7 +19,7 @@ test('the home screen has a top bar and no sidebar', function () {
 });
 
 test('the home screen greets people by their first name', function () {
-    $user = User::factory()->create(['name' => 'Jamie Citizen']);
+    $user = User::factory()->create(['first_name' => 'Jamie', 'last_name' => 'Citizen']);
 
     $this->actingAs($user)
         ->get(route('dashboard'))
