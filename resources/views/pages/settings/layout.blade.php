@@ -1,6 +1,6 @@
 <div>
-    <flux:navbar aria-label="{{ __('Your account') }}" class="-mx-3 mb-8 overflow-x-auto">
-        <flux:navbar.item :href="route('profile.edit')" :current="request()->routeIs('profile.edit')" wire:navigate>{{ __('Your details') }}</flux:navbar.item>
+    <flux:navbar aria-label="{{ __('Settings') }}" class="-mx-3 mb-8 overflow-x-auto">
+        <flux:navbar.item :href="route('profile.edit')" :current="request()->routeIs('profile.edit')" wire:navigate>{{ __('Name and email') }}</flux:navbar.item>
         <flux:navbar.item :href="route('security.edit')" :current="request()->routeIs('security.edit')" wire:navigate>{{ __('Password and log in') }}</flux:navbar.item>
         <flux:navbar.item :href="route('appearance.edit')" :current="request()->routeIs('appearance.edit')" wire:navigate>{{ __('Light or dark') }}</flux:navbar.item>
     </flux:navbar>

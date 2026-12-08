@@ -46,7 +46,7 @@ new #[Title('Profile settings')] class extends Component {
 
         $user->save();
 
-        Flux::toast(variant: 'success', text: __('Saved. Your details are up to date.'));
+        Flux::toast(variant: 'success', text: __('Saved.'));
     }
 
     /**
@@ -86,7 +86,7 @@ new #[Title('Profile settings')] class extends Component {
 
     <flux:heading level="2" class="sr-only">{{ __('Profile settings') }}</flux:heading>
 
-    <x-pages::settings.layout :heading="__('Your details')" :subheading="__('This is how people in your ensemble will see you.')">
+    <x-pages::settings.layout :heading="__('Name and email')" :subheading="__('You use this email to log in, and it is where we send your messages.')">
         <form wire:submit="updateProfileInformation" class="my-6 w-full space-y-6">
             <flux:input wire:model="name" :label="__('Your name')" type="text" required autofocus autocomplete="name" />
 

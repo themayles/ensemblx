@@ -14,7 +14,7 @@ test('the home screen has a top bar and no sidebar', function () {
         ->assertSee('data-test="home-link"', false)
         ->assertSee('data-test="account-menu-button"', false)
         ->assertDontSee('data-flux-sidebar', false)
-        ->assertSee('Your account')
+        ->assertSee('Settings')
         ->assertSee('Log out');
 });
 
@@ -27,14 +27,14 @@ test('the home screen greets people by their first name', function () {
         ->assertSee("It's nice and quiet in here.");
 });
 
-test('account pages use friendly words', function () {
+test('settings use friendly words', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->get(route('profile.edit'))
         ->assertOk()
-        ->assertSee('Your account')
-        ->assertSee('Your details')
+        ->assertSee('Settings')
+        ->assertSee('Name and email')
         ->assertSee('Password and log in')
         ->assertSee('Light or dark');
 });
