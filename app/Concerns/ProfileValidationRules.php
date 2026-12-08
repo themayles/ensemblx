@@ -33,27 +33,6 @@ trait ProfileValidationRules
     }
 
     /**
-     * Get the validation rules for the optional contact phone. Digits with
-     * the usual separators, an optional leading plus, no fixed format.
-     *
-     * @return array<int, string>
-     */
-    protected function phoneRules(): array
-    {
-        return ['nullable', 'string', 'max:30', 'regex:/^\+?[0-9 ().-]+$/', 'regex:/^(\D*\d){6,}\D*$/'];
-    }
-
-    /**
-     * Get the validation rules for the optional town.
-     *
-     * @return array<int, string>
-     */
-    protected function townRules(): array
-    {
-        return ['nullable', 'string', 'max:100'];
-    }
-
-    /**
      * Get the validation rules used to validate user emails.
      *
      * @return array<int, Unique|ValidationRule|array<mixed>|string>

@@ -10,68 +10,25 @@
                 <flux:sidebar.collapse class="lg:hidden" />
             </flux:sidebar.header>
 
-            @php
-                $currentEnsemble = auth()->user()->currentEnsemble();
-                $ensembles = auth()->user()->activeEnsembles()->orderBy('name')->get();
-            @endphp
-
-            @if ($ensembles->count() > 1)
-                <flux:dropdown position="bottom" align="start" data-test="ensemble-switcher">
-                    <flux:button variant="ghost" icon-trailing="chevron-up-down" class="w-full justify-between! truncate">
-                        {{ $currentEnsemble->name }}
-                    </flux:button>
-
-                    <flux:menu>
-                        @foreach ($ensembles as $ensemble)
-                            <form method="POST" action="{{ route('ensembles.switch', $ensemble) }}" class="w-full">
-                                @csrf
-                                <flux:menu.item
-                                    as="button"
-                                    type="submit"
-                                    :icon="$ensemble->is($currentEnsemble) ? 'check' : null"
-                                    class="w-full cursor-pointer"
-                                >
-                                    {{ $ensemble->name }}
-                                </flux:menu.item>
-                            </form>
-                        @endforeach
-                    </flux:menu>
-                </flux:dropdown>
-            @elseif ($currentEnsemble)
-                <flux:heading class="truncate px-2" data-test="ensemble-name">{{ $currentEnsemble->name }}</flux:heading>
-            @endif
-
             <flux:sidebar.nav>
                 <flux:sidebar.group :heading="__('Platform')" class="grid">
                     <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
                         {{ __('Dashboard') }}
                     </flux:sidebar.item>
                 </flux:sidebar.group>
-
-                @if ($currentEnsemble && auth()->user()->can('administer', $currentEnsemble))
-                    <flux:sidebar.group expandable icon="shield-check" :heading="__('Admin')" class="grid" data-test="admin-menu">
-                        <flux:sidebar.item :href="route('ensembles.admin.index', $currentEnsemble)" :current="request()->routeIs('ensembles.admin.index')" wire:navigate>
-                            {{ __('Overview') }}
-                        </flux:sidebar.item>
-                        <flux:sidebar.item :href="route('ensembles.admin.members', $currentEnsemble)" :current="request()->routeIs('ensembles.admin.members*')" wire:navigate>
-                            {{ __('Members') }}
-                        </flux:sidebar.item>
-                    </flux:sidebar.group>
-                @endif
-
-                @can('super-admin')
-                    <flux:sidebar.group expandable icon="key" :heading="__('Super admin')" class="grid" data-test="super-admin-menu">
-                        <flux:sidebar.item :href="route('super-admin.ensembles')" :current="request()->routeIs('super-admin.ensembles')" wire:navigate>
-                            {{ __('All ensembles') }}
-                        </flux:sidebar.item>
-                        <flux:sidebar.item :href="route('super-admin.members')" :current="request()->routeIs('super-admin.members')" wire:navigate>
-                            {{ __('All members') }}
-                        </flux:sidebar.item>
-                    </flux:sidebar.group>
-                @endcan
             </flux:sidebar.nav>
 
             <flux:spacer />
+
+            <flux:sidebar.nav>
+                <flux:sidebar.item icon="folder-git-2" href="https://github.com/laravel/livewire-starter-kit" target="_blank">
+                    {{ __('Repository') }}
+                </flux:sidebar.item>
+
+                <flux:sidebar.item icon="book-open-text" href="https://laravel.com/docs/starter-kits#livewire" target="_blank">
+                    {{ __('Documentation') }}
+                </flux:sidebar.item>
+            </flux:sidebar.nav>
 
             <x-desktop-user-menu class="hidden lg:block" :name="auth()->user()->name" />
         </flux:sidebar>

@@ -1,88 +1,41 @@
 <?php
 
-use App\Enums\Role;
-use App\Models\Ensemble;
-use App\Models\User;
+namespace Tests\Feature\Auth;
+
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Fortify\Features;
+use Tests\TestCase;
 
-uses(RefreshDatabase::class);
+class RegistrationTest extends TestCase
+{
+    use RefreshDatabase;
 
-beforeEach(function () {
-    $this->skipUnlessFortifyHas(Features::registration());
-});
+    protected function setUp(): void
+    {
+        parent::setUp();
 
-test('registration screen can be rendered', function () {
-    $response = $this->get(route('register'));
+        $this->skipUnlessFortifyHas(Features::registration());
+    }
 
-    $response->assertOk();
-});
+    public function test_registration_screen_can_be_rendered(): void
+    {
+        $response = $this->get(route('register'));
 
-test('new users can register', function () {
-    $response = $this->post(route('register.store'), [
-        'name' => 'John Doe',
-        'email' => 'test@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
-        'ensemble_name' => 'Riverside Brass Band',
-    ]);
+        $response->assertOk();
+    }
 
-    $response->assertSessionHasNoErrors()
-        ->assertRedirect(route('dashboard', absolute: false));
+    public function test_new_users_can_register(): void
+    {
+        $response = $this->post(route('register.store'), [
+            'name' => 'John Doe',
+            'email' => 'test@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ]);
 
-    $this->assertAuthenticated();
-});
+        $response->assertSessionHasNoErrors()
+            ->assertRedirect(route('dashboard', absolute: false));
 
-test('registering creates the ensemble with the new user as its admin', function () {
-    $this->post(route('register.store'), [
-        'name' => 'John Doe',
-        'email' => 'test@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
-        'ensemble_name' => 'Riverside Brass Band',
-    ])->assertSessionHasNoErrors();
-
-    $user = User::where('email', 'test@example.com')->sole();
-    $ensemble = Ensemble::where('name', 'Riverside Brass Band')->sole();
-
-    $membership = $user->ensembles()->sole()->membership;
-
-    expect($membership->ensemble_id)->toBe($ensemble->id)
-        ->and($membership->role)->toBe(Role::Admin)
-        ->and($membership->is_committee)->toBeFalse()
-        ->and($user->is_super_admin)->toBeFalse();
-});
-
-test('ensemble name is required to register', function () {
-    $response = $this->post(route('register.store'), [
-        'name' => 'John Doe',
-        'email' => 'test@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
-    ]);
-
-    $response->assertSessionHasErrors('ensemble_name');
-
-    $this->assertGuest();
-    expect(User::count())->toBe(0)
-        ->and(Ensemble::count())->toBe(0);
-});
-
-test('ensemble name may not exceed 255 characters', function () {
-    $response = $this->post(route('register.store'), [
-        'name' => 'John Doe',
-        'email' => 'test@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
-        'ensemble_name' => str_repeat('a', 256),
-    ]);
-
-    $response->assertSessionHasErrors('ensemble_name');
-    expect(Ensemble::count())->toBe(0);
-});
-
-test('registration screen asks for the ensemble name', function () {
-    $this->get(route('register'))
-        ->assertOk()
-        ->assertSee('name="ensemble_name"', false);
-});
+        $this->assertAuthenticated();
+    }
+}
