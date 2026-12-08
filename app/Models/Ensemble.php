@@ -132,6 +132,18 @@ class Ensemble extends Model
     }
 
     /**
+     * Set or clear a Guest's access until date. Other levels never have one.
+     */
+    public function setMemberAccessUntil(User $user, ?CarbonInterface $accessUntil): void
+    {
+        if ($this->secLevelOf($user) !== SecLevel::Guest) {
+            return;
+        }
+
+        $this->users()->updateExistingPivot($user->id, ['access_until' => $accessUntil?->toDateString()]);
+    }
+
+    /**
      * The user's membership of the ensemble, or null if they are not a member.
      */
     public function membershipOf(User $user): ?Membership
