@@ -54,17 +54,6 @@
                 viewable
             />
 
-            <!-- Ensemble Name -->
-            <flux:input
-                name="ensemble_name"
-                :label="__('Ensemble name')"
-                :value="old('ensemble_name')"
-                type="text"
-                required
-                autocomplete="organization"
-                :placeholder="__('Ensemble name')"
-            />
-
             <div class="flex items-center justify-end">
                 <flux:button type="submit" variant="primary" class="w-full" data-test="register-user-button">
                     {{ __('Create account') }}
