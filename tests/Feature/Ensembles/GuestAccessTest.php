@@ -241,8 +241,8 @@ function guestMemberPage(User $actor, Ensemble $ensemble, User $member): mixed
 
 test('an admin can set, change and clear a guest access until date', function () {
     $ensemble = Ensemble::factory()->create();
-    $admin = guestAccessMember($ensemble, SecLevel::Admin);
-    $guest = guestAccessMember($ensemble, SecLevel::Guest);
+    $admin = guestAccessMember($ensemble, Role::Admin);
+    $guest = guestAccessMember($ensemble, Role::Guest);
 
     guestMemberPage($admin, $ensemble, $guest)
         ->assertSet('accessUntil', '')
@@ -261,9 +261,9 @@ test('an admin can set, change and clear a guest access until date', function ()
 
 test('a moderator can change a guest access until date', function () {
     $ensemble = Ensemble::factory()->create();
-    guestAccessMember($ensemble, SecLevel::Admin);
-    $moderator = guestAccessMember($ensemble, SecLevel::Moderator);
-    $guest = guestAccessMember($ensemble, SecLevel::Guest);
+    guestAccessMember($ensemble, Role::Admin);
+    $moderator = guestAccessMember($ensemble, Role::Moderator);
+    $guest = guestAccessMember($ensemble, Role::Guest);
 
     guestMemberPage($moderator, $ensemble, $guest)
         ->set('accessUntil', now()->addDay()->toDateString())
@@ -275,8 +275,8 @@ test('a moderator can change a guest access until date', function () {
 
 test('the access until date cannot be set in the past from the member page', function () {
     $ensemble = Ensemble::factory()->create();
-    $admin = guestAccessMember($ensemble, SecLevel::Admin);
-    $guest = guestAccessMember($ensemble, SecLevel::Guest);
+    $admin = guestAccessMember($ensemble, Role::Admin);
+    $guest = guestAccessMember($ensemble, Role::Guest);
 
     guestMemberPage($admin, $ensemble, $guest)
         ->set('accessUntil', now()->subDay()->toDateString())
@@ -288,9 +288,9 @@ test('the access until date cannot be set in the past from the member page', fun
 
 test('the access until form only appears for guests', function () {
     $ensemble = Ensemble::factory()->create();
-    $admin = guestAccessMember($ensemble, SecLevel::Admin);
-    $guest = guestAccessMember($ensemble, SecLevel::Guest);
-    $member = guestAccessMember($ensemble, SecLevel::Member);
+    $admin = guestAccessMember($ensemble, Role::Admin);
+    $guest = guestAccessMember($ensemble, Role::Guest);
+    $member = guestAccessMember($ensemble, Role::Member);
 
     guestMemberPage($admin, $ensemble, $guest)->assertSeeHtml('data-test="access-until-form"');
     guestMemberPage($admin, $ensemble, $member)->assertDontSeeHtml('data-test="access-until-form"');
@@ -298,8 +298,8 @@ test('the access until form only appears for guests', function () {
 
 test('an access until date cannot be saved for someone who is not a guest', function () {
     $ensemble = Ensemble::factory()->create();
-    $admin = guestAccessMember($ensemble, SecLevel::Admin);
-    $member = guestAccessMember($ensemble, SecLevel::Member);
+    $admin = guestAccessMember($ensemble, Role::Admin);
+    $member = guestAccessMember($ensemble, Role::Member);
 
     guestMemberPage($admin, $ensemble, $member)
         ->set('accessUntil', now()->addDay()->toDateString())
@@ -311,9 +311,9 @@ test('an access until date cannot be saved for someone who is not a guest', func
 
 test('a member without admin rights cannot change a guest access until date', function () {
     $ensemble = Ensemble::factory()->create();
-    guestAccessMember($ensemble, SecLevel::Admin);
-    $member = guestAccessMember($ensemble, SecLevel::Member);
-    $guest = guestAccessMember($ensemble, SecLevel::Guest);
+    guestAccessMember($ensemble, Role::Admin);
+    $member = guestAccessMember($ensemble, Role::Member);
+    $guest = guestAccessMember($ensemble, Role::Guest);
 
     $this->actingAs($member)->get(route('ensembles.admin.members.show', [$ensemble, $guest]))->assertForbidden();
 });

@@ -132,11 +132,11 @@ class Ensemble extends Model
     }
 
     /**
-     * Set or clear a Guest's access until date. Other levels never have one.
+     * Set or clear a Guest's access until date. Other roles never have one.
      */
     public function setMemberAccessUntil(User $user, ?CarbonInterface $accessUntil): void
     {
-        if ($this->secLevelOf($user) !== SecLevel::Guest) {
+        if ($this->roleOf($user) !== Role::Guest) {
             return;
         }
 
