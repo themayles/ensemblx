@@ -27,16 +27,16 @@
     /* A soft, warm page background. */
     --color-canvas: #fbf7f1;
 
-    /* A warm terracotta for buttons and links. */
-    --color-accent: #b9471f;
-    --color-accent-content: #b9471f;
+    /* Orange for buttons, links and focus rings. Dark enough for white text. */
+    --color-accent: #c2410c;
+    --color-accent-content: #c2410c;
     --color-accent-foreground: var(--color-white);
 }
 
 @layer theme {
     .dark {
-        --color-accent: #f0915f;
-        --color-accent-content: #f0915f;
+        --color-accent: #fb923c;
+        --color-accent-content: #fb923c;
         --color-accent-foreground: var(--color-zinc-900);
     }
 }
