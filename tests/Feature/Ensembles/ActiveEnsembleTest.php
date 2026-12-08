@@ -2,7 +2,7 @@
 
 use App\Actions\Ensembles\CreateEnsemble;
 use App\Actions\Invitations\AcceptInvitation;
-use App\Enums\SecLevel;
+use App\Enums\Role;
 use App\Models\Ensemble;
 use App\Models\Invitation;
 use App\Models\User;
@@ -57,9 +57,9 @@ test('with no active ensemble set, the ensemble joined first becomes active', fu
     $joinedSecond = Ensemble::factory()->create(['name' => 'A Band']);
     $joinedFirst = Ensemble::factory()->create(['name' => 'B Band']);
 
-    $joinedFirst->addMember($user, SecLevel::Member);
+    $joinedFirst->addMember($user, Role::Member);
     $this->travel(1)->minutes();
-    $joinedSecond->addMember($user, SecLevel::Member);
+    $joinedSecond->addMember($user, Role::Member);
 
     expect($user->active_ensemble_id)->toBeNull()
         ->and($user->currentEnsemble()?->id)->toBe($joinedFirst->id)
@@ -70,8 +70,8 @@ test('an active ensemble the user has left is replaced by the ensemble joined fi
     $user = User::factory()->create();
     $kept = Ensemble::factory()->create();
     $left = Ensemble::factory()->create();
-    $kept->addMember($user, SecLevel::Member);
-    $left->addMember($user, SecLevel::Member);
+    $kept->addMember($user, Role::Member);
+    $left->addMember($user, Role::Member);
     $user->switchEnsemble($left);
 
     $left->removeMember($user);
@@ -84,8 +84,8 @@ test('an active ensemble that is deleted is replaced by the ensemble joined firs
     $user = User::factory()->create();
     $kept = Ensemble::factory()->create();
     $deleted = Ensemble::factory()->create();
-    $kept->addMember($user, SecLevel::Member);
-    $deleted->addMember($user, SecLevel::Member);
+    $kept->addMember($user, Role::Member);
+    $deleted->addMember($user, Role::Member);
     $user->switchEnsemble($deleted);
 
     $deleted->delete();
@@ -104,9 +104,9 @@ test('the active ensemble is checked against membership on every page', function
     $user = User::factory()->create();
     $kept = Ensemble::factory()->create(['name' => 'Kept Band']);
     $left = Ensemble::factory()->create(['name' => 'Left Band']);
-    $kept->addMember($user, SecLevel::Member);
-    $left->addMember($user, SecLevel::Admin);
-    $left->addMember(User::factory()->create(), SecLevel::Admin);
+    $kept->addMember($user, Role::Member);
+    $left->addMember($user, Role::Admin);
+    $left->addMember(User::factory()->create(), Role::Admin);
     $user->switchEnsemble($left);
 
     $left->removeMember($user);
@@ -118,17 +118,17 @@ test('the active ensemble is checked against membership on every page', function
     expect($user->fresh()->active_ensemble_id)->toBe($kept->id);
 });
 
-test('a member can switch to another of their ensembles and is taken to the dashboard', function (SecLevel $seclevel) {
+test('a member can switch to another of their ensembles and is taken to the dashboard', function (Role $role) {
     $user = User::factory()->create();
     $first = (new CreateEnsemble)->create($user, 'First Band');
     $other = Ensemble::factory()->create();
-    $other->addMember($user, $seclevel);
+    $other->addMember($user, $role);
 
     $this->actingAs($user)->post(route('ensembles.switch', $other))
         ->assertRedirect(route('dashboard'));
 
     expect($user->fresh()->active_ensemble_id)->toBe($other->id);
-})->with(SecLevel::cases());
+})->with(Role::cases());
 
 test('nobody can switch to an ensemble they do not belong to', function () {
     $user = User::factory()->create();

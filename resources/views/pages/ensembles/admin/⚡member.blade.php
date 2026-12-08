@@ -1,6 +1,6 @@
 <?php
 
-use App\Enums\SecLevel;
+use App\Enums\Role;
 use App\Models\Ensemble;
 use App\Models\Membership;
 use App\Models\User;
@@ -37,7 +37,7 @@ new #[Title('Member')] class extends Component {
     #[Computed]
     public function canEditAccessUntil(): bool
     {
-        return $this->membership()->seclevel === SecLevel::Guest
+        return $this->membership()->role === Role::Guest
             && Gate::allows('manageMember', [$this->ensemble, $this->member]);
     }
 
@@ -49,7 +49,7 @@ new #[Title('Member')] class extends Component {
         $this->authorize('administer', $this->ensemble);
         $this->authorize('manageMember', [$this->ensemble, $this->member]);
 
-        abort_unless($this->membership()->seclevel === SecLevel::Guest, 403);
+        abort_unless($this->membership()->role === Role::Guest, 403);
 
         $this->validate([
             'accessUntil' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
@@ -78,7 +78,7 @@ new #[Title('Member')] class extends Component {
             __('Email') => $this->member->email,
             __('Phone') => $this->member->phone,
             __('Town') => $this->member->town,
-            __('Security level') => $membership->seclevel->label(),
+            __('Role') => $membership->role->label(),
             __('Committee') => $membership->is_committee ? __('Yes') : __('No'),
             __('Status') => $membership->hasAccess() ? __('Active') : __('Inactive'),
             __('Access until') => $membership->access_until?->toFormattedDateString(),

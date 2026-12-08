@@ -1,7 +1,7 @@
 <?php
 
 use App\Actions\Invitations\SendInvitation;
-use App\Enums\SecLevel;
+use App\Enums\Role;
 use App\Models\Ensemble;
 use Flux\Flux;
 use Illuminate\Support\Carbon;
@@ -18,30 +18,30 @@ new #[Title('Invite member')] class extends Component {
 
     public string $name = '';
     public string $email = '';
-    public string $seclevel = '';
+    public string $role = '';
     public string $accessUntil = '';
 
     /**
-     * Whether the chosen security level is Guest, the only level with an
+     * Whether the chosen role is Guest, the only role with an
      * access until date.
      */
     #[Computed]
     public function invitingGuest(): bool
     {
-        return $this->seclevel === (string) SecLevel::Guest->value;
+        return $this->role === Role::Guest->value;
     }
 
     /**
-     * The security levels the current user may give.
+     * The roles the current user may give.
      *
-     * @return array<int, SecLevel>
+     * @return array<int, Role>
      */
     #[Computed]
-    public function seclevels(): array
+    public function roles(): array
     {
         return array_values(array_filter(
-            SecLevel::cases(),
-            fn (SecLevel $seclevel): bool => Gate::allows('assignSecLevel', [$this->ensemble, $seclevel]),
+            Role::cases(),
+            fn (Role $role): bool => Gate::allows('assignRole', [$this->ensemble, $role]),
         ));
     }
 
@@ -70,17 +70,17 @@ new #[Title('Invite member')] class extends Component {
                     }
                 },
             ],
-            'seclevel' => ['required', Rule::in(array_map(fn (SecLevel $s): int => $s->value, $this->seclevels))],
+            'role' => ['required', Rule::in(array_map(fn (Role $s): string => $s->value, $this->roles))],
             'accessUntil' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
-        ], attributes: ['seclevel' => __('security level'), 'accessUntil' => __('access until')]);
+        ], attributes: ['role' => __('role'), 'accessUntil' => __('access until')]);
 
-        $seclevel = SecLevel::from((int) $validated['seclevel']);
+        $role = Role::from($validated['role']);
 
-        $this->authorize('assignSecLevel', [$this->ensemble, $seclevel]);
+        $this->authorize('assignRole', [$this->ensemble, $role]);
 
         $accessUntil = $this->accessUntil === '' ? null : Carbon::parse($this->accessUntil);
 
-        $sender->send($this->ensemble, Auth::user(), $validated['name'], $validated['email'], $seclevel, $accessUntil);
+        $sender->send($this->ensemble, Auth::user(), $validated['name'], $validated['email'], $role, $accessUntil);
 
         Flux::toast(variant: 'success', text: __('Invitation sent to :email.', ['email' => $validated['email']]));
 
@@ -97,8 +97,8 @@ new #[Title('Invite member')] class extends Component {
 
         <flux:input wire:model="email" :label="__('Email')" type="email" required />
 
-        <flux:select wire:model.live="seclevel" :label="__('Security level')" :placeholder="__('Choose a security level')" required>
-            @foreach ($this->seclevels as $option)
+        <flux:select wire:model.live="role" :label="__('Role')" :placeholder="__('Choose a role')" required>
+            @foreach ($this->roles as $option)
                 <flux:select.option :value="$option->value">{{ $option->label() }}</flux:select.option>
             @endforeach
         </flux:select>

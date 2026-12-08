@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use App\Enums\SecLevel;
+use App\Enums\Role;
 use App\Exceptions\LastAdminException;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -81,7 +81,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->belongsToMany(Ensemble::class)
             ->using(Membership::class)
             ->as('membership')
-            ->withPivot(['seclevel', 'is_committee', 'is_active', 'access_until'])
+            ->withPivot(['role', 'is_committee', 'is_active', 'access_until'])
             ->withTimestamps();
     }
 
@@ -150,10 +150,10 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function isLastAdminOfAnEnsemble(): bool
     {
         return $this->activeEnsembles()
-            ->wherePivot('seclevel', SecLevel::Admin->value)
+            ->wherePivot('role', Role::Admin->value)
             ->whereDoesntHave('users', fn ($query) => $query
                 ->where('users.id', '!=', $this->id)
-                ->where('ensemble_user.seclevel', SecLevel::Admin->value)
+                ->where('ensemble_user.role', Role::Admin->value)
                 ->where('ensemble_user.is_active', true))
             ->exists();
     }

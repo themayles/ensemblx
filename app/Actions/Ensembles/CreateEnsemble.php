@@ -2,7 +2,7 @@
 
 namespace App\Actions\Ensembles;
 
-use App\Enums\SecLevel;
+use App\Enums\Role;
 use App\Models\Ensemble;
 use App\Models\User;
 
@@ -16,7 +16,7 @@ class CreateEnsemble
     {
         $ensemble = Ensemble::create(['name' => $name]);
 
-        $ensemble->addMember($user, SecLevel::Admin);
+        $ensemble->addMember($user, Role::Admin);
 
         $user->switchEnsemble($ensemble);
 

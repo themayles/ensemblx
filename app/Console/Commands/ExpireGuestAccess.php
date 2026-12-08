@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Enums\SecLevel;
+use App\Enums\Role;
 use App\Models\Membership;
 use Illuminate\Console\Command;
 
@@ -26,7 +26,7 @@ class ExpireGuestAccess extends Command
     public function handle(): int
     {
         $count = Membership::query()
-            ->where('seclevel', SecLevel::Guest->value)
+            ->where('role', Role::Guest->value)
             ->where('is_active', true)
             ->whereNotNull('access_until')
             ->whereDate('access_until', '<', today())

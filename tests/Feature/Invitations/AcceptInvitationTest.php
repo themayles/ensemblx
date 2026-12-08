@@ -1,6 +1,6 @@
 <?php
 
-use App\Enums\SecLevel;
+use App\Enums\Role;
 use App\Models\Ensemble;
 use App\Models\Invitation;
 use App\Models\User;
@@ -25,7 +25,7 @@ test('a new user accepts by setting a password', function () {
         'ensemble_id' => $ensemble->id,
         'name' => 'Jane Player',
         'email' => 'jane@example.com',
-        'seclevel' => SecLevel::Moderator,
+        'role' => Role::Moderator,
     ]);
 
     $this->get(route('invitations.accept', 'plain-token'))
@@ -45,7 +45,7 @@ test('a new user accepts by setting a password', function () {
     expect($user->name)->toBe('Jane Player')
         ->and(Hash::check('password', $user->password))->toBeTrue()
         ->and($user->hasVerifiedEmail())->toBeTrue()
-        ->and($ensemble->secLevelOf($user))->toBe(SecLevel::Moderator)
+        ->and($ensemble->roleOf($user))->toBe(Role::Moderator)
         ->and($user->ensembles()->count())->toBe(1)
         ->and(Invitation::count())->toBe(0);
 
@@ -74,12 +74,12 @@ test('an existing user who is logged out is sent to log in first', function () {
     expect(session('url.intended'))->toBe(route('invitations.accept', 'plain-token'));
 });
 
-test('an existing user joins the ensemble at the invited security level', function () {
+test('an existing user joins the ensemble with the invited role', function () {
     $user = User::factory()->create();
     $ownEnsemble = Ensemble::factory()->create();
-    $ownEnsemble->addMember($user, SecLevel::Admin);
+    $ownEnsemble->addMember($user, Role::Admin);
     $ensemble = Ensemble::factory()->create();
-    invitation(['ensemble_id' => $ensemble->id, 'email' => $user->email, 'seclevel' => SecLevel::Guest]);
+    invitation(['ensemble_id' => $ensemble->id, 'email' => $user->email, 'role' => Role::Guest]);
 
     $this->actingAs($user)->get(route('invitations.accept', 'plain-token'))->assertOk();
 
@@ -87,8 +87,8 @@ test('an existing user joins the ensemble at the invited security level', functi
         ->call('join')
         ->assertRedirect(route('dashboard'));
 
-    expect($ensemble->secLevelOf($user))->toBe(SecLevel::Guest)
-        ->and($ownEnsemble->secLevelOf($user))->toBe(SecLevel::Admin)
+    expect($ensemble->roleOf($user))->toBe(Role::Guest)
+        ->and($ownEnsemble->roleOf($user))->toBe(Role::Admin)
         ->and(User::count())->toBe(1)
         ->and(Invitation::count())->toBe(0);
 });
@@ -122,8 +122,8 @@ test('someone logged in as a different account cannot accept', function () {
         ->call('join')
         ->assertForbidden();
 
-    expect($ensemble->secLevelOf($other))->toBeNull()
-        ->and($ensemble->secLevelOf($invited))->toBeNull();
+    expect($ensemble->roleOf($other))->toBeNull()
+        ->and($ensemble->roleOf($invited))->toBeNull();
 });
 
 test('an expired invitation cannot be accepted', function () {
