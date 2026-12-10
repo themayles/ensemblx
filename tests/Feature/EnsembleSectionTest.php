@@ -112,7 +112,7 @@ test('everyone in the ensemble sees every member with their role, A to Z', funct
         ->get(route('ensemble.members'))
         ->assertOk()
         ->assertSee('Northside Concert Band')
-        ->assertSee('Members')
+        ->assertSeeInOrder(['data-test="section-heading"', 'Members'], false)
         ->assertSeeInOrder([
             'Alex Kelly', 'Guest',
             'Alex Nguyen', 'Moderator',

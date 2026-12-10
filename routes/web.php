@@ -19,6 +19,10 @@ Route::prefix('app')->group(function () {
         // The Ensemble section: the ensemble the person is looking at right now.
         Route::redirect('ensemble', '/app/ensemble/members')->name('ensemble');
         Route::livewire('ensemble/members', 'pages::ensemble.members')->name('ensemble.members');
+        Route::livewire('ensemble/groups', 'pages::ensemble.groups.index')->name('ensemble.groups');
+        Route::livewire('ensemble/groups/create', 'pages::ensemble.groups.create')->name('ensemble.groups.create');
+        Route::livewire('ensemble/groups/{group}', 'pages::ensemble.groups.show')->name('ensemble.groups.show');
+        Route::livewire('ensemble/groups/{group}/edit', 'pages::ensemble.groups.edit')->name('ensemble.groups.edit');
     });
 
     require __DIR__.'/settings.php';

@@ -108,6 +108,17 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
+     * This person's membership of an ensemble, or null if they are not in it.
+     */
+    public function membershipOf(Ensemble $ensemble): ?Membership
+    {
+        return Membership::query()
+            ->where('ensemble_id', $ensemble->id)
+            ->where('user_id', $this->id)
+            ->first();
+    }
+
+    /**
      * Make an ensemble the one this person is looking at.
      * Returns false, and changes nothing, if they do not belong to it.
      */
