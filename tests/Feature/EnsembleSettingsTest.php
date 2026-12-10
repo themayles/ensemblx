@@ -6,7 +6,9 @@ use App\Models\Ensemble;
 use App\Models\Membership;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
 
@@ -293,3 +295,98 @@ test('when the contact person leaves, the contact falls back to an admin', funct
 test('a new ensemble starts on Melbourne time', function () {
     expect(Ensemble::factory()->create()->fresh()->timezone)->toBe('Australia/Melbourne');
 });
+
+// Logo
+
+test('admins can upload a logo, and it shows in the top bar', function () {
+    Storage::fake('public');
+    $ensemble = Ensemble::factory()->create();
+    $admin = settingsPerson($ensemble, Role::Admin);
+
+    Livewire::actingAs($admin)
+        ->test('pages::ensemble.settings')
+        ->set('logo', UploadedFile::fake()->image('logo.png', 200, 200))
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $path = $ensemble->fresh()->logo_path;
+
+    expect($path)->not->toBeNull();
+    Storage::disk('public')->assertExists($path);
+
+    $this->actingAs($admin)
+        ->get(route('dashboard'))
+        ->assertSee('data-test="ensemble-logo"', false)
+        ->assertSee($ensemble->fresh()->logoUrl());
+
+    expect(Activity::where('log_name', 'ensembles')->where('event', 'updated')->sole()->properties['attributes'])
+        ->toBe(['logo_path' => $path]);
+});
+
+test('no logo means nothing extra in the top bar', function () {
+    $ensemble = Ensemble::factory()->create();
+
+    $this->actingAs(settingsPerson($ensemble))
+        ->get(route('dashboard'))
+        ->assertDontSee('data-test="ensemble-logo"', false);
+});
+
+test('a new logo replaces the old file', function () {
+    Storage::fake('public');
+    Storage::disk('public')->put('logos/old.png', 'old');
+    $ensemble = Ensemble::factory()->create(['logo_path' => 'logos/old.png']);
+
+    Livewire::actingAs(settingsPerson($ensemble, Role::Admin))
+        ->test('pages::ensemble.settings')
+        ->set('logo', UploadedFile::fake()->image('new.png'))
+        ->call('save')
+        ->assertHasNoErrors();
+
+    Storage::disk('public')->assertMissing('logos/old.png');
+    Storage::disk('public')->assertExists($ensemble->fresh()->logo_path);
+});
+
+test('admins can remove the logo', function () {
+    Storage::fake('public');
+    Storage::disk('public')->put('logos/old.png', 'old');
+    $ensemble = Ensemble::factory()->create(['logo_path' => 'logos/old.png']);
+
+    Livewire::actingAs(settingsPerson($ensemble, Role::Admin))
+        ->test('pages::ensemble.settings')
+        ->call('removeLogo');
+
+    expect($ensemble->fresh()->logo_path)->toBeNull();
+    Storage::disk('public')->assertMissing('logos/old.png');
+    expect(Activity::where('log_name', 'ensembles')->where('event', 'updated')->sole()->properties['old'])
+        ->toBe(['logo_path' => 'logos/old.png']);
+});
+
+test('moderators cannot upload or remove the logo', function () {
+    Storage::fake('public');
+    Storage::disk('public')->put('logos/old.png', 'old');
+    $ensemble = Ensemble::factory()->create(['logo_path' => 'logos/old.png']);
+
+    Livewire::actingAs(settingsPerson($ensemble, Role::Moderator))
+        ->test('pages::ensemble.settings')
+        ->assertSee('data-test="current-logo"', false)
+        ->call('removeLogo')
+        ->assertForbidden();
+
+    expect($ensemble->fresh()->logo_path)->toBe('logos/old.png');
+});
+
+test('the logo must be a picture of 2 MB or less', function (UploadedFile $file, string $rule) {
+    Storage::fake('public');
+    $ensemble = Ensemble::factory()->create();
+
+    Livewire::actingAs(settingsPerson($ensemble, Role::Admin))
+        ->test('pages::ensemble.settings')
+        ->set('logo', $file)
+        ->call('save')
+        ->assertHasErrors(['logo' => $rule]);
+
+    expect($ensemble->fresh()->logo_path)->toBeNull();
+})->with([
+    'not a picture' => [fn () => UploadedFile::fake()->create('notes.pdf', 10, 'application/pdf'), 'image'],
+    'too big' => [fn () => UploadedFile::fake()->image('huge.png')->size(3000), 'max'],
+]);

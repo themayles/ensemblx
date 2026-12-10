@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -26,12 +27,13 @@ use Illuminate\Support\Str;
  * @property string|null $email
  * @property string $timezone
  * @property string|null $rehearsal_address
+ * @property string|null $logo_path
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Membership $membership
  * @property-read Membership|null $contactMembership
  */
-#[Fillable(['name', 'short_name', 'type', 'type_other', 'town', 'state', 'contact_membership_id', 'email', 'timezone', 'rehearsal_address'])]
+#[Fillable(['name', 'short_name', 'type', 'type_other', 'town', 'state', 'contact_membership_id', 'email', 'timezone', 'rehearsal_address', 'logo_path'])]
 class Ensemble extends Model
 {
     /** @use HasFactory<EnsembleFactory> */
@@ -131,5 +133,13 @@ class Ensemble extends Model
             ->orderByPivot('created_at')
             ->orderByPivot('id')
             ->first();
+    }
+
+    /**
+     * The web address of the ensemble's logo, or null when it has none.
+     */
+    public function logoUrl(): ?string
+    {
+        return $this->logo_path !== null ? Storage::disk('public')->url($this->logo_path) : null;
     }
 }

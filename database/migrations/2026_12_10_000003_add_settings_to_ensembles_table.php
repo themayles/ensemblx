@@ -17,6 +17,7 @@ return new class extends Migration
             $table->string('email')->nullable()->after('contact_membership_id');
             $table->string('timezone')->default('Australia/Melbourne')->after('email');
             $table->text('rehearsal_address')->nullable()->after('timezone');
+            $table->string('logo_path')->nullable()->after('rehearsal_address');
         });
 
         // Give every ensemble that already exists a short name from its initials.
@@ -31,7 +32,7 @@ return new class extends Migration
     {
         Schema::table('ensembles', function (Blueprint $table) {
             $table->dropConstrainedForeignId('contact_membership_id');
-            $table->dropColumn(['short_name', 'email', 'timezone', 'rehearsal_address']);
+            $table->dropColumn(['short_name', 'email', 'timezone', 'rehearsal_address', 'logo_path']);
         });
     }
 };

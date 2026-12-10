@@ -8,12 +8,17 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 
 new #[Title('Settings')] class extends Component {
+    use WithFileUploads;
+
     public ?Ensemble $ensemble = null;
 
     public string $name = '';
@@ -24,6 +29,9 @@ new #[Title('Settings')] class extends Component {
     public string $email = '';
     public string $timezone = '';
     public string $rehearsal_address = '';
+
+    /** @var TemporaryUploadedFile|null */
+    public $logo = null;
 
     /**
      * Admins and moderators of the ensemble being looked at can open the settings.
@@ -57,6 +65,7 @@ new #[Title('Settings')] class extends Component {
             'email' => ['nullable', 'string', 'email', 'max:255'],
             'timezone' => ['required', 'timezone:all'],
             'rehearsal_address' => ['nullable', 'string', 'max:1000'],
+            'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ], attributes: [
             'short_name' => __('short name'),
             'type' => __('type of ensemble'),
@@ -64,7 +73,11 @@ new #[Title('Settings')] class extends Component {
             'contact_membership_id' => __('contact person'),
             'timezone' => __('time zone'),
             'rehearsal_address' => __('rehearsal address'),
+            'logo' => __('logo'),
         ]);
+
+        $oldLogo = $this->ensemble->logo_path;
+        $newLogo = ($validated['logo'] ?? null) !== null ? $validated['logo']->store('logos', 'public') : null;
 
         DB::transaction(function () use ($validated) {
             $this->ensemble->fill([
@@ -77,6 +90,10 @@ new #[Title('Settings')] class extends Component {
                 'timezone' => $validated['timezone'],
                 'rehearsal_address' => filled($validated['rehearsal_address']) ? $validated['rehearsal_address'] : null,
             ]);
+
+            if ($newLogo !== null) {
+                $this->ensemble->logo_path = $newLogo;
+            }
 
             $changes = $this->ensemble->getDirty();
             $before = array_intersect_key($this->ensemble->getRawOriginal(), $changes);
@@ -93,10 +110,42 @@ new #[Title('Settings')] class extends Component {
             }
         });
 
+        if ($newLogo !== null && $oldLogo !== null) {
+            Storage::disk('public')->delete($oldLogo);
+        }
+
+        $this->logo = null;
         $this->ensemble->refresh();
         $this->fillFromEnsemble();
 
         Flux::toast(variant: 'success', text: __('Saved.'));
+    }
+
+    /**
+     * Take the logo away.
+     */
+    public function removeLogo(): void
+    {
+        Gate::authorize('updateSettings', $this->ensemble);
+
+        $oldLogo = $this->ensemble->logo_path;
+
+        if ($oldLogo === null) {
+            return;
+        }
+
+        $this->ensemble->update(['logo_path' => null]);
+
+        activity('ensembles')
+            ->performedOn($this->ensemble)
+            ->causedBy(Auth::user())
+            ->event('updated')
+            ->withProperties(['old' => ['logo_path' => $oldLogo], 'attributes' => ['logo_path' => null]])
+            ->log('Removed the ensemble logo');
+
+        Storage::disk('public')->delete($oldLogo);
+
+        Flux::toast(variant: 'success', text: __('Logo removed.'));
     }
 
     /**
@@ -170,6 +219,41 @@ new #[Title('Settings')] class extends Component {
                         />
                     @endif
 
+                    <div class="flex flex-col gap-3" data-test="logo-field">
+                        <flux:label>{{ __('Logo') }}</flux:label>
+                        <div class="flex items-center gap-4">
+                            @if ($logo && ! $errors->has('logo'))
+                                <img src="{{ $logo->temporaryUrl() }}" alt="" class="size-16 rounded-xl object-contain" />
+                            @elseif ($ensemble->logo_path)
+                                <img src="{{ $ensemble->logoUrl() }}" alt="{{ __('Current logo') }}" class="size-16 rounded-xl object-contain" data-test="current-logo" />
+                            @else
+                                <div class="flex size-16 items-center justify-center rounded-xl bg-zinc-100 text-zinc-400 dark:bg-zinc-700">
+                                    <flux:icon name="photo" />
+                                </div>
+                            @endif
+
+                            <div class="flex flex-col gap-1">
+                                <input type="file" wire:model="logo" accept="image/png,image/jpeg,image/webp" class="text-sm" data-test="logo-input" />
+                                <flux:text class="text-xs">{{ __('Optional. A PNG, JPG or WebP picture, up to 2 MB. Square works best.') }}</flux:text>
+                            </div>
+                        </div>
+                        <flux:error name="logo" />
+
+                        @if ($ensemble->logo_path)
+                            <div>
+                                <flux:button
+                                    variant="ghost"
+                                    size="sm"
+                                    wire:click="removeLogo"
+                                    wire:confirm="{{ __('Remove the logo?') }}"
+                                    data-test="remove-logo-button"
+                                >
+                                    {{ __('Remove logo') }}
+                                </flux:button>
+                            </div>
+                        @endif
+                    </div>
+
                     <flux:select
                         wire:model="contact_membership_id"
                         :label="__('Contact person')"
@@ -207,6 +291,10 @@ new #[Title('Settings')] class extends Component {
                     <flux:icon name="information-circle" variant="mini" class="mt-0.5 size-5 shrink-0 text-accent-content" />
                     <span>{{ __('Only admins can change these. Ask one of your admins if something needs updating.') }}</span>
                 </div>
+
+                @if ($ensemble->logo_path)
+                    <img src="{{ $ensemble->logoUrl() }}" alt="{{ __('Logo') }}" class="mb-4 size-16 rounded-xl object-contain" data-test="current-logo" />
+                @endif
 
                 <dl class="divide-y divide-zinc-200/70 dark:divide-zinc-700" data-test="settings-list">
                     @php
