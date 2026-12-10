@@ -79,7 +79,7 @@ new #[Title('Settings')] class extends Component {
         $oldLogo = $this->ensemble->logo_path;
         $newLogo = ($validated['logo'] ?? null) !== null ? $validated['logo']->store('logos', 'public') : null;
 
-        DB::transaction(function () use ($validated) {
+        DB::transaction(function () use ($validated, $newLogo) {
             $this->ensemble->fill([
                 'name' => $validated['name'],
                 'short_name' => $validated['short_name'],
@@ -222,7 +222,7 @@ new #[Title('Settings')] class extends Component {
                     <div class="flex flex-col gap-3" data-test="logo-field">
                         <flux:label>{{ __('Logo') }}</flux:label>
                         <div class="flex items-center gap-4">
-                            @if ($logo && ! $errors->has('logo'))
+                            @if ($logo && $logo->isPreviewable() && ! $errors->has('logo'))
                                 <img src="{{ $logo->temporaryUrl() }}" alt="" class="size-16 rounded-xl object-contain" />
                             @elseif ($ensemble->logo_path)
                                 <img src="{{ $ensemble->logoUrl() }}" alt="{{ __('Current logo') }}" class="size-16 rounded-xl object-contain" data-test="current-logo" />
