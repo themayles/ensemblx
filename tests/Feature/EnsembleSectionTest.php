@@ -26,15 +26,50 @@ test('the Ensemble section opens on Members', function () {
         ->assertRedirect('/app/ensemble/members');
 });
 
-test('the top bar links to the Ensemble section', function () {
+test('a navigation bar under the top bar links to Home and Ensemble', function () {
     $user = User::factory()->create();
     joinEnsemble($user, Ensemble::factory()->create());
 
     $this->actingAs($user)
         ->get(route('dashboard'))
-        ->assertSee('data-test="ensemble-section-link"', false)
-        ->assertSee(route('ensemble'))
-        ->assertSeeInOrder(['data-test="ensemble-section-link"', 'data-test="current-ensemble"', 'data-test="account-menu-button"'], false);
+        ->assertSee('data-test="main-nav"', false)
+        ->assertSeeInOrder([
+            'data-test="account-menu-button"',
+            'data-test="main-nav"',
+            'data-test="nav-dashboard"',
+            'data-test="nav-ensemble"',
+        ], false)
+        ->assertSee(route('ensemble'));
+});
+
+test('the navigation bar shows on every logged in page', function (string $route) {
+    $user = User::factory()->create();
+    joinEnsemble($user, Ensemble::factory()->create());
+
+    $this->actingAs($user)
+        ->get(route($route))
+        ->assertOk()
+        ->assertSee('data-test="nav-dashboard"', false)
+        ->assertSee('data-test="nav-ensemble"', false);
+})->with(['dashboard', 'ensemble.members', 'profile.edit', 'appearance.edit', 'ensembles.create']);
+
+test('the navigation bar marks the section you are in', function () {
+    $user = User::factory()->create();
+    joinEnsemble($user, Ensemble::factory()->create());
+
+    $navLink = function (string $html, string $name): string {
+        preg_match('/<a\b[^>]*data-test="nav-'.$name.'"[^>]*>/s', $html, $match);
+
+        return $match[0] ?? '';
+    };
+
+    $page = $this->actingAs($user)->get(route('ensemble.members'))->getContent();
+    expect($navLink($page, 'ensemble'))->toContain('aria-current="page"')
+        ->and($navLink($page, 'dashboard'))->not->toContain('aria-current');
+
+    $page = $this->actingAs($user)->get(route('dashboard'))->getContent();
+    expect($navLink($page, 'dashboard'))->toContain('aria-current="page"')
+        ->and($navLink($page, 'ensemble'))->not->toContain('aria-current');
 });
 
 test('someone in no ensemble gets no Ensemble link and is sent home', function () {
@@ -42,7 +77,8 @@ test('someone in no ensemble gets no Ensemble link and is sent home', function (
 
     $this->actingAs($user)
         ->get(route('dashboard'))
-        ->assertDontSee('data-test="ensemble-section-link"', false);
+        ->assertSee('data-test="nav-dashboard"', false)
+        ->assertDontSee('data-test="nav-ensemble"', false);
 
     $this->actingAs($user)
         ->get(route('ensemble.members'))
