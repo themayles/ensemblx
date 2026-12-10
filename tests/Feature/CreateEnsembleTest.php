@@ -121,13 +121,25 @@ test('there is no limit on how many ensembles someone can start', function () {
     expect($user->ensembles()->count())->toBe(3);
 });
 
-test('the home screen says the new ensemble is ready', function () {
+test('starting an ensemble leaves a note for the home screen', function () {
     $this->actingAs(User::factory()->create());
 
     startEnsemble();
 
-    $this->get(route('dashboard'))
-        ->assertSee("Bendigo Big Band is ready, and you're looking after it.", false);
+    expect(session('ensemble-created'))->toBe('Bendigo Big Band');
+});
+
+test('the home screen says the new ensemble is ready', function () {
+    $this->actingAs(User::factory()->create())
+        ->withSession(['ensemble-created' => 'Bendigo Big Band'])
+        ->get(route('dashboard'))
+        ->assertSee("Bendigo Big Band is ready, and you're looking after it.");
+});
+
+test('the home screen has no ready note without a new ensemble', function () {
+    $this->actingAs(User::factory()->create())
+        ->get(route('dashboard'))
+        ->assertDontSee('data-test="ensemble-created"', false);
 });
 
 test('starting an ensemble is written to the audit trail', function () {
