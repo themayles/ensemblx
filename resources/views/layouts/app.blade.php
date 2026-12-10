@@ -14,6 +14,18 @@
                         $myEnsembles = auth()->user()->ensembles()->orderBy('name')->get();
                     @endphp
 
+                    @if ($currentEnsemble)
+                        <flux:button
+                            :href="route('ensemble')"
+                            variant="ghost"
+                            class="font-medium! text-zinc-500! dark:text-white/80!"
+                            wire:navigate
+                            data-test="ensemble-section-link"
+                        >
+                            {{ __('Ensemble') }}
+                        </flux:button>
+                    @endif
+
                     @if ($currentEnsemble && $myEnsembles->count() > 1)
                         <flux:dropdown position="bottom" align="end">
                             <flux:button variant="ghost" icon:trailing="chevron-down" class="max-w-56 font-medium! text-zinc-500! dark:text-white/80!" data-test="ensemble-menu-button">

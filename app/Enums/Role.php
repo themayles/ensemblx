@@ -11,4 +11,17 @@ enum Role: string
     case Moderator = 'moderator';
     case Member = 'member';
     case Guest = 'guest';
+
+    /**
+     * The word people see on screen.
+     */
+    public function label(): string
+    {
+        return match ($this) {
+            self::Admin => __('Admin'),
+            self::Moderator => __('Moderator'),
+            self::Member => __('Member'),
+            self::Guest => __('Guest'),
+        };
+    }
 }
