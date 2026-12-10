@@ -20,6 +20,7 @@ use Illuminate\Validation\Rule;
  * @property string $name
  * @property string|null $description
  * @property bool $is_public
+ * @property bool $is_all_members
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Ensemble $ensemble
@@ -37,6 +38,7 @@ class Group extends Model
     {
         return [
             'is_public' => 'boolean',
+            'is_all_members' => 'boolean',
         ];
     }
 
@@ -60,7 +62,68 @@ class Group extends Model
     }
 
     /**
-     * The groups in an ensemble that one person is allowed to see, A to Z.
+     * Give a new ensemble its All Members group, with everyone already in it
+     * who belongs there. People joining later are added automatically.
+     */
+    public static function createAllMembersFor(Ensemble $ensemble): Group
+    {
+        $group = new Group([
+            'name' => __('All Members'),
+            'description' => null,
+            'is_public' => true,
+        ]);
+        $group->is_all_members = true;
+        $group->ensemble()->associate($ensemble);
+        $group->save();
+
+        $memberships = Membership::query()->where('ensemble_id', $ensemble->id)->get()
+            ->filter(fn (Membership $membership) => $membership->role->belongsInAllMembers());
+
+        $group->memberships()->attach($memberships->modelKeys());
+
+        return $group;
+    }
+
+    /**
+     * Put a membership in, or take it out of, its ensemble's All Members group,
+     * depending on the person's role.
+     */
+    public static function syncAllMembers(Membership $membership): void
+    {
+        $group = Group::query()
+            ->where('ensemble_id', $membership->ensemble_id)
+            ->where('is_all_members', true)
+            ->first();
+
+        if ($group === null) {
+            return;
+        }
+
+        $isIn = $group->memberships()->whereKey($membership->id)->exists();
+        $belongs = $membership->role->belongsInAllMembers();
+
+        if ($belongs && ! $isIn) {
+            $group->memberships()->attach($membership->id);
+            $event = 'member-added';
+            $description = 'Joined automatically';
+        } elseif (! $belongs && $isIn) {
+            $group->memberships()->detach($membership->id);
+            $event = 'member-removed';
+            $description = 'Left automatically';
+        } else {
+            return;
+        }
+
+        activity('groups')
+            ->performedOn($group)
+            ->event($event)
+            ->withProperties(['membership_id' => $membership->id, 'user_id' => $membership->user_id])
+            ->log($description);
+    }
+
+    /**
+     * The groups in an ensemble that one person is allowed to see:
+     * All Members first, then the rest A to Z.
      *
      * @return Builder<Group>
      */
@@ -68,6 +131,7 @@ class Group extends Model
     {
         $query = Group::query()
             ->where('ensemble_id', $membership->ensemble_id)
+            ->orderByDesc('is_all_members')
             ->orderBy('name');
 
         if ($membership->role->canEditGroups()) {

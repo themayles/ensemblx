@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Enums\EnsembleType;
 use App\Enums\Role;
 use App\Models\Ensemble;
+use App\Models\Group;
 use App\Models\Membership;
 use App\Models\User;
 use Illuminate\Validation\Rule;
@@ -66,6 +67,9 @@ class CreateEnsemble
             'role' => Role::Admin,
         ]);
 
+        // Made after the admin joins, so it starts with them in it.
+        $allMembers = Group::createAllMembersFor($ensemble);
+
         $user->switchEnsemble($ensemble);
 
         activity($logName)
@@ -87,6 +91,13 @@ class CreateEnsemble
             ->event('created')
             ->withProperties(['role' => Role::Admin->value])
             ->log('Became admin of the ensemble');
+
+        activity($logName)
+            ->performedOn($allMembers)
+            ->causedBy($user)
+            ->event('created')
+            ->withProperties(['name' => $allMembers->name])
+            ->log('Started the All Members group');
 
         return $ensemble;
     }

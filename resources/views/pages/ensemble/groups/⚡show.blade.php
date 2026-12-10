@@ -131,6 +131,13 @@ new #[Title('Group')] class extends Component {
             <flux:text class="-mt-4 mb-2 text-base" data-test="group-description">{{ $group->description }}</flux:text>
         @endif
 
+        @if ($group->is_all_members)
+            <flux:text class="mb-2 flex items-center gap-1 text-sm" data-test="automatic-note">
+                <flux:icon.sparkles variant="micro" />
+                {{ __('This group looks after itself. Everyone except guests is added when they join the ensemble.') }}
+            </flux:text>
+        @endif
+
         @unless ($group->is_public)
             <flux:text class="mb-2 flex items-center gap-1 text-sm" data-test="private-note">
                 <flux:icon.lock-closed variant="micro" />

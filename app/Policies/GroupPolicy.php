@@ -12,6 +12,7 @@ use App\Models\User;
  * Everyone in the ensemble sees public groups. Groups that are not public
  * are seen only by admins, moderators and the people in that group.
  * Admins and moderators start and change groups; only admins delete them.
+ * The All Members group looks after itself, so nobody changes or deletes it.
  */
 class GroupPolicy
 {
@@ -35,11 +36,19 @@ class GroupPolicy
 
     public function update(User $user, Group $group): bool
     {
+        if ($group->is_all_members) {
+            return false;
+        }
+
         return $user->membershipOf($group->ensemble)?->role->canEditGroups() ?? false;
     }
 
     public function delete(User $user, Group $group): bool
     {
+        if ($group->is_all_members) {
+            return false;
+        }
+
         return $user->membershipOf($group->ensemble)?->role->canDeleteGroups() ?? false;
     }
 }
