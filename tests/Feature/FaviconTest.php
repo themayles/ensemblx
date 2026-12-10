@@ -8,15 +8,19 @@ it('links the favicon files from the page head', function () {
         ->assertSee('href="/apple-touch-icon.png"', false);
 });
 
-it('uses the ex mark in the ensemblx colours', function () {
+it('uses the ex mark in the ensemblx colours, softer in dark mode', function () {
     $svg = file_get_contents(public_path('favicon.svg'));
 
     expect($svg)
         ->toContain('#c2410c')
-        ->toContain('#fbf7f1');
+        ->toContain('#fbf7f1')
+        ->toContain('prefers-color-scheme:dark')
+        ->toContain('#fb923c');
 
-    expect(getimagesize(public_path('apple-touch-icon.png')))
-        ->sequence(fn ($width) => $width->toBe(180), fn ($height) => $height->toBe(180));
+    [$width, $height] = getimagesize(public_path('apple-touch-icon.png'));
+
+    expect($width)->toBe(180)
+        ->and($height)->toBe(180);
 
     expect(file_exists(public_path('favicon.ico')))->toBeTrue();
 });
