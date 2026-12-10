@@ -5,11 +5,15 @@
     </div>
 
     <flux:navbar aria-label="{{ __('Ensemble') }}" class="-mx-3 mb-8 overflow-x-auto">
-        <flux:navbar.item :href="route('ensemble.members')" :current="request()->routeIs('ensemble.members')" wire:navigate>{{ __('Members') }}</flux:navbar.item>
+        <flux:navbar.item :href="route('ensemble.members')" :current="($tab ?? '') === 'members'" wire:navigate>{{ __('Members') }}</flux:navbar.item>
+        <flux:navbar.item :href="route('ensemble.groups')" :current="($tab ?? '') === 'groups'" wire:navigate>{{ __('Groups') }}</flux:navbar.item>
     </flux:navbar>
 
     <div class="rounded-3xl border border-zinc-200/70 bg-white p-8 shadow-sm sm:p-10 dark:border-zinc-800 dark:bg-zinc-800">
-        <flux:heading size="lg" level="2">{{ $heading ?? '' }}</flux:heading>
+        <div class="flex flex-wrap items-start justify-between gap-4">
+            <flux:heading size="lg" level="2">{{ $heading ?? '' }}</flux:heading>
+            {{ $action ?? '' }}
+        </div>
         @isset($subheading)
             <flux:text class="mt-1 text-base">{{ $subheading }}</flux:text>
         @endisset

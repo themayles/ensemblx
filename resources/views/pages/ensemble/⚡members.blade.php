@@ -48,7 +48,7 @@ new #[Title('Members')] class extends Component {
 
 <section class="w-full">
     @if ($ensemble)
-        <x-pages::ensemble.layout :ensemble="$ensemble" :heading="__('Members')">
+        <x-pages::ensemble.layout :ensemble="$ensemble" tab="members" :heading="__('Members')">
             <ul class="divide-y divide-zinc-200/70 dark:divide-zinc-700" data-test="members-list">
                 @foreach ($this->members as $member)
                     <li class="flex items-center justify-between gap-4 py-4" data-test="member">

@@ -24,4 +24,20 @@ enum Role: string
             self::Guest => __('Guest'),
         };
     }
+
+    /**
+     * Admins and moderators start groups, change them and choose who is in them.
+     */
+    public function canEditGroups(): bool
+    {
+        return in_array($this, [self::Admin, self::Moderator], true);
+    }
+
+    /**
+     * Only admins delete groups.
+     */
+    public function canDeleteGroups(): bool
+    {
+        return $this === self::Admin;
+    }
 }
