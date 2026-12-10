@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\SwitchEnsembleController;
 use Illuminate\Support\Facades\Route;
 
 // The root is kept for a future public website.
@@ -13,6 +14,7 @@ Route::prefix('app')->group(function () {
     Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('dashboard', DashboardController::class)->name('dashboard');
         Route::livewire('ensembles/create', 'pages::ensembles.create')->name('ensembles.create');
+        Route::post('ensembles/{ensemble}/switch', SwitchEnsembleController::class)->name('ensembles.switch');
     });
 
     require __DIR__.'/settings.php';

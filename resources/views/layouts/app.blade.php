@@ -9,7 +9,46 @@
                 <x-app-logo :href="route('dashboard')" wire:navigate data-test="home-link" />
 
                 <div class="flex items-center gap-4">
-                    @if ($currentEnsemble = auth()->user()->currentEnsemble())
+                    @php
+                        $currentEnsemble = auth()->user()->currentEnsemble();
+                        $myEnsembles = auth()->user()->ensembles()->orderBy('name')->get();
+                    @endphp
+
+                    @if ($currentEnsemble && $myEnsembles->count() > 1)
+                        <flux:dropdown position="bottom" align="end">
+                            <flux:button variant="ghost" icon:trailing="chevron-down" class="max-w-56 font-medium! text-zinc-500! dark:text-white/80!" data-test="ensemble-menu-button">
+                                <span class="truncate" data-test="current-ensemble">{{ $currentEnsemble->name }}</span>
+                            </flux:button>
+
+                            <flux:menu>
+                                <div class="px-2 py-1.5">
+                                    <flux:text>{{ __('Your ensembles') }}</flux:text>
+                                </div>
+
+                                <flux:menu.separator />
+
+                                @foreach ($myEnsembles as $ensemble)
+                                    @if ($ensemble->is($currentEnsemble))
+                                        <flux:menu.item icon:trailing="check" data-test="ensemble-option-current">
+                                            {{ $ensemble->name }}
+                                        </flux:menu.item>
+                                    @else
+                                        <form method="POST" action="{{ route('ensembles.switch', $ensemble) }}" class="w-full">
+                                            @csrf
+                                            <flux:menu.item
+                                                as="button"
+                                                type="submit"
+                                                class="w-full cursor-pointer"
+                                                data-test="ensemble-option"
+                                            >
+                                                {{ $ensemble->name }}
+                                            </flux:menu.item>
+                                        </form>
+                                    @endif
+                                @endforeach
+                            </flux:menu>
+                        </flux:dropdown>
+                    @elseif ($currentEnsemble)
                         <span class="truncate text-sm font-medium text-zinc-500 dark:text-white/80" data-test="current-ensemble">
                             {{ $currentEnsemble->name }}
                         </span>
