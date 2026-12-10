@@ -97,7 +97,7 @@
                 @php
                     $sections = [
                         ['label' => __('Home'), 'icon' => 'home', 'route' => 'dashboard', 'active' => 'dashboard', 'show' => true],
-                        ['label' => __('Ensemble'), 'icon' => 'user-group', 'route' => 'ensemble', 'active' => 'ensemble*', 'show' => $currentEnsemble !== null],
+                        ['label' => $currentEnsemble?->short_name ?: __('Ensemble'), 'icon' => 'user-group', 'route' => 'ensemble', 'active' => 'ensemble*', 'show' => $currentEnsemble !== null],
                     ];
                 @endphp
 
