@@ -3,6 +3,7 @@
 use App\Enums\EnsembleType;
 use App\Enums\Role;
 use App\Models\Ensemble;
+use App\Models\Group;
 use App\Models\Membership;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -127,13 +128,13 @@ test('registering is written to the audit trail', function () {
 
     $activities = Activity::query()->orderBy('id')->get();
 
-    expect($activities)->toHaveCount(3)
+    expect($activities)->toHaveCount(4)
         ->and($activities->pluck('log_name')->unique()->all())->toBe(['registration'])
         ->and($activities->pluck('event')->unique()->all())->toBe(['created']);
 
     expect($activities->every(fn (Activity $activity) => $activity->causer?->is($user)))->toBeTrue();
 
-    [$registered, $created, $joined] = $activities->all();
+    [$registered, $created, $joined, $allMembers] = $activities->all();
 
     expect($registered->description)->toBe('Registered')
         ->and($registered->subject->is($user))->toBeTrue();
@@ -148,6 +149,9 @@ test('registering is written to the audit trail', function () {
         ->and($joined->subject_type)->toBe(Membership::class)
         ->and($joined->subject_id)->toBe($membership->id)
         ->and($joined->getProperty('role'))->toBe('admin');
+
+    expect($allMembers->description)->toBe('Started the All Members group')
+        ->and($allMembers->subject->is(Group::sole()))->toBeTrue();
 });
 
 test('the password is not written to the audit trail', function () {

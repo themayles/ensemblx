@@ -21,6 +21,7 @@ class GroupFactory extends Factory
             'name' => fake()->unique()->randomElement(['Saxophones', 'Trumpets', 'Clarinets', 'Percussion', 'Committee', 'Low Brass', 'Flutes']),
             'description' => null,
             'is_public' => true,
+            'is_all_members' => false,
         ];
     }
 
