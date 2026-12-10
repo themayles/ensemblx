@@ -92,6 +92,38 @@
             </div>
         </header>
 
+        <nav class="border-b border-zinc-200/70 dark:border-zinc-800" aria-label="{{ __('Main') }}" data-test="main-nav">
+            <div class="mx-auto flex max-w-4xl items-center gap-2 overflow-x-auto px-6 py-3">
+                @php
+                    $sections = [
+                        ['label' => __('Home'), 'icon' => 'home', 'route' => 'dashboard', 'active' => 'dashboard', 'show' => true],
+                        ['label' => __('Ensemble'), 'icon' => 'user-group', 'route' => 'ensemble', 'active' => 'ensemble*', 'show' => $currentEnsemble !== null],
+                    ];
+                @endphp
+
+                @foreach ($sections as $section)
+                    @continue (! $section['show'])
+
+                    @php $isCurrent = request()->routeIs($section['active']); @endphp
+
+                    <a
+                        href="{{ route($section['route']) }}"
+                        wire:navigate
+                        @if ($isCurrent) aria-current="page" @endif
+                        @class([
+                            'inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition',
+                            'bg-accent/10 text-accent-content' => $isCurrent,
+                            'text-zinc-600 hover:bg-zinc-900/5 hover:text-zinc-900 dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white' => ! $isCurrent,
+                        ])
+                        data-test="nav-{{ $section['route'] }}"
+                    >
+                        <flux:icon :name="$section['icon']" variant="mini" class="size-4" />
+                        {{ $section['label'] }}
+                    </a>
+                @endforeach
+            </div>
+        </nav>
+
         <main class="mx-auto max-w-4xl px-6 py-12">
             {{ $slot }}
         </main>
