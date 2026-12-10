@@ -20,14 +20,9 @@
             </flux:text>
         </div>
 
-        <div class="rounded-3xl border border-dashed border-zinc-300 px-8 py-10 text-center dark:border-zinc-700" data-test="start-another-ensemble">
-            <flux:heading size="lg" level="2">{{ __('Loving ensemblx?') }}</flux:heading>
-            <flux:text class="mx-auto mt-2 max-w-md text-base">
-                {{ __('Try it with another ensemble you belong to.') }}
-            </flux:text>
-            <flux:button :href="route('ensembles.create')" class="mt-6" wire:navigate>
-                {{ __('Start another ensemble') }}
-            </flux:button>
-        </div>
+        <flux:text class="text-center text-sm" data-test="start-another-ensemble">
+            {{ __('Loving ensemblx?') }}
+            <flux:link :href="route('ensembles.create')" wire:navigate>{{ __('Try it with another ensemble you belong to.') }}</flux:link>
+        </flux:text>
     </div>
 </x-layouts::app>
