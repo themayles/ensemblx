@@ -18,7 +18,8 @@ class EnsembleFactory extends Factory
     {
         return [
             'name' => fake()->city().' '.fake()->randomElement(['Concert Band', 'Big Band', 'Community Choir']),
-            'type' => fake()->randomElement(EnsembleType::cases()),
+            // Other needs its own text, so tests that want it ask for it.
+            'type' => fake()->randomElement(array_filter(EnsembleType::cases(), fn (EnsembleType $type) => $type !== EnsembleType::Other)),
             'town' => fake()->randomElement(['Ballarat', 'Bendigo', 'Geelong', 'Warrnambool', 'Shepparton']),
             'state' => 'VIC',
         ];

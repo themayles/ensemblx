@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rules\Enum;
 use Livewire\Livewire;
 use Spatie\Activitylog\Models\Activity;
 
@@ -202,7 +203,7 @@ test('settings are checked before saving', function (string $field, mixed $value
     'name is needed' => ['name', '', 'required'],
     'short name is needed' => ['short_name', '', 'required'],
     'short name is 8 or fewer' => ['short_name', 'NINECHARS', 'max'],
-    'type must be on the list' => ['type', 'kazoo_choir', 'enum'],
+    'type must be on the list' => ['type', 'kazoo_choir', Enum::class],
     'email must look like one' => ['email', 'not an email', 'email'],
     'time zone must be real' => ['timezone', 'Mars/Olympus_Mons', 'timezone'],
 ]);
