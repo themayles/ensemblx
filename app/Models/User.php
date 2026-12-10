@@ -24,6 +24,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string $last_name
  * @property-read string $name
  * @property string $email
+ * @property int|null $current_ensemble_id
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property string|null $two_factor_secret
@@ -86,15 +87,39 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
-     * The ensemble shown in the top bar: the one this person joined or
-     * started most recently. The switcher will let them choose later.
+     * The ensemble this person is looking at: the one they last picked,
+     * or, if they have not picked one (or have left it), the one they
+     * joined or started most recently.
      */
     public function currentEnsemble(): ?Ensemble
     {
+        if ($this->current_ensemble_id !== null) {
+            $picked = $this->ensembles()->whereKey($this->current_ensemble_id)->first();
+
+            if ($picked !== null) {
+                return $picked;
+            }
+        }
+
         return $this->ensembles()
             ->orderByPivot('created_at', 'desc')
             ->orderByPivot('id', 'desc')
             ->first();
+    }
+
+    /**
+     * Make an ensemble the one this person is looking at.
+     * Returns false, and changes nothing, if they do not belong to it.
+     */
+    public function switchEnsemble(Ensemble $ensemble): bool
+    {
+        if (! $this->ensembles()->whereKey($ensemble->id)->exists()) {
+            return false;
+        }
+
+        $this->forceFill(['current_ensemble_id' => $ensemble->id])->save();
+
+        return true;
     }
 
     /**

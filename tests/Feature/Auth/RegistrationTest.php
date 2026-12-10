@@ -102,6 +102,8 @@ test('registering creates the person, their ensemble and makes them its admin', 
         ->and($membership->role)->toBe(Role::Admin);
 
     expect($user->ensembles()->sole()->membership->role)->toBe(Role::Admin);
+
+    expect($user->current_ensemble_id)->toBe($ensemble->id);
 });
 
 test('the role is stored as a word', function () {

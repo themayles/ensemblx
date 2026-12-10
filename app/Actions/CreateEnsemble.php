@@ -10,7 +10,8 @@ use App\Models\User;
 use Illuminate\Validation\Rule;
 
 /**
- * Start a new ensemble and make the person who started it its admin.
+ * Start a new ensemble, make the person who started it its admin,
+ * and make it the ensemble they are looking at.
  * Used when someone registers and when a logged in person starts another ensemble.
  */
 class CreateEnsemble
@@ -64,6 +65,8 @@ class CreateEnsemble
             'user_id' => $user->id,
             'role' => Role::Admin,
         ]);
+
+        $user->switchEnsemble($ensemble);
 
         activity($logName)
             ->performedOn($ensemble)
