@@ -51,8 +51,8 @@ new #[Title('Members')] class extends Component {
         <x-pages::ensemble.layout :ensemble="$ensemble" tab="members" :heading="__('Members')">
             <ul class="divide-y divide-zinc-200/70 dark:divide-zinc-700" data-test="members-list">
                 @foreach ($this->members as $member)
-                    <li class="flex items-center justify-between gap-4 py-4" data-test="member">
-                        <span class="truncate text-base font-medium">{{ $member->name }}</span>
+                    <li class="flex items-center justify-between gap-4 py-3" data-test="member">
+                        <span class="truncate text-sm text-zinc-700 dark:text-zinc-200">{{ $member->name }}</span>
                         <flux:badge size="sm" color="zinc">{{ $member->membership->role->label() }}</flux:badge>
                     </li>
                 @endforeach
