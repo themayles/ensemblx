@@ -86,6 +86,18 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
+     * The ensemble shown in the top bar: the one this person joined or
+     * started most recently. The switcher will let them choose later.
+     */
+    public function currentEnsemble(): ?Ensemble
+    {
+        return $this->ensembles()
+            ->orderByPivot('created_at', 'desc')
+            ->orderByPivot('id', 'desc')
+            ->first();
+    }
+
+    /**
      * Get the user's initials
      */
     public function initials(): string
