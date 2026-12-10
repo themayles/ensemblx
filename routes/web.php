@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 
 // The root is kept for a future public website.
@@ -10,7 +11,7 @@ Route::prefix('app')->group(function () {
     Route::redirect('/', '/app/dashboard');
 
     Route::middleware(['auth', 'verified'])->group(function () {
-        Route::view('dashboard', 'dashboard')->name('dashboard');
+        Route::get('dashboard', DashboardController::class)->name('dashboard');
         Route::livewire('ensembles/create', 'pages::ensembles.create')->name('ensembles.create');
     });
 
