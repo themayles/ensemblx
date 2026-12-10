@@ -36,8 +36,8 @@ test('the home screen invites people to start another ensemble', function () {
             "It's nice and quiet in here.",
             'Loving ensemblx?',
             'Try it with another ensemble you belong to.',
-            'Start another ensemble',
         ])
+        ->assertDontSee('border-dashed', false)
         ->assertSee(route('ensembles.create'));
 });
 
