@@ -17,6 +17,7 @@ use App\Models\Membership;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -151,9 +152,10 @@ class SampleEnsemblesSeeder extends Seeder
         $rows = $this->readCsv();
 
         $this->passwordHash = Hash::make(self::PASSWORD);
-        $this->usedEmails = User::query()->pluck('email')
-            ->mapWithKeys(fn (string $email) => [Str::lower($email) => true])
-            ->all();
+        $this->usedEmails = array_fill_keys(
+            User::query()->pluck('email')->map(fn (string $email) => Str::lower($email))->all(),
+            true,
+        );
 
         DB::transaction(function () use ($rows) {
             foreach ($rows as [$type, $min, $max]) {
@@ -196,7 +198,7 @@ class SampleEnsemblesSeeder extends Seeder
             $line++;
             $cells = array_map(fn ($cell) => trim((string) $cell), $cells);
 
-            if ($cells === [''] || $cells === []) {
+            if ($cells === ['']) {
                 continue;
             }
 
@@ -256,8 +258,8 @@ class SampleEnsemblesSeeder extends Seeder
             'email' => Str::slug($name, '.').'@'.self::EMAIL_DOMAIN,
             'rehearsal_address' => $rehearsalPlace,
         ]);
-        $ensemble->created_at = $started;
-        $ensemble->updated_at = $started;
+        $ensemble->created_at = Carbon::instance($started);
+        $ensemble->updated_at = Carbon::instance($started);
         $ensemble->save();
 
         $memberships = $this->seedMembers($ensemble, $type, $size, $started);
@@ -565,7 +567,7 @@ class SampleEnsemblesSeeder extends Seeder
                 'Committee',
                 'Runs things behind the scenes: money, bookings and the end of year dinner.',
                 false,
-                array_values(array_map(fn (Membership $m) => $m->id, [...$leaders, ...$helpers])),
+                array_map(fn (Membership $m) => $m->id, [...$leaders, ...$helpers]),
             );
         }
 
@@ -641,8 +643,8 @@ class SampleEnsemblesSeeder extends Seeder
             'token' => Invitation::hashToken(Str::random(40)),
             'expires_at' => $sent->addDays(7),
         ]);
-        $invitation->created_at = $sent;
-        $invitation->updated_at = $sent;
+        $invitation->created_at = Carbon::instance($sent);
+        $invitation->updated_at = Carbon::instance($sent);
         $invitation->save();
     }
 
@@ -851,8 +853,8 @@ class SampleEnsemblesSeeder extends Seeder
             'status' => $status,
         ]);
         $event->ensemble()->associate($ensemble);
-        $event->created_at = $created;
-        $event->updated_at = $created;
+        $event->created_at = Carbon::instance($created);
+        $event->updated_at = Carbon::instance($created);
         $event->save();
 
         DB::table('event_group')->insert($this->links($event, 'group_id', array_keys($groupMembers)));
