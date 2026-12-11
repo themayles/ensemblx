@@ -15,14 +15,21 @@
             <flux:heading size="xl" level="2" class="text-xl! font-extrabold! tracking-tight!" data-test="section-heading">{{ $heading ?? '' }}</flux:heading>
             {{ $action ?? '' }}
         </div>
-        @if (($tab ?? '') === 'members')
-            @php
-                $subtabs = [
+        @php
+            $subtabs = match ($tab ?? '') {
+                'members' => [
                     ['label' => __('Everyone'), 'route' => 'admin.members'],
                     ['label' => __('Invitations'), 'route' => 'admin.invitations'],
                     ['label' => __('Instruments'), 'route' => 'admin.instruments'],
-                ];
-            @endphp
+                ],
+                'events' => [
+                    ['label' => __('Coming up'), 'route' => 'admin.events'],
+                    ['label' => __('Past'), 'route' => 'admin.events.past'],
+                ],
+                default => [],
+            };
+        @endphp
+        @if ($subtabs !== [])
             <div class="mt-4 flex flex-wrap gap-2" data-test="admin-subtabs">
                 @foreach ($subtabs as $item)
                     @php($isCurrent = ($subtab ?? null) === $item['route'])

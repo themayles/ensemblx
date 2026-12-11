@@ -132,3 +132,56 @@ test('events from other ensembles are not listed', function () {
         ->assertDontSee('Someone else')
         ->assertSee('Nothing coming up.');
 });
+
+// Past events
+
+test('the past events page lives under /app/admin/events', function () {
+    expect(route('admin.events.past', absolute: false))->toBe('/app/admin/events/past');
+});
+
+test('Events has Coming up and Past tabs', function () {
+    $ensemble = Ensemble::factory()->create();
+
+    $this->actingAs(eventsAdminJoin($ensemble, Role::Admin)->user)
+        ->get(route('admin.events'))
+        ->assertSeeInOrder(['Coming up', 'Past'])
+        ->assertSee(route('admin.events.past'));
+});
+
+test('members and guests cannot open past events', function (Role $role) {
+    $ensemble = Ensemble::factory()->create();
+
+    $this->actingAs(eventsAdminJoin($ensemble, $role)->user)
+        ->get(route('admin.events.past'))
+        ->assertNotFound();
+})->with([Role::Member, Role::Guest]);
+
+test('past events show answers and how many came, most recent first', function () {
+    $ensemble = Ensemble::factory()->create();
+    $admin = eventsAdminJoin($ensemble, Role::Admin);
+    $amy = eventsAdminJoin($ensemble);
+    $ben = eventsAdminJoin($ensemble);
+    $cat = eventsAdminJoin($ensemble);
+
+    $recent = eventsAdminEvent($ensemble, [$amy, $ben, $cat], -2, ['title' => 'Last rehearsal']);
+    eventsAdminReply($recent, $amy, EventAnswer::Yes);
+    eventsAdminReply($recent, $ben, EventAnswer::No);
+    $recent->attendees()->attach([$amy->id, $cat->id]);
+
+    eventsAdminEvent($ensemble, [$amy], -20, ['title' => 'Old gig']);
+    eventsAdminEvent($ensemble, [$amy], 2, ['title' => 'Future gig']);
+
+    $this->actingAs($admin->user);
+
+    Livewire::test('pages::admin.events-past')
+        ->assertSeeInOrder(['Last rehearsal', '1 yes', '1 no', '1 no answer', '2 came', 'Old gig', '0 yes', 'Nobody ticked who came'])
+        ->assertDontSee('Future gig');
+});
+
+test('a friendly line shows when there are no past events', function () {
+    $ensemble = Ensemble::factory()->create();
+
+    $this->actingAs(eventsAdminJoin($ensemble, Role::Admin)->user);
+
+    Livewire::test('pages::admin.events-past')->assertSee('No past events yet.');
+});
