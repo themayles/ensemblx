@@ -66,7 +66,7 @@ new #[Title('Write a note')] class extends Component {
 <div class="mx-auto max-w-2xl space-y-8">
     @if ($ensemble)
         <div>
-            <flux:heading size="xl" level="1" class="text-xl! font-black! tracking-tight! sm:text-2xl!">{{ __('Write a note') }}</flux:heading>
+            <flux:heading size="xl" level="1" class="text-2xl! font-black! tracking-tight! sm:text-3xl!">{{ __('Write a note') }}</flux:heading>
             <flux:text class="mt-2 text-lg">{{ __('Only admins and moderators of :name can see it.', ['name' => $ensemble->name]) }}</flux:text>
         </div>
 

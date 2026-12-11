@@ -131,7 +131,7 @@ new class extends Component {
 <div class="space-y-10">
     @if ($this->events->isNotEmpty())
         <section data-test="home-upcoming">
-            <flux:heading size="xl" level="2" class="text-xl! font-extrabold! tracking-tight!">
+            <flux:heading size="xl" level="2" class="text-xl! font-extrabold! tracking-tight! sm:text-2xl!">
                 {{ trans_choice('{1} Coming up today and tomorrow|[2,*] Coming up in the next :count days', Auth::user()->upcoming_days, ['count' => Auth::user()->upcoming_days]) }}
             </flux:heading>
 
@@ -150,7 +150,7 @@ new class extends Component {
 
     @if ($this->nextPerformances->isNotEmpty())
         <section data-test="home-next-performances">
-            <flux:heading size="xl" level="2" class="text-xl! font-extrabold! tracking-tight!">{{ __('Next performance') }}</flux:heading>
+            <flux:heading size="xl" level="2" class="text-xl! font-extrabold! tracking-tight! sm:text-2xl!">{{ __('Next performance') }}</flux:heading>
             <flux:text class="mt-1 text-base">{{ __('Nothing to perform in that time, so here\'s what\'s next.') }}</flux:text>
 
             <div class="mt-4 space-y-4">

@@ -78,7 +78,7 @@ new #[Layout('layouts::auth')] #[Title('Will you be there?')] class extends Comp
 
 <div class="flex flex-col gap-6 text-center">
     <div>
-        <flux:heading size="xl" level="1" class="text-xl! font-black! tracking-tight!">{{ __('Hi :name,', ['name' => $this->membership->user->first_name]) }}</flux:heading>
+        <flux:heading size="xl" level="1" class="text-2xl! font-black! tracking-tight! sm:text-3xl!">{{ __('Hi :name,', ['name' => $this->membership->user->first_name]) }}</flux:heading>
         <flux:text class="mt-1 text-base">{{ $this->event->ensemble->name }}</flux:text>
     </div>
 

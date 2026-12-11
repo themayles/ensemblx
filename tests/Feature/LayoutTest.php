@@ -61,3 +61,23 @@ test('the log in page uses friendly words', function () {
         ->assertSee('Welcome back')
         ->assertSee('New here?');
 });
+
+test('page titles are big and bold, and grow on wider screens', function () {
+    $user = User::factory()->create(['first_name' => 'Jamie', 'last_name' => 'Citizen']);
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('text-2xl! font-black! tracking-tight! sm:text-3xl!', false);
+});
+
+test('text grows a little on wider screens and big monitors', function () {
+    $css = file_get_contents(resource_path('css/app.css'));
+
+    expect($css)
+        ->toContain('font-size: 106.25%')
+        ->toContain('@media (min-width: 640px)')
+        ->toContain('font-size: 112.5%')
+        ->toContain('@media (min-width: 1536px)')
+        ->toContain('font-size: 118.75%');
+});
