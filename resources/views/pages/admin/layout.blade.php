@@ -1,10 +1,10 @@
 <div>
     <div class="mb-8 w-full">
-        <flux:heading size="xl" level="1" class="text-xl! font-black! tracking-tight! sm:text-2xl!" data-test="admin-heading">{{ __(':Ensemble admin', ['ensemble' => $ensemble->word()]) }}</flux:heading>
+        <flux:heading size="xl" level="1" class="text-xl! font-black! tracking-tight! sm:text-2xl!" data-test="admin-heading">{{ __(':Ensemble Admin', ['ensemble' => $ensemble->word()]) }}</flux:heading>
         <flux:text class="mt-2 text-lg">{{ __('The behind the scenes view of :name.', ['name' => $ensemble->name]) }}</flux:text>
     </div>
 
-    <flux:navbar aria-label="{{ __(':Ensemble admin', ['ensemble' => $ensemble->word()]) }}" class="-mx-3 mb-8 overflow-x-auto">
+    <flux:navbar aria-label="{{ __(':Ensemble Admin', ['ensemble' => $ensemble->word()]) }}" class="-mx-3 mb-8 overflow-x-auto">
         <flux:navbar.item :href="route('admin.members')" :current="($tab ?? '') === 'members'" wire:navigate data-test="admin-members-tab">{{ __('Members') }}</flux:navbar.item>
         <flux:navbar.item :href="route('admin.events')" :current="($tab ?? '') === 'events'" wire:navigate data-test="admin-events-tab">{{ __('Events') }}</flux:navbar.item>
         <flux:navbar.item :href="route('admin.notes')" :current="($tab ?? '') === 'notes'" wire:navigate data-test="admin-notes-tab">{{ __('Notes') }}</flux:navbar.item>
