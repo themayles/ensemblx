@@ -31,7 +31,7 @@ test('the last day box only shows for guests', function () {
     $ensemble = Ensemble::factory()->create();
     $this->actingAs(lastDayPerson($ensemble));
 
-    Livewire::test('pages::ensemble.invite')
+    Livewire::test('pages::admin.invite')
         ->assertDontSee('data-test="access-until"', false)
         ->set('role', 'guest')
         ->assertSee('data-test="access-until"', false)
@@ -42,7 +42,7 @@ test('a guest invitation keeps an optional last day', function () {
     $ensemble = Ensemble::factory()->create();
     $this->actingAs(lastDayPerson($ensemble));
 
-    Livewire::test('pages::ensemble.invite')
+    Livewire::test('pages::admin.invite')
         ->set('first_name', 'Dee')
         ->set('last_name', 'Pyle')
         ->set('email', 'dee@example.com')
@@ -58,7 +58,7 @@ test('the last day can be left empty', function () {
     $ensemble = Ensemble::factory()->create();
     $this->actingAs(lastDayPerson($ensemble));
 
-    Livewire::test('pages::ensemble.invite')
+    Livewire::test('pages::admin.invite')
         ->set('first_name', 'Dee')
         ->set('last_name', 'Pyle')
         ->set('email', 'dee@example.com')
@@ -73,7 +73,7 @@ test('only guests keep a last day', function () {
     $ensemble = Ensemble::factory()->create();
     $this->actingAs(lastDayPerson($ensemble));
 
-    Livewire::test('pages::ensemble.invite')
+    Livewire::test('pages::admin.invite')
         ->set('first_name', 'Dee')
         ->set('last_name', 'Pyle')
         ->set('email', 'dee@example.com')
@@ -90,7 +90,7 @@ test('the last day cannot be in the past', function () {
     $ensemble = Ensemble::factory()->create();
     $this->actingAs(lastDayPerson($ensemble));
 
-    Livewire::test('pages::ensemble.invite')
+    Livewire::test('pages::admin.invite')
         ->set('first_name', 'Dee')
         ->set('last_name', 'Pyle')
         ->set('email', 'dee@example.com')
@@ -204,7 +204,7 @@ test('Resend fills in the last day', function () {
     $this->actingAs(lastDayPerson($ensemble));
 
     Livewire::withQueryParams(['resend' => $invitation->id])
-        ->test('pages::ensemble.invite')
+        ->test('pages::admin.invite')
         ->assertSet('access_until', melbourneDay(4));
 });
 
@@ -212,7 +212,7 @@ test('a leftover date is ignored when the role is not guest', function () {
     $ensemble = Ensemble::factory()->create();
     $this->actingAs(lastDayPerson($ensemble));
 
-    Livewire::test('pages::ensemble.invite')
+    Livewire::test('pages::admin.invite')
         ->set('first_name', 'Dee')
         ->set('last_name', 'Pyle')
         ->set('email', 'dee@example.com')

@@ -30,11 +30,11 @@ function historyInvitation(Ensemble $ensemble, array $attributes = []): Invitati
     return Invitation::factory()->create(['ensemble_id' => $ensemble->id, ...$attributes]);
 }
 
-test('admins and moderators see the Invitations section on the Members page', function (Role $role) {
+test('admins and moderators see the Invitations tab in the admin section', function (Role $role) {
     $ensemble = Ensemble::factory()->create();
 
     $this->actingAs(historyPerson($ensemble, $role))
-        ->get(route('ensemble.members'))
+        ->get(route('admin.invitations'))
         ->assertSee('data-test="invitations"', false)
         ->assertSee('No invitations yet.');
 })->with([Role::Admin, Role::Moderator]);
@@ -44,9 +44,8 @@ test('members and guests do not see invitations', function (Role $role) {
     historyInvitation($ensemble, ['first_name' => 'Secret', 'last_name' => 'Person']);
 
     $this->actingAs(historyPerson($ensemble, $role))
-        ->get(route('ensemble.members'))
-        ->assertDontSee('data-test="invitations"', false)
-        ->assertDontSee('Secret Person');
+        ->get(route('admin.invitations'))
+        ->assertNotFound();
 })->with([Role::Member, Role::Guest]);
 
 test('the history shows every invitation with its status, most recently sent first', function () {
@@ -59,7 +58,7 @@ test('the history shows every invitation with its status, most recently sent fir
     historyInvitation($other, ['first_name' => 'Not', 'last_name' => 'Ours']);
 
     $this->actingAs(historyPerson($ensemble))
-        ->get(route('ensemble.members'))
+        ->get(route('admin.invitations'))
         ->assertSeeInOrder([
             'Ed Waiting', 'ed@example.com', 'Pending',
             'Cy Cancelled', 'Cancelled',
@@ -102,7 +101,7 @@ test('cancelling stops the link working, keeps the invitation and logs it', func
     $invitation = Invitation::factory()->withToken('cancel-me')->create(['ensemble_id' => $ensemble->id]);
     $this->actingAs($admin);
 
-    Livewire::test('pages::ensemble.members')
+    Livewire::test('pages::admin.invitations')
         ->assertSee('data-test="cancel-invitation"', false)
         ->call('cancelInvitation', $invitation->id)
         ->assertSee('Cancelled');
@@ -128,11 +127,11 @@ test('moderators cannot resend or cancel an admin invitation', function () {
         ->and($moderator->can('cancel', $forAdmin))->toBeFalse()
         ->and($moderator->can('cancel', $forMember))->toBeTrue();
 
-    Livewire::test('pages::ensemble.members')
+    Livewire::test('pages::admin.invitations')
         ->call('cancelInvitation', $forAdmin->id)
         ->assertForbidden();
 
-    $this->get(route('ensemble.members.invite', ['resend' => $forAdmin->id]))->assertNotFound();
+    $this->get(route('admin.invite', ['resend' => $forAdmin->id]))->assertNotFound();
 });
 
 test('Resend opens the form filled in from the invitation', function () {
@@ -148,15 +147,15 @@ test('Resend opens the form filled in from the invitation', function () {
     $invitation->groups()->attach($saxes);
     $this->actingAs(historyPerson($ensemble));
 
-    $this->get(route('ensemble.members'))
-        ->assertSee(route('ensemble.members.invite', ['resend' => $invitation->id]));
+    $this->get(route('admin.invitations'))
+        ->assertSee(route('admin.invite', ['resend' => $invitation->id]));
 
-    $this->get(route('ensemble.members.invite', ['resend' => $invitation->id]))
+    $this->get(route('admin.invite', ['resend' => $invitation->id]))
         ->assertOk()
         ->assertSee('Send the invitation again');
 
     Livewire::withQueryParams(['resend' => $invitation->id])
-        ->test('pages::ensemble.invite')
+        ->test('pages::admin.invite')
         ->assertSet('first_name', 'Jamie')
         ->assertSet('last_name', 'Nguyen')
         ->assertSet('email', 'jamie@example.com')
@@ -178,12 +177,12 @@ test('sending again updates that invitation with any changes and a fresh link', 
     $this->actingAs($admin);
 
     Livewire::withQueryParams(['resend' => $invitation->id])
-        ->test('pages::ensemble.invite')
+        ->test('pages::admin.invite')
         ->set('email', 'jamie.n@example.com')
         ->set('role', 'moderator')
         ->call('send')
         ->assertHasNoErrors()
-        ->assertRedirect(route('ensemble.members'));
+        ->assertRedirect(route('admin.invitations'));
 
     $invitation->refresh();
 
@@ -206,7 +205,7 @@ test('resending one invitation cancels any other pending invitation to the same 
     $this->actingAs(historyPerson($ensemble));
 
     Livewire::withQueryParams(['resend' => $cancelled->id])
-        ->test('pages::ensemble.invite')
+        ->test('pages::admin.invite')
         ->call('send')
         ->assertHasNoErrors();
 
@@ -221,8 +220,8 @@ test('accepted invitations and other ensembles\' invitations cannot be resent', 
     $accepted = historyInvitation($ensemble, ['status' => InvitationStatus::Accepted]);
     $elsewhere = historyInvitation(Ensemble::factory()->create());
 
-    $this->get(route('ensemble.members.invite', ['resend' => $accepted->id]))->assertNotFound();
-    $this->get(route('ensemble.members.invite', ['resend' => $elsewhere->id]))->assertNotFound();
+    $this->get(route('admin.invite', ['resend' => $accepted->id]))->assertNotFound();
+    $this->get(route('admin.invite', ['resend' => $elsewhere->id]))->assertNotFound();
 });
 
 test('a timed out invitation can be sent again with a fresh link', function () {
@@ -230,12 +229,12 @@ test('a timed out invitation can be sent again with a fresh link', function () {
     $invitation = historyInvitation($ensemble, ['expires_at' => now()->subDays(3)]);
     $this->actingAs(historyPerson($ensemble));
 
-    $this->get(route('ensemble.members'))
+    $this->get(route('admin.invitations'))
         ->assertSee('Timed out')
-        ->assertSee(route('ensemble.members.invite', ['resend' => $invitation->id]));
+        ->assertSee(route('admin.invite', ['resend' => $invitation->id]));
 
     Livewire::withQueryParams(['resend' => $invitation->id])
-        ->test('pages::ensemble.invite')
+        ->test('pages::admin.invite')
         ->call('send')
         ->assertHasNoErrors();
 
@@ -246,11 +245,23 @@ test('a timed out invitation can be sent again with a fresh link', function () {
         ->and($invitation->expires_at->isSameDay(now()->addDays(7)))->toBeTrue();
 });
 
-test('the invitations sit in their own box after the members box', function () {
+test('invitations no longer show on the Ensemble members page', function () {
     $ensemble = Ensemble::factory()->create();
     historyInvitation($ensemble, ['first_name' => 'Ed', 'last_name' => 'Waiting']);
 
-    $this->actingAs(historyPerson($ensemble))
+    $this->actingAs(historyPerson($ensemble, Role::Admin))
         ->get(route('ensemble.members'))
-        ->assertSeeInOrder(['data-test="members-list"', '</ul>', 'data-test="invitations"', 'Ed Waiting'], false);
+        ->assertOk()
+        ->assertDontSee('data-test="invitations"', false)
+        ->assertDontSee('data-test="invite-button"', false)
+        ->assertDontSee('Ed Waiting');
+});
+
+test('the Members tab in the admin section links to Invitations', function () {
+    $ensemble = Ensemble::factory()->create();
+
+    $this->actingAs(historyPerson($ensemble, Role::Moderator))
+        ->get(route('admin.members'))
+        ->assertSee(route('admin.invitations'))
+        ->assertSeeInOrder(['Everyone', 'Instruments', 'Invitations']);
 });

@@ -64,7 +64,7 @@ new #[Title('Instruments')] class extends Component {
 
 <section class="w-full">
     @if ($ensemble)
-        <x-pages::admin.layout :ensemble="$ensemble" tab="members" :heading="__('Members')" :subheading="__('Who plays what. Everyone is listed under every instrument they play.')">
+        <x-pages::admin.layout :ensemble="$ensemble" tab="members" subtab="admin.instruments" :heading="__('Members')" :subheading="__('Who plays what. Everyone is listed under every instrument they play.')">
             @if ($this->instruments === [])
                 <flux:text class="text-base" data-test="no-instruments">{{ __('Nobody has added an instrument to their profile yet.') }}</flux:text>
             @else

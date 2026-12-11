@@ -59,7 +59,7 @@ new #[Title('Members')] class extends Component {
 
 <section class="w-full">
     @if ($ensemble)
-        <x-pages::admin.layout :ensemble="$ensemble" tab="members" :heading="__('Members')" :subheading="__('How often each person came. Rehearsals, performances and meetings count, once someone has ticked who came.')">
+        <x-pages::admin.layout :ensemble="$ensemble" tab="members" subtab="admin.members" :heading="__('Members')" :subheading="__('How often each person came. Rehearsals, performances and meetings count, once someone has ticked who came.')">
             <div class="-mx-2 overflow-x-auto">
                 <table class="w-full text-sm" data-test="admin-members">
                     <thead>

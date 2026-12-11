@@ -34,7 +34,6 @@ Route::prefix('app')->group(function () {
         // The Ensemble section: the ensemble the person is looking at right now.
         Route::redirect('ensemble', '/app/ensemble/members')->name('ensemble');
         Route::livewire('ensemble/members', 'pages::ensemble.members')->name('ensemble.members');
-        Route::livewire('ensemble/members/invite', 'pages::ensemble.invite')->name('ensemble.members.invite');
         Route::livewire('ensemble/members/{membership}', 'pages::ensemble.member')->whereNumber('membership')->name('ensemble.members.show');
         Route::livewire('ensemble/settings', 'pages::ensemble.settings')->name('ensemble.settings');
         Route::livewire('ensemble/groups', 'pages::ensemble.groups.index')->name('ensemble.groups');
@@ -53,6 +52,8 @@ Route::prefix('app')->group(function () {
         Route::redirect('admin', '/app/admin/members')->name('admin');
         Route::livewire('admin/members', 'pages::admin.members')->name('admin.members');
         Route::livewire('admin/members/instruments', 'pages::admin.instruments')->name('admin.instruments');
+        Route::livewire('admin/members/invitations', 'pages::admin.invitations')->name('admin.invitations');
+        Route::livewire('admin/members/invite', 'pages::admin.invite')->name('admin.invite');
 
         // The super admin section: only for the person flagged as super admin. Look only, no changes.
         Route::middleware('can:super-admin')->prefix('super-admin')->name('super-admin.')->group(function () {

@@ -160,7 +160,7 @@ new #[Title('Invite a member')] class extends Component {
 
         if ($this->resendId !== null) {
             Flux::toast(variant: 'success', text: __('Invitation sent to :name again.', ['name' => $invitation->name]));
-            $this->redirectRoute('ensemble.members', navigate: true);
+            $this->redirectRoute('admin.invitations', navigate: true);
 
             return;
         }
@@ -221,8 +221,8 @@ new #[Title('Invite a member')] class extends Component {
                         {{ $resendId ? __('Send it again') : __('Send the invitation') }}
                     </flux:button>
 
-                    <flux:button :href="route('ensemble.members')" variant="ghost" class="w-full" wire:navigate>
-                        {{ __('Back to members') }}
+                    <flux:button :href="route('admin.invitations')" variant="ghost" class="w-full" wire:navigate>
+                        {{ __('Back to invitations') }}
                     </flux:button>
                 </div>
             </form>

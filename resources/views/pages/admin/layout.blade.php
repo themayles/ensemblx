@@ -18,11 +18,12 @@
                 $subtabs = [
                     ['label' => __('Everyone'), 'route' => 'admin.members'],
                     ['label' => __('Instruments'), 'route' => 'admin.instruments'],
+                    ['label' => __('Invitations'), 'route' => 'admin.invitations'],
                 ];
             @endphp
             <div class="mt-4 flex flex-wrap gap-2" data-test="admin-subtabs">
                 @foreach ($subtabs as $item)
-                    @php($isCurrent = request()->routeIs($item['route']))
+                    @php($isCurrent = ($subtab ?? null) === $item['route'])
                     <a
                         href="{{ route($item['route']) }}"
                         wire:navigate
