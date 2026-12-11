@@ -1,10 +1,12 @@
 <?php
 
 use App\Actions\Profiles\UpdateProfile;
+use App\Enums\Instrument;
 use App\Models\Ensemble;
 use App\Models\Membership;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -18,6 +20,11 @@ new #[Title('Edit my profile')] class extends Component {
     public string $town = '';
     public string $fun_fact = '';
     public bool $everywhere = false;
+
+    /** @var list<string> */
+    public array $instruments = [];
+    public string $primary_instrument = '';
+    public string $instrument_other = '';
 
     /**
      * Your profile in the ensemble you are looking at right now.
@@ -38,6 +45,9 @@ new #[Title('Edit my profile')] class extends Component {
         $this->phone = $this->membership->phone ?? '';
         $this->town = $this->membership->town ?? '';
         $this->fun_fact = $this->membership->fun_fact ?? '';
+        $this->instruments = array_map(fn (Instrument $i) => $i->value, $this->membership->instrumentList());
+        $this->primary_instrument = $this->membership->primary_instrument?->value ?? '';
+        $this->instrument_other = $this->membership->instrument_other ?? '';
     }
 
     public function save(UpdateProfile $updater): void
@@ -51,10 +61,17 @@ new #[Title('Edit my profile')] class extends Component {
             'town' => ['nullable', 'string', 'max:100'],
             'fun_fact' => ['nullable', 'string', 'max:280'],
             'everywhere' => ['boolean'],
+            'instruments' => ['array'],
+            'instruments.*' => [Rule::enum(Instrument::class)],
+            'primary_instrument' => ['nullable', Rule::enum(Instrument::class)],
+            'instrument_other' => [Rule::requiredIf(in_array(Instrument::Other->value, $this->instruments, true)), 'nullable', 'string', 'max:50'],
         ], [
             'phone.regex' => __('That doesn\'t look like a phone number.'),
         ], [
             'fun_fact' => __('fun fact'),
+            'instruments.*' => __('instrument'),
+            'primary_instrument' => __('main instrument'),
+            'instrument_other' => __('other instrument'),
         ]);
 
         $everywhere = $this->everywhere && $this->hasOtherEnsembles;
@@ -63,7 +80,11 @@ new #[Title('Edit my profile')] class extends Component {
             'phone' => $validated['phone'],
             'town' => $validated['town'],
             'fun_fact' => $validated['fun_fact'],
-        ], $everywhere);
+        ], $everywhere,
+            instruments: array_map(fn (string $value) => Instrument::from($value), $validated['instruments'] ?? []),
+            primary: filled($validated['primary_instrument'] ?? null) ? Instrument::from($validated['primary_instrument']) : null,
+            instrumentOther: $validated['instrument_other'] ?? null,
+        );
 
         Flux::toast(variant: 'success', text: $everywhere ? __('Saved to all your profiles.') : __('Saved.'));
 
@@ -100,6 +121,37 @@ new #[Title('Edit my profile')] class extends Component {
                     rows="2"
                     maxlength="280"
                 />
+
+                <flux:checkbox.group wire:model.live="instruments" :label="__('Instruments I play')" :description="__('Optional. Tick all you play here.')" data-test="instruments">
+                    <div class="mt-1 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
+                        @foreach (\App\Enums\Instrument::cases() as $option)
+                            <flux:checkbox :value="$option->value" :label="$option->label()" />
+                        @endforeach
+                    </div>
+                </flux:checkbox.group>
+
+                @if (in_array(\App\Enums\Instrument::Other->value, $instruments, true))
+                    <flux:input
+                        wire:model="instrument_other"
+                        :label="__('Tell us what other instrument')"
+                        type="text"
+                        maxlength="50"
+                        required
+                        :placeholder="__('For example, Bagpipes')"
+                        data-test="instrument-other"
+                    />
+                @endif
+
+                @if (count($instruments) > 1)
+                    <flux:select wire:model="primary_instrument" :label="__('Main instrument')" :description="__('This one shows next to your name on the Members page.')" data-test="primary-instrument">
+                        <flux:select.option value="">{{ __('Pick one') }}</flux:select.option>
+                        @foreach (\App\Enums\Instrument::cases() as $option)
+                            @if (in_array($option->value, $instruments, true))
+                                <flux:select.option :value="$option->value">{{ $option === \App\Enums\Instrument::Other && filled($instrument_other) ? $instrument_other : $option->label() }}</flux:select.option>
+                            @endif
+                        @endforeach
+                    </flux:select>
+                @endif
 
                 @if ($this->hasOtherEnsembles)
                     <flux:checkbox

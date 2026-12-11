@@ -28,7 +28,7 @@ new #[Title('Profile')] class extends Component {
         abort_unless((int) $membership->ensemble_id === (int) $ensemble->id, 404);
 
         $this->ensemble = $ensemble;
-        $this->membership = $membership->load('user');
+        $this->membership = $membership->load('user', 'instruments');
     }
 
     #[Computed]
@@ -63,12 +63,14 @@ new #[Title('Profile')] class extends Component {
             </div>
 
             @php
+                $instrumentNames = array_map(fn ($i) => $membership->instrumentName($i), $membership->instrumentList());
                 $rows = array_filter([
+                    'instruments' => implode(', ', $instrumentNames),
                     'phone' => $membership->phone,
                     'town' => $membership->town,
                     'fun_fact' => $membership->fun_fact,
                 ], fn ($value) => filled($value));
-                $labels = ['phone' => __('Phone'), 'town' => __('Town'), 'fun_fact' => __('Fun fact')];
+                $labels = ['instruments' => __('Plays'), 'phone' => __('Phone'), 'town' => __('Town'), 'fun_fact' => __('Fun fact')];
             @endphp
 
             @if ($rows === [])
