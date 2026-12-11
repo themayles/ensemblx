@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read User $user
+ * @property-read Ensemble $ensemble
  */
 class Membership extends Pivot
 {
@@ -56,6 +57,14 @@ class Membership extends Pivot
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<Ensemble, $this>
+     */
+    public function ensemble(): BelongsTo
+    {
+        return $this->belongsTo(Ensemble::class);
     }
 
     /**
