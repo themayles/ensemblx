@@ -75,6 +75,14 @@ enum Role: string
     }
 
     /**
+     * Admins and moderators see the ensemble admin section.
+     */
+    public function canViewAdmin(): bool
+    {
+        return in_array($this, [self::Admin, self::Moderator], true);
+    }
+
+    /**
      * Everyone except guests is in an ensemble's All Members group.
      */
     public function belongsInAllMembers(): bool
