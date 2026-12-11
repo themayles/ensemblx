@@ -51,7 +51,7 @@ test('Profile opens your profile in the ensemble you are looking at', function (
     $second = Ensemble::factory()->create();
     profileMembership($user, $first);
     $secondMembership = profileMembership($user, $second);
-    $user->update(['current_ensemble_id' => $second->id]);
+    $user->forceFill(['current_ensemble_id' => $second->id])->save();
 
     $this->actingAs($user)
         ->get(route('member-profile'))
@@ -129,7 +129,7 @@ test('the profile shows the person\'s own details for that ensemble only', funct
     $elsewhere = Ensemble::factory()->create();
     $membership = profileMembership($user, $here, Role::Member, ['town' => 'Bendigo']);
     profileMembership($user, $elsewhere, Role::Member, ['town' => 'Geelong']);
-    $user->update(['current_ensemble_id' => $here->id]);
+    $user->forceFill(['current_ensemble_id' => $here->id])->save();
 
     $this->actingAs($user)
         ->get(route('ensemble.members.show', $membership))
@@ -210,7 +210,7 @@ test('saving changes only this ensemble when the box is not ticked', function ()
     $here = Ensemble::factory()->create();
     $membership = profileMembership($user, $here);
     $other = profileMembership($user, Ensemble::factory()->create(), Role::Member, ['town' => 'Geelong']);
-    $user->update(['current_ensemble_id' => $here->id]);
+    $user->forceFill(['current_ensemble_id' => $here->id])->save();
 
     $this->actingAs($user);
 
@@ -227,7 +227,7 @@ test('ticking For all ensemblx memberships copies the profile to every ensemble'
     $second = profileMembership($user, Ensemble::factory()->create(), Role::Member, ['town' => 'Geelong', 'fun_fact' => 'Old fact']);
     $third = profileMembership($user, Ensemble::factory()->create(), Role::Guest);
     $someoneElse = profileMembership(User::factory()->create(), $here, Role::Member, ['town' => 'Ballarat']);
-    $user->update(['current_ensemble_id' => $here->id]);
+    $user->forceFill(['current_ensemble_id' => $here->id])->save();
 
     $this->actingAs($user);
 
@@ -254,7 +254,7 @@ test('a copied profile is not linked: changing one later leaves the others alone
     $here = Ensemble::factory()->create();
     $membership = profileMembership($user, $here);
     $other = profileMembership($user, Ensemble::factory()->create());
-    $user->update(['current_ensemble_id' => $here->id]);
+    $user->forceFill(['current_ensemble_id' => $here->id])->save();
 
     $this->actingAs($user);
 
@@ -343,7 +343,7 @@ test('copying to all logs one entry for each profile that changed', function () 
     profileMembership($user, $here);
     profileMembership($user, Ensemble::factory()->create(), Role::Member, ['town' => 'Bendigo']);
     profileMembership($user, Ensemble::factory()->create());
-    $user->update(['current_ensemble_id' => $here->id]);
+    $user->forceFill(['current_ensemble_id' => $here->id])->save();
 
     $this->actingAs($user);
 
