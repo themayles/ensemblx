@@ -6,7 +6,7 @@
     </flux:navbar>
 
     <div class="rounded-3xl border border-zinc-200/70 bg-white p-8 shadow-sm sm:p-10 dark:border-zinc-800 dark:bg-zinc-800">
-        <flux:heading size="lg" level="2">{{ $heading ?? '' }}</flux:heading>
+        <flux:heading size="lg" level="2" class="font-extrabold! tracking-tight!">{{ $heading ?? '' }}</flux:heading>
         <flux:text class="mt-1 text-base">{{ $subheading ?? '' }}</flux:text>
 
         <div class="mt-6 w-full max-w-lg">

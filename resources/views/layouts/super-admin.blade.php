@@ -16,6 +16,12 @@
                         @class(['underline' => request()->routeIs('super-admin.ensembles*'), 'hover:underline'])
                         data-test="super-admin-nav-ensembles"
                     >{{ __('Ensembles') }}</a>
+                    <a
+                        href="{{ route('super-admin.activity') }}"
+                        wire:navigate
+                        @class(['underline' => request()->routeIs('super-admin.activity'), 'hover:underline'])
+                        data-test="super-admin-nav-activity"
+                    >{{ __('Activity') }}</a>
                     <a href="{{ route('dashboard') }}" wire:navigate class="hover:underline" data-test="back-to-app">{{ __('Back to the app') }}</a>
                 </nav>
             </div>

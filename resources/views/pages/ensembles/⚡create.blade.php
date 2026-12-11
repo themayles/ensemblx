@@ -29,7 +29,7 @@ new #[Title('Start another ensemble')] class extends Component {
 
 <div class="mx-auto max-w-2xl space-y-8">
     <div>
-        <flux:heading size="xl" level="1" class="text-3xl! sm:text-4xl!">{{ __('Start another ensemble') }}</flux:heading>
+        <flux:heading size="xl" level="1" class="text-2xl! font-extrabold! tracking-tight! sm:text-3xl!">{{ __('Start another ensemble') }}</flux:heading>
         <flux:text class="mt-2 text-lg">{{ __('Just like when you signed up, you\'ll be the one looking after it.') }}</flux:text>
     </div>
 

@@ -60,7 +60,7 @@ new #[Title('Groups')] class extends Component {
 
             @if ($this->groups->isEmpty())
                 <div class="py-10 text-center" data-test="no-groups">
-                    <flux:heading size="lg" level="3">{{ __('No groups yet.') }}</flux:heading>
+                    <flux:heading size="lg" level="3" class="font-bold!">{{ __('No groups yet.') }}</flux:heading>
                     <flux:text class="mx-auto mt-2 max-w-md text-base">
                         @can('create', [\App\Models\Group::class, $ensemble])
                             {{ __('Groups gather people together, like a section or the committee. Start one to get going.') }}
@@ -78,7 +78,7 @@ new #[Title('Groups')] class extends Component {
                             class="block rounded-2xl border border-zinc-200/70 p-6 transition hover:border-accent hover:shadow-sm dark:border-zinc-700"
                             data-test="group"
                         >
-                            <flux:heading size="lg" level="3">{{ $group->name }}</flux:heading>
+                            <flux:heading size="lg" level="3" class="font-bold!">{{ $group->name }}</flux:heading>
 
                             @if ($group->description)
                                 <flux:text class="mt-1 line-clamp-2">{{ $group->description }}</flux:text>

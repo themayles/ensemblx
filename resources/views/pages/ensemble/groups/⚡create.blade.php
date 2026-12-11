@@ -58,7 +58,7 @@ new #[Title('Start a group')] class extends Component {
 
 <div class="mx-auto max-w-2xl space-y-8">
     <div>
-        <flux:heading size="xl" level="1" class="text-3xl! sm:text-4xl!">{{ __('Start a group') }}</flux:heading>
+        <flux:heading size="xl" level="1" class="text-2xl! font-extrabold! tracking-tight! sm:text-3xl!">{{ __('Start a group') }}</flux:heading>
         <flux:text class="mt-2 text-lg">{{ __('Give it a name, then you can add people to it.') }}</flux:text>
     </div>
 
