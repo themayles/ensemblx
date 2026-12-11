@@ -87,4 +87,13 @@ enum Role: string
             default => [],
         };
     }
+
+    /**
+     * Whether this person may invite someone with the given role,
+     * or resend or cancel an invitation for that role.
+     */
+    public function canInviteAs(Role $role): bool
+    {
+        return in_array($role, $this->invitableRoles(), true);
+    }
 }

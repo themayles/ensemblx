@@ -165,7 +165,7 @@ new #[Title('Group')] class extends Component {
                                 wire:click="removePerson({{ $person->membership->id }})"
                                 data-test="remove-person"
                             >
-                                {{ __('Take out') }}
+                                {{ __('Remove') }}
                             </flux:button>
                         @endcan
                     </li>
@@ -199,4 +199,12 @@ new #[Title('Group')] class extends Component {
             @endif
         @endcan
     </x-pages::ensemble.layout>
+
+    @can('create', [\App\Models\Group::class, $group->ensemble])
+        <div class="mt-6 text-center">
+            <flux:link :href="route('ensemble.groups.create')" variant="subtle" class="text-sm" wire:navigate data-test="start-another-group">
+                {{ __('Start a group') }}
+            </flux:link>
+        </div>
+    @endcan
 </section>

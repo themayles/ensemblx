@@ -4,12 +4,14 @@ use App\Actions\Invitations\SendInvitation;
 use App\Enums\Role;
 use App\Models\Ensemble;
 use App\Models\Group;
+use App\Models\Invitation;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -23,6 +25,10 @@ new #[Title('Invite a member')] class extends Component {
 
     /** @var array<int, string> Ids of the groups ticked. */
     public array $groups = [];
+
+    /** The invitation being sent again, if this is a resend. */
+    #[Locked]
+    public ?int $resendId = null;
 
     /**
      * Admins and moderators of the ensemble being looked at can invite people.
@@ -40,6 +46,42 @@ new #[Title('Invite a member')] class extends Component {
         abort_unless(Gate::allows('invite', $ensemble), 404);
 
         $this->ensemble = $ensemble;
+
+        if (request()->filled('resend')) {
+            $this->fillFromInvitation(request()->integer('resend'));
+        }
+    }
+
+    /**
+     * Start from an earlier invitation, so it can be changed before it goes again.
+     */
+    private function fillFromInvitation(int $id): void
+    {
+        $invitation = $this->ensemble->invitations()->find($id);
+
+        abort_unless($invitation !== null && Gate::allows('resend', $invitation), 404);
+
+        $this->resendId = $invitation->id;
+        $this->first_name = $invitation->first_name;
+        $this->last_name = $invitation->last_name;
+        $this->email = $invitation->email;
+        $this->role = $invitation->role->value;
+        $this->groups = $invitation->groups()->pluck('groups.id')->map(fn ($id) => (string) $id)->all();
+    }
+
+    /**
+     * The invitation being sent again, if it can still be resent.
+     */
+    #[Computed]
+    public function resending(): ?Invitation
+    {
+        if ($this->resendId === null) {
+            return null;
+        }
+
+        $invitation = $this->ensemble->invitations()->find($this->resendId);
+
+        return $invitation !== null && Gate::allows('resend', $invitation) ? $invitation : null;
     }
 
     /**
@@ -108,7 +150,15 @@ new #[Title('Invite a member')] class extends Component {
             $validated['email'],
             Role::from($validated['role']),
             array_map('intval', $validated['groups']),
+            $this->resending,
         );
+
+        if ($this->resendId !== null) {
+            Flux::toast(variant: 'success', text: __('Invitation sent to :name again.', ['name' => $invitation->name]));
+            $this->redirectRoute('ensemble.members', navigate: true);
+
+            return;
+        }
 
         Flux::toast(variant: 'success', text: __('Invitation sent to :name.', ['name' => $invitation->name]));
 
@@ -119,7 +169,7 @@ new #[Title('Invite a member')] class extends Component {
 <div class="mx-auto max-w-2xl space-y-8">
     @if ($ensemble)
         <div>
-            <flux:heading size="xl" level="1" class="text-2xl! font-extrabold! tracking-tight! sm:text-3xl!">{{ __('Invite a member') }}</flux:heading>
+            <flux:heading size="xl" level="1" class="text-2xl! font-extrabold! tracking-tight! sm:text-3xl!">{{ $resendId ? __('Send the invitation again') : __('Invite a member') }}</flux:heading>
             <flux:text class="mt-2 text-lg">{{ __('We\'ll email them a link to join :name.', ['name' => $ensemble->name]) }}</flux:text>
         </div>
 
@@ -153,7 +203,7 @@ new #[Title('Invite a member')] class extends Component {
 
                 <div class="flex flex-col gap-3">
                     <flux:button type="submit" variant="primary" class="w-full" data-test="send-invitation-button">
-                        {{ __('Send the invitation') }}
+                        {{ $resendId ? __('Send it again') : __('Send the invitation') }}
                     </flux:button>
 
                     <flux:button :href="route('ensemble.members')" variant="ghost" class="w-full" wire:navigate>

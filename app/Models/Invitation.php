@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\InvitationStatus;
 use App\Enums\Role;
+use Carbon\CarbonInterface;
 use Database\Factories\InvitationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -124,6 +125,14 @@ class Invitation extends Model
     public function isExpired(): bool
     {
         return $this->expires_at->isPast();
+    }
+
+    /**
+     * When the link was last sent. Every send gives a fresh 7 day link.
+     */
+    public function sentAt(): CarbonInterface
+    {
+        return $this->expires_at->copy()->subDays(self::VALID_DAYS);
     }
 
     /**

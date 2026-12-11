@@ -391,3 +391,26 @@ test('leaving the ensemble takes a person out of its groups', function () {
 
     expect($group->memberships()->count())->toBe(0);
 });
+
+test('a group page has a Remove button and a small link to start another group for admins and moderators', function (Role $role) {
+    $ensemble = Ensemble::factory()->create();
+    $group = Group::factory()->for($ensemble)->create();
+    $viewer = personIn($ensemble, $role);
+    putInGroup($group, personIn($ensemble));
+
+    $this->actingAs($viewer)
+        ->get(route('ensemble.groups.show', $group))
+        ->assertSee('Remove')
+        ->assertDontSee('Take out')
+        ->assertSee('data-test="start-another-group"', false)
+        ->assertSee(route('ensemble.groups.create'));
+})->with([Role::Admin, Role::Moderator]);
+
+test('members do not see the link to start a group on a group page', function () {
+    $ensemble = Ensemble::factory()->create();
+    $group = Group::factory()->for($ensemble)->create();
+
+    $this->actingAs(personIn($ensemble))
+        ->get(route('ensemble.groups.show', $group))
+        ->assertDontSee('data-test="start-another-group"', false);
+});
