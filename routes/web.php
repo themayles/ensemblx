@@ -24,6 +24,13 @@ Route::prefix('app')->group(function () {
         Route::livewire('ensemble/groups/create', 'pages::ensemble.groups.create')->name('ensemble.groups.create');
         Route::livewire('ensemble/groups/{group}', 'pages::ensemble.groups.show')->name('ensemble.groups.show');
         Route::livewire('ensemble/groups/{group}/edit', 'pages::ensemble.groups.edit')->name('ensemble.groups.edit');
+
+        // The super admin section: only for the person flagged as super admin. Look only, no changes.
+        Route::middleware('can:super-admin')->prefix('super-admin')->name('super-admin.')->group(function () {
+            Route::redirect('/', '/app/super-admin/ensembles')->name('home');
+            Route::livewire('ensembles', 'pages::super-admin.ensembles.index')->name('ensembles');
+            Route::livewire('ensembles/{ensemble}', 'pages::super-admin.ensembles.show')->name('ensembles.show');
+        });
     });
 
     require __DIR__.'/settings.php';

@@ -48,6 +48,16 @@ class UserFactory extends Factory
     }
 
     /**
+     * The one person who looks after the whole app.
+     */
+    public function superAdmin(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_super_admin' => true,
+        ]);
+    }
+
+    /**
      * Indicate that the model has two-factor authentication configured.
      */
     public function withTwoFactor(): static
