@@ -8,7 +8,7 @@
 
         @if ($showGreeting)
             <div data-test="greeting">
-                <flux:heading size="xl" level="1" class="text-2xl! font-extrabold! tracking-tight! sm:text-3xl!">
+                <flux:heading size="xl" level="1" class="text-xl! font-black! tracking-tight! sm:text-2xl!">
                     {{ __('Hi :name, welcome in.', ['name' => auth()->user()->first_name]) }}
                 </flux:heading>
                 <flux:text class="mt-2 text-lg">{{ __('This is your home in ensemblx.') }}</flux:text>

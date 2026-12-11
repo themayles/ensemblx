@@ -1,6 +1,6 @@
 <div>
     <div class="mb-8 w-full">
-        <flux:heading size="xl" level="1" class="text-2xl! font-extrabold! tracking-tight! sm:text-3xl!" data-test="ensemble-heading">{{ $ensemble->name }}</flux:heading>
+        <flux:heading size="xl" level="1" class="text-xl! font-black! tracking-tight! sm:text-2xl!" data-test="ensemble-heading">{{ $ensemble->name }}</flux:heading>
         <flux:text class="mt-2 text-lg">{{ __('Everything about your :ensemble, in one place.', ['ensemble' => $ensemble->word()]) }}</flux:text>
     </div>
 
