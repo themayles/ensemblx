@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * One person's place in one ensemble.
@@ -24,6 +25,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $fun_fact
  * @property Instrument|null $primary_instrument
  * @property string|null $instrument_other
+ * @property string|null $photo_path
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read User $user
@@ -139,5 +141,27 @@ class Membership extends Pivot
         usort($list, fn (Instrument $a, Instrument $b) => ($b === $this->primary_instrument) <=> ($a === $this->primary_instrument));
 
         return $list;
+    }
+
+    /**
+     * The web address of the profile photo, if there is one.
+     */
+    public function photoUrl(): ?string
+    {
+        return $this->photo_path !== null ? Storage::disk('public')->url($this->photo_path) : null;
+    }
+
+    /**
+     * Delete photo files that no profile uses any more. Copied profiles share one file.
+     *
+     * @param  list<string|null>  $paths
+     */
+    public static function forgetPhotos(array $paths): void
+    {
+        foreach (array_unique(array_filter($paths)) as $path) {
+            if (! static::where('photo_path', $path)->exists()) {
+                Storage::disk('public')->delete($path);
+            }
+        }
     }
 }

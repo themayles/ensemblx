@@ -10,8 +10,12 @@ use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 
 new #[Title('Edit my profile')] class extends Component {
+    use WithFileUploads;
+
     public ?Ensemble $ensemble = null;
 
     public ?Membership $membership = null;
@@ -25,6 +29,9 @@ new #[Title('Edit my profile')] class extends Component {
     public array $instruments = [];
     public string $primary_instrument = '';
     public string $instrument_other = '';
+
+    /** @var TemporaryUploadedFile|null */
+    public $photo = null;
 
     /**
      * Your profile in the ensemble you are looking at right now.
@@ -61,6 +68,7 @@ new #[Title('Edit my profile')] class extends Component {
             'town' => ['nullable', 'string', 'max:100'],
             'fun_fact' => ['nullable', 'string', 'max:280'],
             'everywhere' => ['boolean'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'instruments' => ['array'],
             'instruments.*' => [Rule::enum(Instrument::class)],
             'primary_instrument' => ['nullable', Rule::enum(Instrument::class)],
@@ -72,6 +80,7 @@ new #[Title('Edit my profile')] class extends Component {
             'instruments.*' => __('instrument'),
             'primary_instrument' => __('main instrument'),
             'instrument_other' => __('other instrument'),
+            'photo' => __('photo'),
         ]);
 
         $everywhere = $this->everywhere && $this->hasOtherEnsembles;
@@ -84,11 +93,41 @@ new #[Title('Edit my profile')] class extends Component {
             instruments: array_map(fn (string $value) => Instrument::from($value), $validated['instruments'] ?? []),
             primary: filled($validated['primary_instrument'] ?? null) ? Instrument::from($validated['primary_instrument']) : null,
             instrumentOther: $validated['instrument_other'] ?? null,
+            photo: $validated['photo'] ?? null,
         );
 
         Flux::toast(variant: 'success', text: $everywhere ? __('Saved to all your profiles.') : __('Saved.'));
 
         $this->redirectRoute('ensemble.members.show', $this->membership, navigate: true);
+    }
+
+    /**
+     * Take the photo off this profile. Other profiles keep theirs.
+     */
+    public function removePhoto(): void
+    {
+        $old = $this->membership->photo_path;
+
+        if ($old === null) {
+            return;
+        }
+
+        $this->membership->update(['photo_path' => null]);
+
+        activity('profiles')
+            ->performedOn($this->membership)
+            ->causedBy(Auth::user())
+            ->event('updated')
+            ->withProperties([
+                'ensemble_id' => $this->membership->ensemble_id,
+                'old' => ['photo_path' => $old],
+                'attributes' => ['photo_path' => null],
+            ])
+            ->log('Removed their profile photo');
+
+        Membership::forgetPhotos([$old]);
+
+        Flux::toast(variant: 'success', text: __('Photo removed.'));
     }
 
     /**
@@ -110,6 +149,35 @@ new #[Title('Edit my profile')] class extends Component {
             :subheading="__('This is only for :name, and everyone in it can see it.', ['name' => $ensemble->name])"
         >
             <form wire:submit="save" class="flex flex-col gap-6" data-test="profile-form">
+                <div class="flex flex-col gap-3" data-test="photo-field">
+                    <flux:label>{{ __('Photo') }}</flux:label>
+                    <div class="flex items-center gap-4">
+                        @if ($photo && $photo->isPreviewable() && ! $errors->has('photo'))
+                            <img src="{{ $photo->temporaryUrl() }}" alt="" class="size-20 rounded-full object-cover" />
+                        @elseif ($membership->photo_path)
+                            <img src="{{ $membership->photoUrl() }}" alt="{{ __('Your photo') }}" class="size-20 rounded-full object-cover" data-test="current-photo" />
+                        @else
+                            <div class="flex size-20 items-center justify-center rounded-full bg-accent/15 text-xl font-bold text-accent-content">
+                                {{ $membership->user->initials() }}
+                            </div>
+                        @endif
+
+                        <div class="flex flex-col gap-1">
+                            <input type="file" wire:model="photo" accept="image/png,image/jpeg,image/webp" class="text-sm" data-test="photo-input" />
+                            <flux:text class="text-xs">{{ __('Optional. A PNG, JPG or WebP picture, up to 5 MB. A friendly face works best.') }}</flux:text>
+                        </div>
+                    </div>
+                    <flux:error name="photo" />
+
+                    @if ($membership->photo_path)
+                        <div>
+                            <flux:button variant="ghost" size="sm" wire:click="removePhoto" wire:confirm="{{ __('Remove your photo?') }}" data-test="remove-photo-button">
+                                {{ __('Remove photo') }}
+                            </flux:button>
+                        </div>
+                    @endif
+                </div>
+
                 <flux:input wire:model="phone" :label="__('Phone')" :description="__('Optional. Leave it empty if you would rather not share it.')" type="tel" maxlength="30" />
 
                 <flux:input wire:model="town" :label="__('Town')" :description="__('Optional.')" type="text" maxlength="100" />
@@ -157,7 +225,7 @@ new #[Title('Edit my profile')] class extends Component {
                     <flux:checkbox
                         wire:model="everywhere"
                         :label="__('For all ensemblx memberships')"
-                        :description="__('Copies these details to your profile everywhere you belong. You can still change each one later.')"
+                        :description="__('Copies these details, photo included, to your profile everywhere you belong. You can still change each one later.')"
                         data-test="everywhere-checkbox"
                     />
                 @endif

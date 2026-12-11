@@ -142,9 +142,9 @@ test('a blank field is left off the profile', function () {
 
     $this->actingAs($viewer)
         ->get(route('ensemble.members.show', $membership))
-        ->assertSee('data-test="profile-town"', false)
-        ->assertDontSee('data-test="profile-phone"', false)
-        ->assertDontSee('data-test="profile-fun_fact"', false);
+        ->assertSee('Ballarat')
+        ->assertDontSee('tel:', false)
+        ->assertDontSee('fun fact', false);
 });
 
 test('an empty profile says so in a friendly way', function () {
@@ -155,7 +155,7 @@ test('an empty profile says so in a friendly way', function () {
 
     $this->actingAs($viewer)
         ->get(route('ensemble.members.show', $membership))
-        ->assertSee('Kylie hasn&#039;t filled in their profile yet.', false);
+        ->assertSee('Kylie hasn&#039;t added much yet.', false);
 });
 
 test('the profile shows the person\'s own details for that ensemble only', function () {
