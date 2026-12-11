@@ -51,8 +51,8 @@ test('the Home page settings tab changes how many days ahead to look', function 
         ->assertSee('How many days ahead?');
 
     Livewire::test('pages::settings.home')
-        ->assertSet('upcoming_days', 14)
-        ->set('upcoming_days', 30)
+        ->assertSet('upcoming_days', '14')
+        ->set('upcoming_days', '30')
         ->call('save')
         ->assertHasNoErrors();
 
@@ -74,7 +74,7 @@ test('the number of days must be from 1 to 90', function (mixed $days) {
         ->assertHasErrors('upcoming_days');
 
     expect($user->fresh()->upcoming_days)->toBe(14);
-})->with([0, 91, '', 'lots']);
+})->with(['0', '91', '', 'lots']);
 
 test('the settings tabs include Home page', function () {
     $this->actingAs(User::factory()->create())

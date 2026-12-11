@@ -6,11 +6,11 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 new #[Title('Home page settings')] class extends Component {
-    public int|string $upcoming_days = 14;
+    public string $upcoming_days = '14';
 
     public function mount(): void
     {
-        $this->upcoming_days = Auth::user()->upcoming_days;
+        $this->upcoming_days = (string) Auth::user()->upcoming_days;
     }
 
     public function save(): void
@@ -36,7 +36,7 @@ new #[Title('Home page settings')] class extends Component {
                 ->log('Changed how many days of events the home page shows');
         }
 
-        $this->upcoming_days = $new;
+        $this->upcoming_days = (string) $new;
 
         Flux::toast(variant: 'success', text: __('Saved.'));
     }
