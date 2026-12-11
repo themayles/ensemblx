@@ -13,8 +13,33 @@
             <flux:heading size="xl" level="2" class="text-xl! font-extrabold! tracking-tight!" data-test="section-heading">{{ $heading ?? '' }}</flux:heading>
             {{ $action ?? '' }}
         </div>
+        @if (($tab ?? '') === 'members')
+            @php
+                $subtabs = [
+                    ['label' => __('Everyone'), 'route' => 'admin.members'],
+                    ['label' => __('Instruments'), 'route' => 'admin.instruments'],
+                ];
+            @endphp
+            <div class="mt-4 flex flex-wrap gap-2" data-test="admin-subtabs">
+                @foreach ($subtabs as $item)
+                    @php($isCurrent = request()->routeIs($item['route']))
+                    <a
+                        href="{{ route($item['route']) }}"
+                        wire:navigate
+                        @if ($isCurrent) aria-current="page" @endif
+                        @class([
+                            'rounded-full px-3 py-1 text-sm font-medium transition',
+                            'bg-accent/10 text-accent-content' => $isCurrent,
+                            'text-zinc-600 hover:bg-zinc-900/5 hover:text-zinc-900 dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white' => ! $isCurrent,
+                        ])
+                        data-test="subtab-{{ $item['route'] }}"
+                    >{{ $item['label'] }}</a>
+                @endforeach
+            </div>
+        @endif
+
         @isset($subheading)
-            <flux:text class="mt-1 text-base">{{ $subheading }}</flux:text>
+            <flux:text class="mt-4 text-base">{{ $subheading }}</flux:text>
         @endisset
 
         <div class="mt-6 w-full">
