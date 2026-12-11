@@ -95,7 +95,7 @@ new #[Title('Event')] class extends Component {
     /**
      * Everyone the event is for, sorted into yes, no and not answered yet, A to Z.
      *
-     * @return array{yes: list<string>, no: list<string>, waiting: list<string>}
+     * @return array{yes: list<array{name: string, photo: ?string}>, no: list<array{name: string, photo: ?string}>, waiting: list<array{name: string, photo: ?string}>}
      */
     #[Computed]
     public function answers(): array
@@ -116,7 +116,7 @@ new #[Title('Event')] class extends Component {
                 'no' => 'no',
                 default => 'waiting',
             };
-            $sorted[$key][] = $membership->user->name;
+            $sorted[$key][] = ['name' => $membership->user->name, 'photo' => $membership->photoUrl()];
         }
 
         return $sorted;
@@ -397,9 +397,12 @@ new #[Title('Event')] class extends Component {
                             <flux:heading size="lg" level="3" class="font-bold!">{{ $label }}</flux:heading>
                             <flux:badge size="sm" :color="$color">{{ count($this->answers[$key]) }}</flux:badge>
                         </div>
-                        <ul class="mt-3 space-y-1">
-                            @forelse ($this->answers[$key] as $name)
-                                <li class="text-sm text-zinc-700 dark:text-zinc-200">{{ $name }}</li>
+                        <ul class="mt-3 space-y-2">
+                            @forelse ($this->answers[$key] as $person)
+                                <li class="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-200">
+                                    <x-member-photo :name="$person['name']" :url="$person['photo']" size="sm" />
+                                    <span class="truncate">{{ $person['name'] }}</span>
+                                </li>
                             @empty
                                 <li class="text-sm text-zinc-400 dark:text-zinc-500">{{ __('Nobody') }}</li>
                             @endforelse

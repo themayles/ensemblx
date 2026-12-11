@@ -75,9 +75,10 @@ new #[Title('Instruments')] class extends Component {
                                 <flux:heading level="3" class="font-bold!">{{ $row['instrument']->label() }}</flux:heading>
                                 <span class="text-xs text-zinc-500 dark:text-zinc-400" data-test="player-count">{{ trans_choice(':count person|:count people', count($row['players'])) }}</span>
                             </div>
-                            <ul class="mt-3 space-y-1">
+                            <ul class="mt-3 space-y-2">
                                 @foreach ($row['players'] as $player)
                                     <li class="flex items-center gap-2 text-sm" data-test="player">
+                                        <x-member-photo :name="$player->user->name" :url="$player->photoUrl()" size="sm" />
                                         <a href="{{ route('ensemble.members.show', $player->id) }}" wire:navigate class="text-zinc-700 hover:underline underline-offset-4 dark:text-zinc-200">{{ $player->user->name }}</a>
                                         @if ($row['instrument'] === \App\Enums\Instrument::Other && filled($player->instrument_other))
                                             <span class="text-xs text-zinc-500 dark:text-zinc-400">({{ $player->instrument_other }})</span>
