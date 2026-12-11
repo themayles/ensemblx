@@ -17,6 +17,9 @@ use Illuminate\Support\Carbon;
  * @property int $user_id
  * @property Role $role
  * @property CarbonInterface|null $access_until
+ * @property string|null $phone
+ * @property string|null $town
+ * @property string|null $fun_fact
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read User $user
