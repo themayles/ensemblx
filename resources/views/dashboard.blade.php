@@ -18,7 +18,7 @@
         <div class="rounded-3xl border border-zinc-200/70 bg-white px-8 py-16 text-center shadow-sm dark:border-zinc-800 dark:bg-zinc-800">
             <flux:heading size="lg" level="2" class="font-bold!">{{ __('It\'s nice and quiet in here.') }}</flux:heading>
             <flux:text class="mx-auto mt-2 max-w-md text-base">
-                {{ __('Nothing to see yet. As your ensemble gets going, everything you need will show up right here.') }}
+                {{ __('Nothing to see yet. As your :ensemble gets going, everything you need will show up right here.', ['ensemble' => auth()->user()->currentEnsemble()?->word() ?? 'ensemble']) }}
             </flux:text>
         </div>
 

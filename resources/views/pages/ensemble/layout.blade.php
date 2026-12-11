@@ -1,7 +1,7 @@
 <div>
     <div class="mb-8 w-full">
         <flux:heading size="xl" level="1" class="text-2xl! font-extrabold! tracking-tight! sm:text-3xl!" data-test="ensemble-heading">{{ $ensemble->name }}</flux:heading>
-        <flux:text class="mt-2 text-lg">{{ __('Everything about your ensemble, in one place.') }}</flux:text>
+        <flux:text class="mt-2 text-lg">{{ __('Everything about your :ensemble, in one place.', ['ensemble' => $ensemble->word()]) }}</flux:text>
     </div>
 
     <flux:navbar aria-label="{{ __('Ensemble') }}" class="-mx-3 mb-8 overflow-x-auto">

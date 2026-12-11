@@ -111,7 +111,7 @@ new #[Title('Change group details')] class extends Component {
                 size="sm"
                 class="text-red-700! dark:text-red-400!"
                 wire:click="delete"
-                wire:confirm="{{ __('Delete :name? The people in it stay in the ensemble.', ['name' => $group->name]) }}"
+                wire:confirm="{{ __('Delete :name? The people in it stay in the :ensemble.', ['name' => $group->name, 'ensemble' => $group->ensemble->word()]) }}"
                 data-test="delete-group-button"
             >
                 {{ __('Delete this group') }}

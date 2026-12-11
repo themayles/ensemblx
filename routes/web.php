@@ -31,6 +31,7 @@ Route::prefix('app')->group(function () {
             Route::livewire('ensembles', 'pages::super-admin.ensembles.index')->name('ensembles');
             Route::livewire('ensembles/{ensemble}', 'pages::super-admin.ensembles.show')->name('ensembles.show');
             Route::livewire('activity', 'pages::super-admin.activity')->name('activity');
+            Route::livewire('words', 'pages::super-admin.words')->name('words');
         });
     });
 

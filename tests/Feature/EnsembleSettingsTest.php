@@ -96,7 +96,7 @@ test('people who are not logged in are sent to log in', function () {
 });
 
 test('admins get a form to change the settings', function () {
-    $ensemble = Ensemble::factory()->create();
+    $ensemble = Ensemble::factory()->create(['type' => EnsembleType::WindEnsemble]);
 
     $this->actingAs(settingsPerson($ensemble, Role::Admin))
         ->get(route('ensemble.settings'))
