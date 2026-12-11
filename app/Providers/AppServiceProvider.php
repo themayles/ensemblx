@@ -28,7 +28,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
 
         // Only the person flagged as super admin may open the super admin section.
-        Gate::define('super-admin', fn (User $user): bool => $user->is_super_admin);
+        Gate::define('super-admin', fn (User $user): bool => $user->is_super_admin === true);
     }
 
     /**
