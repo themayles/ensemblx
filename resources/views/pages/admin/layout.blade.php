@@ -5,6 +5,7 @@
     </div>
 
     <flux:navbar aria-label="{{ __(':Ensemble Admin', ['ensemble' => $ensemble->word()]) }}" class="-mx-3 mb-8 overflow-x-auto">
+        <flux:navbar.item :href="route('admin')" :current="($tab ?? '') === 'overview'" wire:navigate data-test="admin-overview-tab">{{ __('Overview') }}</flux:navbar.item>
         <flux:navbar.item :href="route('admin.members')" :current="($tab ?? '') === 'members'" wire:navigate data-test="admin-members-tab">{{ __('Members') }}</flux:navbar.item>
         <flux:navbar.item :href="route('admin.events')" :current="($tab ?? '') === 'events'" wire:navigate data-test="admin-events-tab">{{ __('Events') }}</flux:navbar.item>
         <flux:navbar.item :href="route('admin.notes')" :current="($tab ?? '') === 'notes'" wire:navigate data-test="admin-notes-tab">{{ __('Notes') }}</flux:navbar.item>
