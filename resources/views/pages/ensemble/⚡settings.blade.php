@@ -65,8 +65,8 @@ new #[Title('Settings')] class extends Component {
             'email' => ['nullable', 'string', 'email', 'max:255'],
             'timezone' => ['required', 'timezone:all'],
             'rehearsal_address' => ['nullable', 'string', 'max:1000'],
-            'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
-        ], attributes: [
+            'logo' => $this->logoRules(),
+        ], $this->logoMessages(), [
             'short_name' => __('short name'),
             'type' => __('type of ensemble'),
             'type_other' => __('kind of ensemble'),
@@ -119,6 +119,35 @@ new #[Title('Settings')] class extends Component {
         $this->fillFromEnsemble();
 
         Flux::toast(variant: 'success', text: __('Saved.'));
+    }
+
+    /**
+     * Check a logo as soon as it arrives, so a problem shows straight away.
+     */
+    public function updatedLogo(): void
+    {
+        $this->validateOnly('logo', ['logo' => $this->logoRules()], $this->logoMessages());
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function logoRules(): array
+    {
+        return ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function logoMessages(): array
+    {
+        return [
+            'logo.max' => __('That logo is too big. Please pick one under 2 MB.'),
+            'logo.image' => __('That file isn\'t a picture. Please pick a PNG, JPG or WebP logo.'),
+            'logo.mimes' => __('That kind of picture won\'t work. Please pick a PNG, JPG or WebP logo.'),
+            'logo.uploaded' => __('That logo didn\'t upload. Please try again, or pick a smaller one.'),
+        ];
     }
 
     /**
@@ -219,11 +248,50 @@ new #[Title('Settings')] class extends Component {
                         />
                     @endif
 
-                    <div class="flex flex-col gap-3" data-test="logo-field">
+                    <div
+                        class="flex flex-col gap-3"
+                        data-test="logo-field"
+                        x-data="{
+                            uploading: false,
+                            progress: 0,
+                            problem: '',
+                            pick(event) {
+                                const file = event.target.files[0];
+                                event.target.value = '';
+                                this.problem = '';
+
+                                if (! file) return;
+
+                                if (! ['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+                                    this.problem = {{ Js::from(__('That kind of picture won\'t work. Please pick a PNG, JPG or WebP logo.')) }};
+                                    return;
+                                }
+
+                                if (file.size > 2 * 1024 * 1024) {
+                                    this.problem = {{ Js::from(__('That logo is :size MB, which is too big. Please pick one under 2 MB.')) }}.replace(':size', (file.size / 1048576).toFixed(1));
+                                    return;
+                                }
+
+                                this.uploading = true;
+                                this.progress = 0;
+
+                                $wire.upload(
+                                    'logo',
+                                    file,
+                                    () => { this.uploading = false },
+                                    () => {
+                                        this.uploading = false;
+                                        this.problem = {{ Js::from(__('That logo didn\'t upload. Please try again, or pick a smaller one.')) }};
+                                    },
+                                    (e) => { this.progress = e.detail.progress },
+                                );
+                            },
+                        }"
+                    >
                         <flux:label>{{ __('Logo') }}</flux:label>
                         <div class="flex items-center gap-4">
                             @if ($logo && $logo->isPreviewable() && ! $errors->has('logo'))
-                                <img src="{{ $logo->temporaryUrl() }}" alt="" class="size-16 rounded-xl object-contain" />
+                                <img src="{{ $logo->temporaryUrl() }}" alt="" class="size-16 rounded-xl object-contain" data-test="new-logo" />
                             @elseif ($ensemble->logo_path)
                                 <img src="{{ $ensemble->logoUrl() }}" alt="{{ __('Current logo') }}" class="size-16 rounded-xl object-contain" data-test="current-logo" />
                             @else
@@ -232,26 +300,37 @@ new #[Title('Settings')] class extends Component {
                                 </div>
                             @endif
 
-                            <div class="flex flex-col gap-1">
-                                <input type="file" wire:model="logo" accept="image/png,image/jpeg,image/webp" class="text-sm" data-test="logo-input" />
-                                <flux:text class="text-xs">{{ __('Optional. A PNG, JPG or WebP picture, up to 2 MB. Square works best.') }}</flux:text>
+                            <div class="flex flex-col items-start gap-2">
+                                <input type="file" x-ref="logoInput" x-on:change="pick($event)" accept="image/png,image/jpeg,image/webp" class="hidden" data-test="logo-input" />
+
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <flux:button type="button" icon="photo" x-on:click="$refs.logoInput.click()" x-bind:disabled="uploading" data-test="choose-logo-button">
+                                        {{ $ensemble->logo_path || $logo ? __('Change logo') : __('Upload a logo') }}
+                                    </flux:button>
+
+                                    @if ($ensemble->logo_path)
+                                        <flux:button
+                                            variant="ghost"
+                                            size="sm"
+                                            wire:click="removeLogo"
+                                            wire:confirm="{{ __('Remove the logo?') }}"
+                                            data-test="remove-logo-button"
+                                        >
+                                            {{ __('Remove logo') }}
+                                        </flux:button>
+                                    @endif
+                                </div>
+
+                                <flux:text class="text-xs" x-show="uploading" x-cloak>{{ __('Uploading…') }} <span x-text="progress + '%'"></span></flux:text>
+                                <flux:text class="text-xs" x-show="! uploading">{{ __('Optional. A PNG, JPG or WebP picture, up to 2 MB. Square works best.') }}</flux:text>
+                                @if ($logo && ! $errors->has('logo'))
+                                    <flux:text class="text-xs" data-test="logo-ready">{{ __('Looking good. Press Save to keep it.') }}</flux:text>
+                                @endif
                             </div>
                         </div>
-                        <flux:error name="logo" />
 
-                        @if ($ensemble->logo_path)
-                            <div>
-                                <flux:button
-                                    variant="ghost"
-                                    size="sm"
-                                    wire:click="removeLogo"
-                                    wire:confirm="{{ __('Remove the logo?') }}"
-                                    data-test="remove-logo-button"
-                                >
-                                    {{ __('Remove logo') }}
-                                </flux:button>
-                            </div>
-                        @endif
+                        <p class="text-sm font-medium text-red-600 dark:text-red-400" x-show="problem" x-text="problem" x-cloak role="alert" data-test="logo-problem"></p>
+                        <flux:error name="logo" />
                     </div>
 
                     <flux:select
