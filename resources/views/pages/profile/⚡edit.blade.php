@@ -68,13 +68,14 @@ new #[Title('Edit my profile')] class extends Component {
             'town' => ['nullable', 'string', 'max:100'],
             'fun_fact' => ['nullable', 'string', 'max:280'],
             'everywhere' => ['boolean'],
-            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'photo' => $this->photoRules(),
             'instruments' => ['array'],
             'instruments.*' => [Rule::enum(Instrument::class)],
             'primary_instrument' => ['nullable', Rule::enum(Instrument::class)],
             'instrument_other' => [Rule::requiredIf(in_array(Instrument::Other->value, $this->instruments, true)), 'nullable', 'string', 'max:50'],
         ], [
             'phone.regex' => __('That doesn\'t look like a phone number.'),
+            ...$this->photoMessages(),
         ], [
             'fun_fact' => __('fun fact'),
             'instruments.*' => __('instrument'),
@@ -99,6 +100,35 @@ new #[Title('Edit my profile')] class extends Component {
         Flux::toast(variant: 'success', text: $everywhere ? __('Saved to all your profiles.') : __('Saved.'));
 
         $this->redirectRoute('ensemble.members.show', $this->membership, navigate: true);
+    }
+
+    /**
+     * Check a photo as soon as it arrives, so a problem shows straight away.
+     */
+    public function updatedPhoto(): void
+    {
+        $this->validateOnly('photo', ['photo' => $this->photoRules()], $this->photoMessages());
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function photoRules(): array
+    {
+        return ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function photoMessages(): array
+    {
+        return [
+            'photo.max' => __('That photo is too big. Please pick one under 5 MB.'),
+            'photo.image' => __('That file isn\'t a picture. Please pick a PNG, JPG or WebP photo.'),
+            'photo.mimes' => __('That kind of picture won\'t work. Please pick a PNG, JPG or WebP photo.'),
+            'photo.uploaded' => __('That photo didn\'t upload. Please try again, or pick a smaller one.'),
+        ];
     }
 
     /**
@@ -155,11 +185,50 @@ new #[Title('Edit my profile')] class extends Component {
             </flux:text>
 
             <form wire:submit="save" class="flex flex-col gap-6" data-test="profile-form">
-                <div class="flex flex-col gap-3" data-test="photo-field">
+                <div
+                    class="flex flex-col gap-3"
+                    data-test="photo-field"
+                    x-data="{
+                        uploading: false,
+                        progress: 0,
+                        problem: '',
+                        pick(event) {
+                            const file = event.target.files[0];
+                            event.target.value = '';
+                            this.problem = '';
+
+                            if (! file) return;
+
+                            if (! ['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+                                this.problem = {{ Js::from(__('That kind of picture won\'t work. Please pick a PNG, JPG or WebP photo.')) }};
+                                return;
+                            }
+
+                            if (file.size > 5 * 1024 * 1024) {
+                                this.problem = {{ Js::from(__('That photo is :size MB, which is too big. Please pick one under 5 MB.')) }}.replace(':size', (file.size / 1048576).toFixed(1));
+                                return;
+                            }
+
+                            this.uploading = true;
+                            this.progress = 0;
+
+                            $wire.upload(
+                                'photo',
+                                file,
+                                () => { this.uploading = false },
+                                () => {
+                                    this.uploading = false;
+                                    this.problem = {{ Js::from(__('That photo didn\'t upload. Please try again, or pick a smaller one. If it keeps happening, let your admin know.')) }};
+                                },
+                                (e) => { this.progress = e.detail.progress },
+                            );
+                        },
+                    }"
+                >
                     <flux:label>{{ __('Photo') }}</flux:label>
                     <div class="flex items-center gap-4">
                         @if ($photo && $photo->isPreviewable() && ! $errors->has('photo'))
-                            <img src="{{ $photo->temporaryUrl() }}" alt="" class="size-20 rounded-full object-cover" />
+                            <img src="{{ $photo->temporaryUrl() }}" alt="" class="size-20 rounded-full object-cover" data-test="new-photo" />
                         @elseif ($membership->photo_path)
                             <img src="{{ $membership->photoUrl() }}" alt="{{ __('Your photo') }}" class="size-20 rounded-full object-cover" data-test="current-photo" />
                         @else
@@ -168,20 +237,31 @@ new #[Title('Edit my profile')] class extends Component {
                             </div>
                         @endif
 
-                        <div class="flex flex-col gap-1">
-                            <input type="file" wire:model="photo" accept="image/png,image/jpeg,image/webp" class="text-sm" data-test="photo-input" />
-                            <flux:text class="text-xs">{{ __('Optional. A PNG, JPG or WebP picture, up to 5 MB. A friendly face works best.') }}</flux:text>
+                        <div class="flex flex-col items-start gap-2">
+                            <input type="file" x-ref="photoInput" x-on:change="pick($event)" accept="image/png,image/jpeg,image/webp" class="hidden" data-test="photo-input" />
+
+                            <div class="flex flex-wrap items-center gap-2">
+                                <flux:button type="button" icon="camera" x-on:click="$refs.photoInput.click()" x-bind:disabled="uploading" data-test="choose-photo-button">
+                                    {{ $membership->photo_path || $photo ? __('Change photo') : __('Upload a photo') }}
+                                </flux:button>
+
+                                @if ($membership->photo_path)
+                                    <flux:button variant="ghost" size="sm" wire:click="removePhoto" wire:confirm="{{ __('Remove your photo?') }}" data-test="remove-photo-button">
+                                        {{ __('Remove photo') }}
+                                    </flux:button>
+                                @endif
+                            </div>
+
+                            <flux:text class="text-xs" x-show="uploading" x-cloak>{{ __('Uploading…') }} <span x-text="progress + '%'"></span></flux:text>
+                            <flux:text class="text-xs" x-show="! uploading">{{ __('Optional. A PNG, JPG or WebP picture, up to 5 MB. A friendly face works best.') }}</flux:text>
+                            @if ($photo && ! $errors->has('photo'))
+                                <flux:text class="text-xs" data-test="photo-ready">{{ __('Looking good. Press Save to keep it.') }}</flux:text>
+                            @endif
                         </div>
                     </div>
-                    <flux:error name="photo" />
 
-                    @if ($membership->photo_path)
-                        <div>
-                            <flux:button variant="ghost" size="sm" wire:click="removePhoto" wire:confirm="{{ __('Remove your photo?') }}" data-test="remove-photo-button">
-                                {{ __('Remove photo') }}
-                            </flux:button>
-                        </div>
-                    @endif
+                    <p class="text-sm font-medium text-red-600 dark:text-red-400" x-show="problem" x-text="problem" x-cloak role="alert" data-test="photo-problem"></p>
+                    <flux:error name="photo" />
                 </div>
 
                 <flux:input wire:model="phone" :label="__('Phone')" :description="__('Optional. Leave it empty if you would rather not share it.')" type="tel" maxlength="30" />

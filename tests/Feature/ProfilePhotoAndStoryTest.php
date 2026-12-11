@@ -279,3 +279,46 @@ test('other people never see the nudges', function () {
         ->get(route('ensemble.members.show', $membership))
         ->assertDontSee('data-test="profile-nudges"', false);
 });
+
+// Friendly upload
+
+test('the photo picker is a clear button, not a bare file box', function () {
+    $user = User::factory()->create();
+    storyMembership($user, Ensemble::factory()->create());
+
+    $this->actingAs($user)
+        ->get(route('member-profile.edit'))
+        ->assertSee('data-test="choose-photo-button"', false)
+        ->assertSee('Upload a photo');
+
+    Membership::where('user_id', $user->id)->update(['photo_path' => 'photos/me.jpg']);
+
+    $this->get(route('member-profile.edit'))->assertSee('Change photo');
+});
+
+test('a photo problem is explained as soon as it is picked', function (UploadedFile $file, string $message) {
+    $user = User::factory()->create();
+    storyMembership($user, Ensemble::factory()->create());
+
+    $this->actingAs($user);
+
+    Livewire::test('pages::profile.edit')
+        ->set('photo', $file)
+        ->assertHasErrors('photo')
+        ->assertSee($message);
+})->with([
+    'too big' => fn () => [UploadedFile::fake()->image('me.jpg')->size(6000), 'That photo is too big. Please pick one under 5 MB.'],
+    'wrong kind' => fn () => [UploadedFile::fake()->image('me.gif'), 'Please pick a PNG, JPG or WebP photo.'],
+]);
+
+test('a good photo is ready to save', function () {
+    $user = User::factory()->create();
+    storyMembership($user, Ensemble::factory()->create());
+
+    $this->actingAs($user);
+
+    Livewire::test('pages::profile.edit')
+        ->set('photo', UploadedFile::fake()->image('me.jpg'))
+        ->assertHasNoErrors()
+        ->assertSee('Press Save to keep it.');
+});
