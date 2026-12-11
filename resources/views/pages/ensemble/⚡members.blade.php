@@ -50,6 +50,15 @@ new #[Title('Members')] class extends Component {
     }
 
     /**
+     * Only admins and moderators see when a guest's access ends.
+     */
+    #[Computed]
+    public function canSeeGuestDates(): bool
+    {
+        return $this->ensemble !== null && Gate::allows('invite', $this->ensemble);
+    }
+
+    /**
      * The person to contact about the ensemble: the one picked, or the longest standing admin.
      */
     #[Computed]
@@ -112,8 +121,8 @@ new #[Title('Members')] class extends Component {
                         <span class="flex shrink-0 items-center gap-2">
                             @if ($ended)
                                 <flux:text class="text-xs" data-test="guest-ended">{{ __('Access ended') }}</flux:text>
-                            @elseif ($member->membership->role === \App\Enums\Role::Guest && $member->membership->access_until)
-                                <flux:text class="text-xs" data-test="guest-until">{{ __('Last day :date', ['date' => $member->membership->access_until->format('j M Y')]) }}</flux:text>
+                            @elseif ($member->membership->role === \App\Enums\Role::Guest && $member->membership->access_until && $this->canSeeGuestDates)
+                                <span class="text-xs text-zinc-400 dark:text-zinc-500" data-test="guest-until">{{ __('Guest until :date', ['date' => $member->membership->access_until->format('j M Y')]) }}</span>
                             @endif
                             @if ($this->contactId === $member->id)
                                 <flux:badge size="sm" color="orange" data-test="contact-badge">{{ __(':Ensemble contact', ['ensemble' => $ensemble->word()]) }}</flux:badge>
