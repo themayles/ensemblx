@@ -9,6 +9,7 @@ use App\Models\EventReply;
 use App\Models\Membership;
 use App\Models\User;
 use App\Notifications\EventAnswerRequest;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
@@ -141,7 +142,7 @@ test('the email has the event details and two personal buttons', function () {
 
 test('the event email is queued', function () {
     expect(new EventAnswerRequest(Event::factory()->make(), new Membership))
-        ->toBeInstanceOf(\Illuminate\Contracts\Queue\ShouldQueue::class);
+        ->toBeInstanceOf(ShouldQueue::class);
 });
 
 // Answering from the email
