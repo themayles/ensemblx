@@ -7,6 +7,7 @@
     <flux:navbar aria-label="{{ __(':Ensemble admin', ['ensemble' => $ensemble->word()]) }}" class="-mx-3 mb-8 overflow-x-auto">
         <flux:navbar.item :href="route('admin.members')" :current="($tab ?? '') === 'members'" wire:navigate data-test="admin-members-tab">{{ __('Members') }}</flux:navbar.item>
         <flux:navbar.item :href="route('admin.events')" :current="($tab ?? '') === 'events'" wire:navigate data-test="admin-events-tab">{{ __('Events') }}</flux:navbar.item>
+        <flux:navbar.item :href="route('admin.notes')" :current="($tab ?? '') === 'notes'" wire:navigate data-test="admin-notes-tab">{{ __('Notes') }}</flux:navbar.item>
     </flux:navbar>
 
     <div class="rounded-3xl border border-zinc-200/70 bg-white p-8 shadow-sm sm:p-10 dark:border-zinc-800 dark:bg-zinc-800">

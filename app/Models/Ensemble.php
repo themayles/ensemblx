@@ -117,6 +117,16 @@ class Ensemble extends Model
     }
 
     /**
+     * Notes the admins and moderators share.
+     *
+     * @return HasMany<Note, $this>
+     */
+    public function notes(): HasMany
+    {
+        return $this->hasMany(Note::class);
+    }
+
+    /**
      * The membership of the person picked as the ensemble's contact.
      *
      * @return BelongsTo<Membership, $this>
