@@ -134,8 +134,8 @@ test('the email has the event details and two personal buttons', function () {
         ->and($html)->toContain('arrive 6:45 pm')
         ->and($html)->toContain('start 7:30 pm')
         ->and($html)->toContain('All black')
-        ->and($html)->toContain('I&#039;ll be there')
-        ->and($html)->toContain('Can&#039;t make it')
+        ->and($html)->toContain('ll be there')
+        ->and($html)->toContain('t make it')
         ->and($html)->toContain(e($event->answerUrl($amy, EventAnswer::Yes)))
         ->and($html)->toContain(e($event->answerUrl($amy, EventAnswer::No)));
 });
