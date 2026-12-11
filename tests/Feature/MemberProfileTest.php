@@ -434,3 +434,16 @@ test('the note mentions other profiles only to someone in more than one ensemble
     $this->get(route('member-profile.edit'))
         ->assertSee('Your profile in any other '.$ensemble->word().' can be different.');
 });
+
+test('a small link under the profile goes back to the members list', function () {
+    $ensemble = Ensemble::factory()->create();
+    $viewer = User::factory()->create();
+    profileMembership($viewer, $ensemble);
+    $membership = profileMembership(User::factory()->create(), $ensemble);
+
+    $this->actingAs($viewer)
+        ->get(route('ensemble.members.show', $membership))
+        ->assertSeeInOrder(['data-test="profile-card"', 'data-test="back-to-members"'], false)
+        ->assertSee('Back to the members list.')
+        ->assertSee(route('ensemble.members'));
+});
