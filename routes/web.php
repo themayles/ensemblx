@@ -11,6 +11,13 @@ Route::view('/', 'welcome')->name('home');
 // The link in an invitation email. Works logged in or not.
 Route::livewire('invitations/{token}', 'pages::invitations.accept')->name('invitations.accept');
 
+// The personal yes or no link in an event email. No login needed.
+Route::livewire('events/{event}/answer/{membership}/{answer}', 'pages::events.answer')
+    ->whereNumber(['event', 'membership'])
+    ->whereIn('answer', ['yes', 'no'])
+    ->middleware('signed')
+    ->name('events.answer');
+
 // Everything you see once logged in lives under /app.
 Route::prefix('app')->group(function () {
     Route::redirect('/', '/app/dashboard');
