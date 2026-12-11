@@ -107,6 +107,16 @@ class Ensemble extends Model
     }
 
     /**
+     * Invitations sent out and not used yet.
+     *
+     * @return HasMany<Invitation, $this>
+     */
+    public function invitations(): HasMany
+    {
+        return $this->hasMany(Invitation::class);
+    }
+
+    /**
      * The membership of the person picked as the ensemble's contact.
      *
      * @return BelongsTo<Membership, $this>

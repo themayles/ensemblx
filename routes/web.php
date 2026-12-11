@@ -7,6 +7,9 @@ use Illuminate\Support\Facades\Route;
 // The root is kept for a future public website.
 Route::view('/', 'welcome')->name('home');
 
+// The link in an invitation email. Works logged in or not.
+Route::livewire('invitations/{token}', 'pages::invitations.accept')->name('invitations.accept');
+
 // Everything you see once logged in lives under /app.
 Route::prefix('app')->group(function () {
     Route::redirect('/', '/app/dashboard');
@@ -19,6 +22,7 @@ Route::prefix('app')->group(function () {
         // The Ensemble section: the ensemble the person is looking at right now.
         Route::redirect('ensemble', '/app/ensemble/members')->name('ensemble');
         Route::livewire('ensemble/members', 'pages::ensemble.members')->name('ensemble.members');
+        Route::livewire('ensemble/members/invite', 'pages::ensemble.invite')->name('ensemble.members.invite');
         Route::livewire('ensemble/settings', 'pages::ensemble.settings')->name('ensemble.settings');
         Route::livewire('ensemble/groups', 'pages::ensemble.groups.index')->name('ensemble.groups');
         Route::livewire('ensemble/groups/create', 'pages::ensemble.groups.create')->name('ensemble.groups.create');
