@@ -51,7 +51,7 @@ test('the admin section lives under /app', function () {
         ->and(route('admin.members', absolute: false))->toBe('/app/admin/members');
 });
 
-test('admins and moderators see the admin button last in the menu bar, named with the ensemble word', function (Role $role) {
+test('admins and moderators see the Admin button last in the menu bar, named with the ensemble word and a capital A', function (Role $role) {
     $ensemble = Ensemble::factory()->create();
 
     $page = $this->actingAs(adminJoin($ensemble, $role)->user)->get(route('dashboard'))->getContent();
@@ -60,7 +60,7 @@ test('admins and moderators see the admin button last in the menu bar, named wit
     expect(end($matches[1]))->toBe('admin');
 
     preg_match('/<a\b[^>]*data-test="nav-admin"[^>]*>(.*?)<\/a>/s', $page, $match);
-    expect(trim(strip_tags($match[1] ?? '')))->toBe(ucfirst($ensemble->word()).' admin');
+    expect(trim(strip_tags($match[1] ?? '')))->toBe(ucfirst($ensemble->word()).' Admin');
 })->with([Role::Admin, Role::Moderator]);
 
 test('the admin button is marked while you are in the admin section', function () {
