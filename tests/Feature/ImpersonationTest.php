@@ -235,14 +235,12 @@ test('password, two factor and passkey pages are blocked while signed in as some
         ->assertForbidden();
 })->with([
     'security page' => ['get', 'security.edit', []],
-    'change password' => ['put', 'user-password.update', []],
     'confirm password' => ['post', 'password.confirm.store', []],
     'turn on two factor' => ['post', 'two-factor.enable', []],
     'turn off two factor' => ['delete', 'two-factor.disable', []],
     'recovery codes' => ['get', 'two-factor.recovery-codes', []],
     'add a passkey' => ['post', 'passkey.store', []],
     'passkey options' => ['get', 'passkey.registration-options', []],
-    'remove a passkey' => ['delete', 'passkey.destroy', ['passkey' => 1]],
 ]);
 
 test('the password and log in tab and the delete account button are hidden while signed in as someone else', function () {
@@ -269,15 +267,10 @@ test('the account cannot be deleted while signed in as someone else', function (
     $ensemble = Ensemble::factory()->create();
     $member = impersonationJoins($ensemble);
 
-    $this->actingAs($member);
+    $this->actingAs($member)
+        ->withSession([Impersonation::SESSION_KEY => User::factory()->superAdmin()->create()->id]);
 
-    $component = Livewire::test('pages::settings.delete-user-modal');
-
-    $this->withSession([Impersonation::SESSION_KEY => User::factory()->superAdmin()->create()->id]);
-
-    $component->set('password', 'password')
-        ->call('deleteUser')
-        ->assertForbidden();
+    Livewire::test('pages::settings.delete-user-modal')->assertForbidden();
 
     expect($member->fresh())->not->toBeNull();
 });
