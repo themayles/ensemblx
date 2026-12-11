@@ -4,6 +4,23 @@
         @include('partials.head')
     </head>
     <body class="min-h-screen bg-canvas text-zinc-800 antialiased dark:bg-zinc-900 dark:text-zinc-100">
+        @if (\App\Support\Impersonation::active())
+            <div class="bg-amber-300 text-amber-950" data-test="impersonation-banner">
+                <div class="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-6 py-3 text-sm">
+                    <p>
+                        {!! __('You\'re signed in as <strong>:name</strong>. Anything you do is real, and it\'s logged under your name.', ['name' => e(auth()->user()->name)]) !!}
+                    </p>
+
+                    <form method="POST" action="{{ route('impersonate.stop') }}">
+                        @csrf
+                        <button type="submit" class="cursor-pointer rounded-full bg-amber-950 px-4 py-1.5 font-semibold text-white hover:bg-amber-900" data-test="impersonation-stop">
+                            {{ __('Stop') }}
+                        </button>
+                    </form>
+                </div>
+            </div>
+        @endif
+
         <header class="border-b border-zinc-200/70 bg-canvas/90 dark:border-zinc-800 dark:bg-zinc-900/90">
             <div class="mx-auto flex max-w-4xl items-center justify-between px-6 py-4">
                 <x-app-logo :href="route('dashboard')" wire:navigate data-test="home-link" />

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ImpersonationController;
 use App\Http\Controllers\ShowOwnProfileController;
 use App\Http\Controllers\SwitchEnsembleController;
 use Illuminate\Support\Facades\Route;
@@ -21,6 +22,9 @@ Route::livewire('events/{event}/answer/{membership}/{answer}', 'pages::events.an
 // Everything you see once logged in lives under /app.
 Route::prefix('app')->group(function () {
     Route::redirect('/', '/app/dashboard');
+
+    // The super admin, signed in as someone else, goes back to their own account.
+    Route::post('impersonate/stop', [ImpersonationController::class, 'stop'])->middleware('auth')->name('impersonate.stop');
 
     Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('dashboard', DashboardController::class)->name('dashboard');
@@ -56,11 +60,13 @@ Route::prefix('app')->group(function () {
         Route::livewire('admin/members/invite', 'pages::admin.invite')->name('admin.invite');
         Route::livewire('admin/events', 'pages::admin.events')->name('admin.events');
 
-        // The super admin section: only for the person flagged as super admin. Look only, no changes.
+        // The super admin section: only for the person flagged as super admin. Look only, no changes,
+        // apart from signing in as a member to see and do what they can.
         Route::middleware('can:super-admin')->prefix('super-admin')->name('super-admin.')->group(function () {
             Route::redirect('/', '/app/super-admin/ensembles')->name('home');
             Route::livewire('ensembles', 'pages::super-admin.ensembles.index')->name('ensembles');
             Route::livewire('ensembles/{ensemble}', 'pages::super-admin.ensembles.show')->name('ensembles.show');
+            Route::post('ensembles/{ensemble}/impersonate/{user}', [ImpersonationController::class, 'start'])->name('impersonate');
             Route::livewire('activity', 'pages::super-admin.activity')->name('activity');
             Route::livewire('words', 'pages::super-admin.words')->name('words');
             Route::livewire('phrases', 'pages::super-admin.phrases')->name('phrases');

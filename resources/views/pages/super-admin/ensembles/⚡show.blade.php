@@ -97,7 +97,8 @@ new #[Layout('layouts.super-admin'), Title('Ensemble')] class extends Component 
                 <th class="py-2 pr-4 font-bold">{{ __('Name') }}</th>
                 <th class="py-2 pr-4 font-bold">{{ __('Email') }}</th>
                 <th class="py-2 pr-4 font-bold">{{ __('Role') }}</th>
-                <th class="py-2 font-bold">{{ __('Joined') }}</th>
+                <th class="py-2 pr-4 font-bold">{{ __('Joined') }}</th>
+                <th class="py-2"><span class="sr-only">{{ __('Sign in as') }}</span></th>
             </tr>
         </thead>
         <tbody>
@@ -106,7 +107,15 @@ new #[Layout('layouts.super-admin'), Title('Ensemble')] class extends Component 
                     <td class="py-2 pr-4">{{ $member->name }}</td>
                     <td class="py-2 pr-4">{{ $member->email }}</td>
                     <td class="py-2 pr-4">{{ $member->membership->role->label() }}</td>
-                    <td class="py-2">{{ $member->membership->created_at?->timezone('Australia/Melbourne')->format('Y-m-d') }}</td>
+                    <td class="py-2 pr-4">{{ $member->membership->created_at?->timezone('Australia/Melbourne')->format('Y-m-d') }}</td>
+                    <td class="py-2 text-right">
+                        @unless ($member->is_super_admin)
+                            <form method="POST" action="{{ route('super-admin.impersonate', [$ensemble, $member]) }}">
+                                @csrf
+                                <button type="submit" class="cursor-pointer underline" data-test="impersonate">{{ __('Sign in as') }}</button>
+                            </form>
+                        @endunless
+                    </td>
                 </tr>
             @endforeach
         </tbody>
