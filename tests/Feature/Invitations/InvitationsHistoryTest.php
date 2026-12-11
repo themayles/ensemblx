@@ -257,11 +257,11 @@ test('invitations no longer show on the Ensemble members page', function () {
         ->assertDontSee('Ed Waiting');
 });
 
-test('the Members tab in the admin section links to Invitations', function () {
+test('the Members tab in the admin section links to Invitations, before Instruments', function () {
     $ensemble = Ensemble::factory()->create();
 
     $this->actingAs(historyPerson($ensemble, Role::Moderator))
         ->get(route('admin.members'))
         ->assertSee(route('admin.invitations'))
-        ->assertSeeInOrder(['Everyone', 'Instruments', 'Invitations']);
+        ->assertSeeInOrder(['Everyone', 'Invitations', 'Instruments']);
 });
