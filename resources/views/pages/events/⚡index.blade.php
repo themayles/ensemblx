@@ -1,9 +1,14 @@
 <?php
 
+use App\Actions\Events\AnswerEvent;
+use App\Enums\EventAnswer;
 use App\Models\Ensemble;
 use App\Models\Event;
+use App\Models\EventReply;
+use App\Models\Membership;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -32,13 +37,56 @@ new #[Title('Events')] class extends Component {
     #[Computed]
     public function events(): Collection
     {
-        $membership = $this->ensemble === null ? null : Auth::user()->membershipOf($this->ensemble);
+        $membership = $this->membership;
 
-        if ($membership === null) {
+        if ($membership === null || $this->ensemble === null) {
             return new Collection;
         }
 
         return Event::upcoming(Event::visibleTo($membership), $this->ensemble->timezone)->get();
+    }
+
+    #[Computed]
+    public function membership(): ?Membership
+    {
+        return $this->ensemble === null ? null : Auth::user()->membershipOf($this->ensemble);
+    }
+
+    /**
+     * This person's answers to the listed events, by event id.
+     *
+     * @return array<int, EventAnswer>
+     */
+    #[Computed]
+    public function myAnswers(): array
+    {
+        if ($this->membership === null) {
+            return [];
+        }
+
+        return EventReply::query()
+            ->where('membership_id', $this->membership->id)
+            ->whereIn('event_id', $this->events->modelKeys())
+            ->get()
+            ->mapWithKeys(fn ($reply) => [$reply->event_id => $reply->answer])
+            ->all();
+    }
+
+    /**
+     * Say yes or no to an event straight from the list.
+     */
+    public function answer(int $eventId, string $answer): void
+    {
+        $choice = EventAnswer::tryFrom($answer);
+        abort_if($choice === null, 404);
+
+        $event = Event::query()->where('ensemble_id', $this->ensemble?->id)->findOrFail($eventId);
+
+        abort_unless(Gate::allows('view', $event) && $this->membership !== null, 404);
+
+        app(AnswerEvent::class)->handle($event, $this->membership, $choice, Auth::user());
+
+        unset($this->myAnswers);
     }
 }; ?>
 
@@ -59,7 +107,7 @@ new #[Title('Events')] class extends Component {
             @else
                 <div class="space-y-4" data-test="events-list">
                     @foreach ($this->events as $event)
-                        @include('pages.events.card', ['event' => $event])
+                        @include('pages.events.card', ['event' => $event, 'mine' => $this->myAnswers[$event->id] ?? null, 'canAnswer' => $this->membership !== null && $event->canBeAnsweredBy($this->membership)])
                     @endforeach
                 </div>
             @endif

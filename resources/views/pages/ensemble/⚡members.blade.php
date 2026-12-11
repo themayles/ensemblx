@@ -122,7 +122,7 @@ new #[Title('Members')] class extends Component {
                             @if ($ended)
                                 <flux:text class="text-xs" data-test="guest-ended">{{ __('Access ended') }}</flux:text>
                             @elseif ($member->membership->role === \App\Enums\Role::Guest && $member->membership->access_until && $this->canSeeGuestDates)
-                                <span class="text-xs text-zinc-400 dark:text-zinc-500" data-test="guest-until">{{ __('Guest until :date', ['date' => $member->membership->access_until->format('j M Y')]) }}</span>
+                                <span class="text-xs text-zinc-400 dark:text-zinc-500" data-test="guest-until">{{ __('Guest until :date', ['date' => \App\Support\Display::date($member->membership->access_until)]) }}</span>
                             @endif
                             @if ($member->membership->primary_instrument)
                                 <span class="inline-flex items-center rounded-md border border-zinc-300 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-zinc-600 dark:border-zinc-600 dark:text-zinc-300" data-test="instrument-badge">{{ $member->membership->instrumentName($member->membership->primary_instrument) }}</span>
@@ -152,7 +152,7 @@ new #[Title('Members')] class extends Component {
                                 <div class="min-w-0">
                                     <div class="truncate text-sm text-zinc-700 dark:text-zinc-200">{{ $invitation->name }}</div>
                                     <div class="truncate text-xs text-zinc-500 dark:text-zinc-400">
-                                        {{ $invitation->email }} · {{ $invitation->role->label() }}{{ $invitation->role === \App\Enums\Role::Guest && $invitation->access_until ? ' '.__('until :date', ['date' => $invitation->access_until->format('j M Y')]) : '' }} · {{ __('Sent :date', ['date' => $invitation->sentAt()->timezone($ensemble->timezone)->format('j M Y')]) }}
+                                        {{ $invitation->email }} · {{ $invitation->role->label() }}{{ $invitation->role === \App\Enums\Role::Guest && $invitation->access_until ? ' '.__('until :date', ['date' => \App\Support\Display::date($invitation->access_until)]) : '' }} · {{ __('Sent :date', ['date' => \App\Support\Display::date($invitation->sentAt()->timezone($ensemble->timezone))]) }}
                                     </div>
                                 </div>
 

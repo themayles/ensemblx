@@ -1,7 +1,10 @@
 <?php
 
+use App\Enums\EventAnswer;
 use App\Models\Ensemble;
 use App\Models\Event;
+use App\Models\EventReply;
+use App\Models\Membership;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
@@ -32,13 +35,39 @@ new #[Title('Past events')] class extends Component {
     #[Computed]
     public function events(): Collection
     {
-        $membership = $this->ensemble === null ? null : Auth::user()->membershipOf($this->ensemble);
+        $membership = $this->membership;
 
-        if ($membership === null) {
+        if ($membership === null || $this->ensemble === null) {
             return new Collection;
         }
 
         return Event::past(Event::visibleTo($membership), $this->ensemble->timezone)->get();
+    }
+
+    #[Computed]
+    public function membership(): ?Membership
+    {
+        return $this->ensemble === null ? null : Auth::user()->membershipOf($this->ensemble);
+    }
+
+    /**
+     * This person's answers to the listed events, by event id.
+     *
+     * @return array<int, EventAnswer>
+     */
+    #[Computed]
+    public function myAnswers(): array
+    {
+        if ($this->membership === null) {
+            return [];
+        }
+
+        return EventReply::query()
+            ->where('membership_id', $this->membership->id)
+            ->whereIn('event_id', $this->events->modelKeys())
+            ->get()
+            ->mapWithKeys(fn ($reply) => [$reply->event_id => $reply->answer])
+            ->all();
     }
 }; ?>
 
@@ -53,7 +82,7 @@ new #[Title('Past events')] class extends Component {
             @else
                 <div class="space-y-4" data-test="events-list">
                     @foreach ($this->events as $event)
-                        @include('pages.events.card', ['event' => $event])
+                        @include('pages.events.card', ['event' => $event, 'mine' => $this->myAnswers[$event->id] ?? null, 'canAnswer' => false])
                     @endforeach
                 </div>
             @endif

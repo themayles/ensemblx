@@ -27,6 +27,15 @@ class EventPolicy
         return $membership->role->canEditEvents() || $event->isFor($membership);
     }
 
+    /**
+     * Who said yes, who said no and who hasn't answered: seen by everyone
+     * who can see the event.
+     */
+    public function viewAnswers(User $user, Event $event): bool
+    {
+        return $this->view($user, $event);
+    }
+
     public function create(User $user, Ensemble $ensemble): bool
     {
         return $user->membershipOf($ensemble)?->role->canEditEvents() ?? false;

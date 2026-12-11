@@ -1,10 +1,8 @@
-{{-- One event in a list. Expects $event. --}}
-<a
-    href="{{ route('events.show', $event) }}"
-    wire:navigate
+{{-- One event in a list. Expects $event, and $mine and $canAnswer for this person. --}}
+<div
     wire:key="event-{{ $event->id }}"
     @class([
-        'flex items-start gap-5 rounded-2xl border border-zinc-200/70 bg-white p-6 shadow-sm transition hover:border-accent hover:shadow dark:border-zinc-700 dark:bg-zinc-800',
+        'relative flex items-start gap-5 rounded-2xl border border-zinc-200/70 bg-white p-6 shadow-sm transition hover:border-accent hover:shadow dark:border-zinc-700 dark:bg-zinc-800',
         'opacity-70' => $event->isCancelled(),
     ])
     data-test="event"
@@ -16,10 +14,12 @@
     </div>
 
     <div class="min-w-0 flex-1">
-        <flux:heading size="lg" level="3" @class(['font-bold!', 'line-through' => $event->isCancelled()])>{{ $event->title }}</flux:heading>
+        <a href="{{ route('events.show', $event) }}" wire:navigate class="after:absolute after:inset-0 after:rounded-2xl" data-test="event-link">
+            <flux:heading size="lg" level="3" @class(['font-bold!', 'line-through' => $event->isCancelled()])>{{ $event->title }}</flux:heading>
+        </a>
 
         <flux:text class="mt-1">
-            {{ $event->date->format('l j F Y') }}, {{ \App\Models\Event::friendlyTime($event->start_time) }}
+            {{ \App\Support\Display::date($event->date) }}, {{ \App\Support\Display::time($event->start_time) }}
         </flux:text>
         <flux:text class="truncate">{{ $event->place }}</flux:text>
 
@@ -31,6 +31,18 @@
             @elseif ($event->isCancelled())
                 <flux:badge size="sm" color="red" data-test="cancelled-badge">{{ __('Cancelled') }}</flux:badge>
             @endif
+
+            @if (! $canAnswer && $mine)
+                <flux:badge size="sm" :color="$mine === \App\Enums\EventAnswer::Yes ? 'green' : 'zinc'" data-test="my-answer">
+                    {{ $mine === \App\Enums\EventAnswer::Yes ? __('You said yes') : __('You said no') }}
+                </flux:badge>
+            @endif
         </div>
+
+        @if ($canAnswer)
+            <div class="relative z-10 mt-4">
+                @include('pages.events.answer-buttons', ['mine' => $mine, 'action' => 'answer('.$event->id.', '])
+            </div>
+        @endif
     </div>
-</a>
+</div>
