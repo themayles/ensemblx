@@ -46,7 +46,12 @@ new #[Title('Profile')] class extends Component {
 
 <section class="w-full">
     @if ($ensemble && $membership)
-        <x-pages::ensemble.layout :ensemble="$ensemble" tab="members" :heading="$membership->user->name">
+        <x-pages::ensemble.layout
+            :ensemble="$ensemble"
+            tab="members"
+            :heading="$this->isMine ? __('Your :ensemble profile', ['ensemble' => $ensemble->word()]) : $membership->user->name"
+            :subheading="$this->isMine ? __('This is only for :name. Your profile in any other :ensemble can be different.', ['name' => $ensemble->name, 'ensemble' => $ensemble->word()]) : null"
+        >
             <x-slot:action>
                 @if ($this->isMine)
                     <flux:button :href="route('member-profile.edit')" variant="primary" icon="pencil-square" wire:navigate data-test="edit-profile-button">

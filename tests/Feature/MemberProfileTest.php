@@ -397,3 +397,23 @@ test('saving without changes logs nothing', function () {
 
     expect(Activity::where('log_name', 'profiles')->count())->toBe(0);
 });
+
+test('your own profile heading says it is your profile in this ensemble only', function () {
+    $ensemble = Ensemble::factory()->create(['name' => 'Bendigo Big Band']);
+    $user = User::factory()->create(['first_name' => 'Kylie', 'last_name' => 'Nguyen']);
+    $mine = profileMembership($user, $ensemble);
+    $theirs = profileMembership(User::factory()->create(['first_name' => 'Sam', 'last_name' => 'Lee']), $ensemble);
+
+    $this->actingAs($user)
+        ->get(route('ensemble.members.show', $mine))
+        ->assertSee('Your '.$ensemble->word().' profile')
+        ->assertSee('This is only for Bendigo Big Band.');
+
+    $this->get(route('member-profile.edit'))
+        ->assertSee('Edit your '.$ensemble->word().' profile')
+        ->assertSee('This is only for Bendigo Big Band');
+
+    $this->get(route('ensemble.members.show', $theirs))
+        ->assertSee('Sam Lee')
+        ->assertDontSee('Your '.$ensemble->word().' profile');
+});

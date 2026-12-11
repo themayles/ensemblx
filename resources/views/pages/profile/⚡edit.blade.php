@@ -106,8 +106,8 @@ new #[Title('Edit my profile')] class extends Component {
         <x-pages::ensemble.layout
             :ensemble="$ensemble"
             tab="members"
-            :heading="__('Edit my profile')"
-            :subheading="__('Everyone in :name can see this.', ['name' => $ensemble->name])"
+            :heading="__('Edit your :ensemble profile', ['ensemble' => $ensemble->word()])"
+            :subheading="__('This is only for :name, and everyone in it can see it.', ['name' => $ensemble->name])"
         >
             <form wire:submit="save" class="flex flex-col gap-6" data-test="profile-form">
                 <flux:input wire:model="phone" :label="__('Phone')" :description="__('Optional. Leave it empty if you would rather not share it.')" type="tel" maxlength="30" />
