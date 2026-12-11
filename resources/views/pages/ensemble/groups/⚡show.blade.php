@@ -147,7 +147,7 @@ new #[Title('Group')] class extends Component {
 
         @if ($this->people->isEmpty())
             <div class="py-8 text-center" data-test="nobody-yet">
-                <flux:heading size="lg" level="3">{{ __('Nobody in here yet.') }}</flux:heading>
+                <flux:heading size="lg" level="3" class="font-bold!">{{ __('Nobody in here yet.') }}</flux:heading>
                 @can('update', $group)
                     <flux:text class="mt-2 text-base">{{ __('Tick people below to add them.') }}</flux:text>
                 @endcan
@@ -176,7 +176,7 @@ new #[Title('Group')] class extends Component {
         @can('update', $group)
             @if ($this->others->isNotEmpty())
                 <form wire:submit="addPeople" class="mt-10 rounded-2xl bg-zinc-50 p-6 dark:bg-zinc-900/40" data-test="add-people">
-                    <flux:heading size="lg" level="3">{{ __('Add people') }}</flux:heading>
+                    <flux:heading size="lg" level="3" class="font-bold!">{{ __('Add people') }}</flux:heading>
                     <flux:text class="mt-1">{{ __('Everyone in the ensemble who isn\'t in this group yet.') }}</flux:text>
 
                     <div class="mt-4 space-y-3">
