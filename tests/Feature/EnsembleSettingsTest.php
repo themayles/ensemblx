@@ -391,3 +391,15 @@ test('the logo must be a picture of 2 MB or less', function (UploadedFile $file,
     'not a picture' => [fn () => UploadedFile::fake()->create('notes.pdf', 10, 'application/pdf'), 'image'],
     'too big' => [fn () => UploadedFile::fake()->image('huge.png')->size(3000), 'max'],
 ]);
+
+test('moderators see which people are admins under the read only note', function () {
+    $ensemble = Ensemble::factory()->create();
+    settingsPerson($ensemble, Role::Admin, ['first_name' => 'Zoe', 'last_name' => 'Admin']);
+    settingsPerson($ensemble, Role::Admin, ['first_name' => 'Amy', 'last_name' => 'Boss']);
+    settingsPerson($ensemble, Role::Member, ['first_name' => 'Not', 'last_name' => 'Listed']);
+
+    $this->actingAs(settingsPerson($ensemble, Role::Moderator))
+        ->get(route('ensemble.settings'))
+        ->assertSee('data-test="admin-names"', false)
+        ->assertSeeInOrder(['Only admins can change these.', 'Admins:', 'Amy Boss, Zoe Admin']);
+});
