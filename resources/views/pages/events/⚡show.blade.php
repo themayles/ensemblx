@@ -1,6 +1,9 @@
 <?php
 
+use App\Actions\Events\AnswerEvent;
+use App\Enums\EventAnswer;
 use App\Models\Event;
+use App\Models\Membership;
 use App\Models\Group;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
@@ -58,6 +61,64 @@ new #[Title('Event')] class extends Component {
             ->orderBy('last_name')
             ->get();
     }
+    #[Computed]
+    public function membership(): ?Membership
+    {
+        return Auth::user()->membershipOf($this->event->ensemble);
+    }
+
+    #[Computed]
+    public function mine(): ?EventAnswer
+    {
+        return $this->membership === null ? null : $this->event->answerOf($this->membership);
+    }
+
+    #[Computed]
+    public function canAnswer(): bool
+    {
+        return $this->membership !== null && $this->event->canBeAnsweredBy($this->membership);
+    }
+
+    /**
+     * Everyone the event is for, sorted into yes, no and not answered yet, A to Z.
+     *
+     * @return array{yes: list<string>, no: list<string>, waiting: list<string>}
+     */
+    #[Computed]
+    public function answers(): array
+    {
+        $replies = $this->event->replies()->pluck('answer', 'membership_id');
+
+        $sorted = ['yes' => [], 'no' => [], 'waiting' => []];
+
+        $people = $this->event->invitedMemberships()
+            ->with('user')
+            ->get()
+            ->sortBy(fn (Membership $membership) => mb_strtolower($membership->user->name));
+
+        foreach ($people as $membership) {
+            $answer = $replies[$membership->id] ?? null;
+            $key = match ($answer instanceof EventAnswer ? $answer->value : $answer) {
+                'yes' => 'yes',
+                'no' => 'no',
+                default => 'waiting',
+            };
+            $sorted[$key][] = $membership->user->name;
+        }
+
+        return $sorted;
+    }
+
+    public function answer(string $answer): void
+    {
+        $choice = EventAnswer::tryFrom($answer);
+
+        abort_if($choice === null || $this->membership === null, 404);
+
+        app(AnswerEvent::class)->handle($this->event, $this->membership, $choice, Auth::user());
+
+        unset($this->mine, $this->answers);
+    }
 }; ?>
 
 <div class="mx-auto max-w-2xl space-y-6">
@@ -94,6 +155,29 @@ new #[Title('Event')] class extends Component {
 
         @if ($event->isCancelled())
             <flux:text class="mt-2 text-base font-medium text-red-700! dark:text-red-400!" data-test="cancelled-note">{{ __('This event is cancelled. No need to come.') }}</flux:text>
+        @endif
+
+        @if ($this->canAnswer)
+            <div class="mt-6 rounded-2xl bg-accent/5 p-5" data-test="answer-box">
+                <flux:heading size="lg" level="2" class="font-bold!">{{ __('Will you be there?') }}</flux:heading>
+                <flux:text class="mt-1">
+                    @if ($this->mine === \App\Enums\EventAnswer::Yes)
+                        {{ __('You said you\'ll be there. Plans changed? Tap the other button.') }}
+                    @elseif ($this->mine === \App\Enums\EventAnswer::No)
+                        {{ __('You said you can\'t make it. Plans changed? Tap the other button.') }}
+                    @else
+                        {{ __('Let everyone know as soon as you can.') }}
+                    @endif
+                </flux:text>
+                <div class="mt-4">
+                    @include('pages.events.answer-buttons', ['mine' => $this->mine, 'action' => 'answer('])
+                </div>
+                <flux:error name="answer" />
+            </div>
+        @elseif ($this->mine)
+            <flux:text class="mt-4 text-base" data-test="my-answer">
+                {{ $this->mine === \App\Enums\EventAnswer::Yes ? __('You said you\'d be there.') : __('You said you couldn\'t make it.') }}
+            </flux:text>
         @endif
 
         <dl class="mt-8 space-y-5">
@@ -150,4 +234,32 @@ new #[Title('Event')] class extends Component {
             </div>
         </dl>
     </div>
+
+    @can('viewAnswers', $event)
+        <div class="rounded-3xl border border-zinc-200/70 bg-white p-8 shadow-sm sm:p-10 dark:border-zinc-800 dark:bg-zinc-800" data-test="who-is-coming">
+            <flux:heading size="xl" level="2" class="text-xl! font-extrabold! tracking-tight!">{{ __('Who\'s coming') }}</flux:heading>
+
+            <div class="mt-6 grid gap-6 sm:grid-cols-3">
+                @foreach ([
+                    'yes' => [__('Coming'), 'green'],
+                    'no' => [__('Can\'t make it'), 'red'],
+                    'waiting' => [__('Not answered yet'), 'zinc'],
+                ] as $key => [$label, $color])
+                    <div data-test="answers-{{ $key }}">
+                        <div class="flex items-center gap-2">
+                            <flux:heading size="lg" level="3" class="font-bold!">{{ $label }}</flux:heading>
+                            <flux:badge size="sm" :color="$color">{{ count($this->answers[$key]) }}</flux:badge>
+                        </div>
+                        <ul class="mt-3 space-y-1">
+                            @forelse ($this->answers[$key] as $name)
+                                <li class="text-sm text-zinc-700 dark:text-zinc-200">{{ $name }}</li>
+                            @empty
+                                <li class="text-sm text-zinc-400 dark:text-zinc-500">{{ __('Nobody') }}</li>
+                            @endforelse
+                        </ul>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endcan
 </div>

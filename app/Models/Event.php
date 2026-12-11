@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\EventAnswer;
 use App\Enums\EventStatus;
 use App\Enums\EventType;
 use Database\Factories\EventFactory;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 
@@ -79,6 +81,54 @@ class Event extends Model
     {
         return $this->belongsToMany(Membership::class, 'event_membership', 'event_id', 'membership_id')
             ->withTimestamps();
+    }
+
+    /**
+     * Everyone's yes or no answers.
+     *
+     * @return HasMany<EventReply, $this>
+     */
+    public function replies(): HasMany
+    {
+        return $this->hasMany(EventReply::class);
+    }
+
+    /**
+     * Everyone this event is for: people in its groups and people added on
+     * their own, each once.
+     *
+     * @return Builder<Membership>
+     */
+    public function invitedMemberships(): Builder
+    {
+        $eventId = $this->id;
+
+        return Membership::query()
+            ->where('ensemble_id', $this->ensemble_id)
+            ->where(function ($query) use ($eventId) {
+                $query->whereIn('id', fn ($q) => $q->select('membership_id')->from('event_membership')->where('event_id', $eventId))
+                    ->orWhereIn('id', fn ($q) => $q->select('group_membership.membership_id')
+                        ->from('group_membership')
+                        ->join('event_group', 'event_group.group_id', '=', 'group_membership.group_id')
+                        ->where('event_group.event_id', $eventId));
+            });
+    }
+
+    /**
+     * Whether this person can give or change their answer: the event is for
+     * them, not cancelled, and its day hasn't passed.
+     */
+    public function canBeAnsweredBy(Membership $membership): bool
+    {
+        return ! $this->isCancelled() && ! $this->isPast() && $this->isFor($membership);
+    }
+
+    /**
+     * This person's answer, if they have given one.
+     */
+    public function answerOf(Membership $membership): ?EventAnswer
+    {
+        return $this->replies()->where('membership_id', $membership->id)->first()?->answer;
     }
 
     public function isCancelled(): bool
