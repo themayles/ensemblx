@@ -49,7 +49,7 @@ Route::prefix('app')->group(function () {
         Route::livewire('events/{event}/edit', 'pages::events.edit')->whereNumber('event')->name('events.edit');
 
         // The ensemble admin section, for admins and moderators of the ensemble being looked at.
-        Route::redirect('admin', '/app/admin/members')->name('admin');
+        Route::livewire('admin', 'pages::admin.overview')->name('admin');
         Route::livewire('admin/members', 'pages::admin.members')->name('admin.members');
         Route::livewire('admin/members/instruments', 'pages::admin.instruments')->name('admin.instruments');
         Route::livewire('admin/members/invitations', 'pages::admin.invitations')->name('admin.invitations');

@@ -92,12 +92,14 @@ test('members and guests cannot open the admin section', function (Role $role) {
         ->assertNotFound();
 })->with([Role::Member, Role::Guest]);
 
-test('the admin section opens on Members', function () {
+test('the admin section opens on Overview', function () {
     $ensemble = Ensemble::factory()->create();
 
     $this->actingAs(adminJoin($ensemble, Role::Admin)->user)
         ->get(route('admin'))
-        ->assertRedirect('/app/admin/members');
+        ->assertOk()
+        ->assertSee('data-test="admin-overview-tab"', false)
+        ->assertSee('At a glance');
 });
 
 test('guests are sent to log in', function () {
