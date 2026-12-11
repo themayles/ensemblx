@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\Instrument;
 use App\Models\Membership;
+use App\Models\ProfilePhrase;
 use Illuminate\Support\HtmlString;
 
 /**
@@ -16,6 +17,22 @@ use Illuminate\Support\HtmlString;
 class ProfileStory
 {
     /**
+     * What each sentence is for, and the details it must mention.
+     *
+     * @var array<string, array{label: string, needs: list<string>, may: list<string>}>
+     */
+    public const SENTENCES = [
+        'intro' => ['label' => 'Hello, when there is no town', 'needs' => [':name'], 'may' => []],
+        'intro_town' => ['label' => 'Hello, with their town', 'needs' => [':name', ':town'], 'may' => []],
+        'one_instrument' => ['label' => 'One instrument', 'needs' => [':main'], 'may' => []],
+        'instruments' => ['label' => 'More than one instrument', 'needs' => [':main', ':others'], 'may' => []],
+        'fun_fact' => ['label' => 'Fun fact', 'needs' => [':fact'], 'may' => []],
+        'phone' => ['label' => 'Phone', 'needs' => [':phone'], 'may' => [':ensemble']],
+    ];
+
+    /**
+     * The wording the app starts with, before the super admin changes it.
+     *
      * @var array<string, list<string>>
      */
     public const PHRASES = [
@@ -64,48 +81,71 @@ class ProfileStory
      */
     public static function for(Membership $membership, string $ensembleWord): array
     {
+        $phrases = self::phrases();
+        $say = fn (string $key, array $values) => self::say($phrases[$key], $membership, $key, $values);
+
         $name = e($membership->user->first_name);
         $sentences = [];
 
         $sentences['intro'] = filled($membership->town)
-            ? self::say($membership, 'intro_town', [':name' => $name, ':town' => e($membership->town)])
-            : self::say($membership, 'intro', [':name' => $name]);
+            ? $say('intro_town', [':name' => $name, ':town' => e($membership->town)])
+            : $say('intro', [':name' => $name]);
 
         $instruments = array_map(fn (Instrument $i) => e($membership->instrumentName($i)), $membership->instrumentList());
 
         if (count($instruments) === 1) {
-            $sentences['instruments'] = self::say($membership, 'one_instrument', [':main' => $instruments[0]]);
+            $sentences['instruments'] = $say('one_instrument', [':main' => $instruments[0]]);
         } elseif (count($instruments) > 1) {
             $main = array_shift($instruments);
-            $sentences['instruments'] = self::say($membership, 'instruments', [':main' => $main, ':others' => self::andList($instruments)]);
+            $sentences['instruments'] = $say('instruments', [':main' => $main, ':others' => self::andList($instruments)]);
         }
 
         if (filled($membership->fun_fact)) {
-            $sentences['fun_fact'] = self::say($membership, 'fun_fact', [':fact' => e($membership->fun_fact)]);
+            $sentences['fun_fact'] = $say('fun_fact', [':fact' => e($membership->fun_fact)]);
         }
 
         if (filled($membership->phone)) {
             $link = '<a href="tel:'.e(preg_replace('/[^0-9+]/', '', $membership->phone)).'" class="font-semibold text-accent-content underline decoration-accent/40 underline-offset-4 hover:decoration-current">'.e($membership->phone).'</a>';
-            $sentences['phone'] = self::say($membership, 'phone', [':phone' => $link, ':ensemble' => e($ensembleWord)]);
+            $sentences['phone'] = $say('phone', [':phone' => $link, ':ensemble' => e($ensembleWord)]);
         }
 
         return array_values($sentences);
     }
 
     /**
-     * Which of the ways of saying something this person gets.
+     * Every sentence's wording: the super admin's where changed, otherwise the defaults.
+     *
+     * @return array<string, list<string>>
      */
-    public static function variant(Membership $membership, string $key): int
+    public static function phrases(): array
     {
-        return crc32($membership->id.':'.$key) % count(self::PHRASES[$key]);
+        $changed = ProfilePhrase::query()->pluck('phrases', 'key')->all();
+        $phrases = self::PHRASES;
+
+        foreach ($changed as $key => $list) {
+            if (isset($phrases[$key]) && is_array($list) && $list !== []) {
+                $phrases[$key] = array_values($list);
+            }
+        }
+
+        return $phrases;
     }
 
     /**
+     * Which of the ways of saying something this person gets.
+     */
+    public static function variant(Membership $membership, string $key, int $count = 0): int
+    {
+        return crc32($membership->id.':'.$key) % max(1, $count ?: count(self::PHRASES[$key]));
+    }
+
+    /**
+     * @param  list<string>  $options
      * @param  array<string, string>  $values  already escaped
      */
-    private static function say(Membership $membership, string $key, array $values): HtmlString
+    private static function say(array $options, Membership $membership, string $key, array $values): HtmlString
     {
-        $phrase = e(__(self::PHRASES[$key][self::variant($membership, $key)]));
+        $phrase = e(__($options[self::variant($membership, $key, count($options))]));
 
         return new HtmlString(strtr($phrase, $values));
     }
