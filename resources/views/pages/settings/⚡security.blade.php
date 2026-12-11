@@ -1,6 +1,7 @@
 <?php
 
 use App\Concerns\PasswordValidationRules;
+use App\Support\Impersonation;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -39,6 +40,14 @@ new #[Title('Security settings')] class extends Component {
 
     #[Locked]
     public string $deletingPasskeyName = '';
+
+    /**
+     * Off limits while the super admin is signed in as someone else, on every request.
+     */
+    public function boot(): void
+    {
+        abort_if(Impersonation::active(), 403, __('You can\'t change this while signed in as someone else.'));
+    }
 
     /**
      * Mount the component.

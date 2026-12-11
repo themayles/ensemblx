@@ -95,7 +95,12 @@ new #[Layout('layouts.super-admin'), Title('Activity')] class extends Component 
                     @php $ensemble = $this->ensembleFor($entry); @endphp
                     <tr class="border-b border-zinc-200 align-top dark:border-zinc-800" data-test="activity-row">
                         <td class="py-2 pr-4 whitespace-nowrap">{{ $entry->created_at?->timezone('Australia/Melbourne')->format('Y-m-d H:i') }}</td>
-                        <td class="py-2 pr-4">{{ $entry->causer?->name ?? __('the app') }}</td>
+                        <td class="py-2 pr-4">
+                            {{ $entry->causer?->name ?? __('the app') }}
+                            @if ($entry->getProperty('impersonator'))
+                                <span class="block text-zinc-500" data-test="impersonated-by">{{ __('done by :name', ['name' => $entry->getProperty('impersonator')]) }}</span>
+                            @endif
+                        </td>
                         <td class="py-2 pr-4">
                             @if ($ensemble)
                                 <a href="{{ route('super-admin.ensembles.show', $ensemble) }}" wire:navigate class="underline">{{ $ensemble->name }}</a>

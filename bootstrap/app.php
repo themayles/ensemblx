@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\BlockWhileImpersonating;
+use App\Http\Middleware\EnsureEmailIsVerifiedUnlessImpersonating;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -12,7 +14,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->web(append: [BlockWhileImpersonating::class]);
+        $middleware->alias(['verified' => EnsureEmailIsVerifiedUnlessImpersonating::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -2,6 +2,7 @@
 
 use App\Concerns\PasswordValidationRules;
 use App\Livewire\Actions\Logout;
+use App\Support\Impersonation;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 
@@ -9,6 +10,14 @@ new class extends Component {
     use PasswordValidationRules;
 
     public string $password = '';
+
+    /**
+     * Off limits while the super admin is signed in as someone else, on every request.
+     */
+    public function boot(): void
+    {
+        abort_if(Impersonation::active(), 403, __('You can\'t change this while signed in as someone else.'));
+    }
 
     /**
      * Delete the currently authenticated user.
