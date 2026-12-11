@@ -164,16 +164,35 @@ test('a guest with a last day still to come can open the ensemble', function () 
     expect($guest->currentEnsemble()->is($ensemble))->toBeTrue();
 });
 
-test('the Members list shows a guest\'s last day, and keeps ended guests on the list', function () {
+test('ended guests stay on the Members list', function () {
     $ensemble = Ensemble::factory()->create();
-    lastDayPerson($ensemble, Role::Guest, melbourneDay(3), ['first_name' => 'Gus', 'last_name' => 'Soon']);
     lastDayPerson($ensemble, Role::Guest, melbourneDay(-2), ['first_name' => 'Gil', 'last_name' => 'Gone']);
 
     $this->actingAs(lastDayPerson($ensemble, Role::Member))
         ->get(route('ensemble.members'))
-        ->assertSeeInOrder(['Gil Gone', 'Access ended', 'Guest'])
-        ->assertSeeInOrder(['Gus Soon', 'Last day '.now('Australia/Melbourne')->addDays(3)->format('j M Y'), 'Guest']);
+        ->assertSeeInOrder(['Gil Gone', 'Access ended', 'Guest']);
 });
+
+test('admins and moderators see Guest until on the Members list', function (Role $role) {
+    $ensemble = Ensemble::factory()->create();
+    lastDayPerson($ensemble, Role::Guest, melbourneDay(3), ['first_name' => 'Gus', 'last_name' => 'Soon']);
+
+    $this->actingAs(lastDayPerson($ensemble, $role))
+        ->get(route('ensemble.members'))
+        ->assertSeeInOrder(['Gus Soon', 'Guest until '.now('Australia/Melbourne')->addDays(3)->format('j M Y'), 'Guest'])
+        ->assertDontSee('Last day');
+})->with([Role::Admin, Role::Moderator]);
+
+test('members and guests do not see when a guest\'s access ends', function (Role $role) {
+    $ensemble = Ensemble::factory()->create();
+    lastDayPerson($ensemble, Role::Guest, melbourneDay(3), ['first_name' => 'Gus', 'last_name' => 'Soon']);
+
+    $this->actingAs(lastDayPerson($ensemble, $role))
+        ->get(route('ensemble.members'))
+        ->assertSee('Gus Soon')
+        ->assertDontSee('data-test="guest-until"', false)
+        ->assertDontSee('Guest until');
+})->with([Role::Member, Role::Guest]);
 
 test('Resend fills in the last day', function () {
     $ensemble = Ensemble::factory()->create();
