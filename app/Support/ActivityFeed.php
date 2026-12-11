@@ -9,7 +9,7 @@ use App\Models\Invitation;
 use App\Models\Membership;
 use App\Models\Note;
 use App\Models\User;
-use Carbon\CarbonInterface;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Collection;
@@ -23,7 +23,7 @@ class ActivityFeed
     /**
      * The latest entries about this ensemble, newest first, each as a sentence and a time.
      *
-     * @return Collection<int, array{sentence: string, at: CarbonInterface|null}>
+     * @return Collection<int, array{sentence: string, at: Carbon|null}>
      */
     public static function recent(Ensemble $ensemble, int $limit = 10): Collection
     {
