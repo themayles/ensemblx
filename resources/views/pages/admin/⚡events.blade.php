@@ -1,9 +1,8 @@
 <?php
 
-use App\Enums\EventAnswer;
 use App\Models\Ensemble;
 use App\Models\Event;
-use App\Models\EventReply;
+use App\Support\ReplyCounts;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -44,37 +43,20 @@ new #[Title('Events')] class extends Component {
     }
 
     /**
-     * For each event, how many of the people it is for said yes, said no, or haven't answered.
+     * Yes, no and no answer counts for each event.
      *
-     * @return array<int, array{yes: int, no: int, waiting: int}>
+     * @return array<int, array{yes: int, no: int, waiting: int, came: int}>
      */
     #[Computed]
     public function replyCounts(): array
     {
-        $counts = [];
-
-        foreach ($this->events as $event) {
-            $invited = $event->invitedMemberships()->pluck('id');
-
-            $answers = EventReply::query()
-                ->where('event_id', $event->id)
-                ->whereIn('membership_id', $invited)
-                ->get()
-                ->countBy(fn (EventReply $reply) => $reply->answer->value);
-
-            $yes = $answers->get(EventAnswer::Yes->value, 0);
-            $no = $answers->get(EventAnswer::No->value, 0);
-
-            $counts[$event->id] = ['yes' => $yes, 'no' => $no, 'waiting' => $invited->count() - $yes - $no];
-        }
-
-        return $counts;
+        return ReplyCounts::forEvents($this->events);
     }
 }; ?>
 
 <section class="w-full">
     @if ($ensemble)
-        <x-pages::admin.layout :ensemble="$ensemble" tab="events" :heading="__('Coming up')" :subheading="__('Who has answered for each event.')">
+        <x-pages::admin.layout :ensemble="$ensemble" tab="events" subtab="admin.events" :heading="__('Coming up')" :subheading="__('Who has answered for each event.')">
             <x-slot:action>
                 <flux:button :href="route('events.create')" variant="primary" icon="plus" wire:navigate data-test="add-event-button">
                     {{ __('Add an event') }}
