@@ -245,3 +245,12 @@ test('a timed out invitation can be sent again with a fresh link', function () {
         ->and($invitation->currentStatus())->toBe(InvitationStatus::Pending)
         ->and($invitation->expires_at->isSameDay(now()->addDays(7)))->toBeTrue();
 });
+
+test('the invitations sit in their own box after the members box', function () {
+    $ensemble = Ensemble::factory()->create();
+    historyInvitation($ensemble, ['first_name' => 'Ed', 'last_name' => 'Waiting']);
+
+    $this->actingAs(historyPerson($ensemble))
+        ->get(route('ensemble.members'))
+        ->assertSeeInOrder(['data-test="members-list"', '</ul>', 'data-test="invitations"', 'Ed Waiting'], false);
+});
