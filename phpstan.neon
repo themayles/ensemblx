@@ -11,3 +11,9 @@ parameters:
         - routes/
 
     level: 7
+
+    ignoreErrors:
+        # Used by the single file Livewire pages in resources/views, which PHPStan doesn't read.
+        -
+            identifier: trait.unused
+            path: app/Livewire/Concerns/*
