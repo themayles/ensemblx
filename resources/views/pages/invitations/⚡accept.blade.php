@@ -127,10 +127,6 @@ new #[Layout('layouts::auth')] #[Title('Join your ensemble')] class extends Comp
         <flux:text class="text-center" data-test="invitation-cancelled">
             {{ __('This invitation was cancelled. Ask whoever invited you if you think that\'s a mistake.') }}
         </flux:text>
-    @elseif ($invitation->currentStatus() === InvitationStatus::Declined)
-        <flux:text class="text-center" data-test="invitation-declined">
-            {{ __('You said no to this invitation. Ask whoever invited you to send it again if you change your mind.') }}
-        </flux:text>
     @elseif ($invitation->currentStatus() === InvitationStatus::TimedOut)
         <flux:text class="text-center" data-test="invitation-expired">
             {{ __('This link has run out. Ask whoever invited you to send a new one.') }}

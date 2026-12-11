@@ -11,7 +11,6 @@ enum InvitationStatus: string
     case Pending = 'pending';
     case Accepted = 'accepted';
     case Cancelled = 'cancelled';
-    case Declined = 'declined';
     case TimedOut = 'timed-out';
 
     /**
@@ -23,7 +22,6 @@ enum InvitationStatus: string
             self::Pending => __('Pending'),
             self::Accepted => __('Accepted'),
             self::Cancelled => __('Cancelled'),
-            self::Declined => __('Declined'),
             self::TimedOut => __('Timed out'),
         };
     }
