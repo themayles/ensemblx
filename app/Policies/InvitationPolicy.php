@@ -15,11 +15,11 @@ use App\Models\User;
 class InvitationPolicy
 {
     /**
-     * Pending, cancelled and declined invitations can be sent again.
+     * Any invitation not yet accepted can be sent again: pending, cancelled or timed out.
      */
     public function resend(User $user, Invitation $invitation): bool
     {
-        return in_array($invitation->currentStatus(), [InvitationStatus::Pending, InvitationStatus::Cancelled, InvitationStatus::Declined], true)
+        return $invitation->currentStatus() !== InvitationStatus::Accepted
             && $this->manages($user, $invitation);
     }
 
