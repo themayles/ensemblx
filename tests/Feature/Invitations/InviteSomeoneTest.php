@@ -256,11 +256,12 @@ test('the same email can be invited to two different ensembles', function () {
     $second->users()->attach($admin, ['role' => Role::Admin]);
     $this->actingAs($admin);
 
+    $admin->switchEnsemble($first);
     fillInvite()->call('send');
     $admin->switchEnsemble($second);
     fillInvite()->call('send');
 
-    expect(Invitation::count())->toBe(2);
+    expect(Invitation::pluck('ensemble_id')->sort()->values()->all())->toBe([$first->id, $second->id]);
 });
 
 test('sending an invitation is written to the activity log', function () {
