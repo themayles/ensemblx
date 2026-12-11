@@ -52,7 +52,7 @@ new #[Title('Members')] class extends Component {
             <x-slot:action>
                 @can('invite', $ensemble)
                     <flux:button :href="route('ensemble.members.invite')" variant="primary" icon="envelope" wire:navigate data-test="invite-button">
-                        {{ __('Invite someone') }}
+                        {{ __('Add a member') }}
                     </flux:button>
                 @endcan
             </x-slot:action>

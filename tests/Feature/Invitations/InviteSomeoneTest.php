@@ -58,7 +58,7 @@ test('admins and moderators see the invite button and page', function (Role $rol
         ->get(route('ensemble.members'))
         ->assertSee('data-test="invite-button"', false);
 
-    $this->get(route('ensemble.members.invite'))->assertOk()->assertSee('Invite someone');
+    $this->get(route('ensemble.members.invite'))->assertOk()->assertSee('Add a member');
 })->with([Role::Admin, Role::Moderator]);
 
 test('members and guests cannot invite', function (Role $role) {
