@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Ensemble;
+use App\Models\Event;
 use App\Models\Group;
 use App\Models\Membership;
 use App\Models\User;
@@ -29,6 +30,7 @@ new #[Layout('layouts.super-admin'), Title('Activity')] class extends Component 
                 'causer',
                 'subject' => fn (MorphTo $morphTo) => $morphTo->morphWith([
                     Group::class => ['ensemble'],
+                    Event::class => ['ensemble'],
                     Membership::class => ['ensemble', 'user'],
                 ]),
             ])
@@ -43,7 +45,7 @@ new #[Layout('layouts.super-admin'), Title('Activity')] class extends Component 
     {
         return match (true) {
             $entry->subject instanceof Ensemble => $entry->subject,
-            $entry->subject instanceof Group, $entry->subject instanceof Membership => $entry->subject->ensemble,
+            $entry->subject instanceof Group, $entry->subject instanceof Event, $entry->subject instanceof Membership => $entry->subject->ensemble,
             default => null,
         };
     }
@@ -55,6 +57,7 @@ new #[Layout('layouts.super-admin'), Title('Activity')] class extends Component 
     {
         return match (true) {
             $entry->subject instanceof Group => __('Group').': '.$entry->subject->name,
+            $entry->subject instanceof Event => __('Event').': '.$entry->subject->title,
             $entry->subject instanceof Membership => __('Person').': '.$entry->subject->user->name,
             $entry->subject instanceof User => __('Person').': '.$entry->subject->name,
             default => null,

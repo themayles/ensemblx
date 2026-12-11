@@ -35,6 +35,13 @@ Route::prefix('app')->group(function () {
         Route::livewire('ensemble/groups/{group}', 'pages::ensemble.groups.show')->name('ensemble.groups.show');
         Route::livewire('ensemble/groups/{group}/edit', 'pages::ensemble.groups.edit')->name('ensemble.groups.edit');
 
+        // Events in the ensemble being looked at: coming up, past, and each one.
+        Route::livewire('events', 'pages::events.index')->name('events');
+        Route::livewire('events/past', 'pages::events.past')->name('events.past');
+        Route::livewire('events/create', 'pages::events.create')->name('events.create');
+        Route::livewire('events/{event}', 'pages::events.show')->whereNumber('event')->name('events.show');
+        Route::livewire('events/{event}/edit', 'pages::events.edit')->whereNumber('event')->name('events.edit');
+
         // The super admin section: only for the person flagged as super admin. Look only, no changes.
         Route::middleware('can:super-admin')->prefix('super-admin')->name('super-admin.')->group(function () {
             Route::redirect('/', '/app/super-admin/ensembles')->name('home');
