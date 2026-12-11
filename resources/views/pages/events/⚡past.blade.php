@@ -75,7 +75,7 @@ new #[Title('Past events')] class extends Component {
     @if ($ensemble)
         <x-pages::events.layout :ensemble="$ensemble" tab="past">
             @if ($this->events->isEmpty())
-                <div class="rounded-3xl border border-zinc-200/70 bg-white px-8 py-14 text-center shadow-sm dark:border-zinc-800 dark:bg-zinc-800" data-test="no-past-events">
+                <div class="py-10 text-center" data-test="no-past-events">
                     <flux:heading size="lg" level="3" class="font-bold!">{{ __('No past events yet.') }}</flux:heading>
                     <flux:text class="mx-auto mt-2 max-w-md text-base">{{ __('Once an event\'s day has been and gone, you\'ll find it here.') }}</flux:text>
                 </div>

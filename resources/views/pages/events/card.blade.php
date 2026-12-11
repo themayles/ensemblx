@@ -1,4 +1,4 @@
-{{-- One event in a list. Expects $event, and $mine and $canAnswer for this person. --}}
+{{-- One event in a list. Expects $event, and $mine and $canAnswer for this person. $showEnsemble adds the ensemble's short name. --}}
 <div
     wire:key="event-{{ $event->id }}"
     @class([
@@ -24,6 +24,9 @@
         <flux:text class="truncate">{{ $event->place }}</flux:text>
 
         <div class="mt-3 flex flex-wrap items-center gap-2">
+            @if ($showEnsemble ?? false)
+                <flux:badge size="sm" color="orange" data-test="event-ensemble">{{ $event->ensemble->short_name ?: $event->ensemble->name }}</flux:badge>
+            @endif
             <flux:badge size="sm" color="zinc">{{ $event->type->label() }}</flux:badge>
 
             @if ($event->status === \App\Enums\EventStatus::Tbc)

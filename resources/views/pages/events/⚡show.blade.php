@@ -17,13 +17,20 @@ new #[Title('Event')] class extends Component {
     public Event $event;
 
     /**
-     * Events open only inside the ensemble being looked at, and only for
-     * people they are for, plus admins and moderators. Anyone else gets "not found".
+     * Events open only for people they are for, plus admins and moderators.
+     * Opening one from another of your ensembles (say, from the home page)
+     * switches to that ensemble. Anyone else gets "not found".
      */
     public function mount(Event $event): void
     {
-        abort_unless($event->ensemble_id === Auth::user()->currentEnsemble()?->id, 404);
+        $user = Auth::user();
+
+        abort_unless($user->openEnsembles()->contains('id', $event->ensemble_id), 404);
         abort_unless(Gate::allows('view', $event), 404);
+
+        if ($event->ensemble_id !== $user->currentEnsemble()?->id) {
+            $user->switchEnsemble($event->ensemble);
+        }
 
         $this->event = $event;
     }

@@ -2,6 +2,7 @@
     <flux:navbar aria-label="{{ __('Settings') }}" class="-mx-3 mb-8 overflow-x-auto">
         <flux:navbar.item :href="route('profile.edit')" :current="request()->routeIs('profile.edit')" wire:navigate>{{ __('Name and email') }}</flux:navbar.item>
         <flux:navbar.item :href="route('security.edit')" :current="request()->routeIs('security.edit')" wire:navigate>{{ __('Password and log in') }}</flux:navbar.item>
+        <flux:navbar.item :href="route('home-settings.edit')" :current="request()->routeIs('home-settings.edit')" wire:navigate data-test="home-settings-tab">{{ __('Home page') }}</flux:navbar.item>
         <flux:navbar.item :href="route('appearance.edit')" :current="request()->routeIs('appearance.edit')" wire:navigate>{{ __('Light or dark') }}</flux:navbar.item>
     </flux:navbar>
 

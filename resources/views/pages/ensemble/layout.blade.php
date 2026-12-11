@@ -6,6 +6,7 @@
 
     <flux:navbar aria-label="{{ __('Ensemble') }}" class="-mx-3 mb-8 overflow-x-auto">
         <flux:navbar.item :href="route('ensemble.members')" :current="($tab ?? '') === 'members'" wire:navigate>{{ __('Members') }}</flux:navbar.item>
+        <flux:navbar.item :href="route('events')" :current="($tab ?? '') === 'events'" wire:navigate data-test="events-tab">{{ __('Events') }}</flux:navbar.item>
         <flux:navbar.item :href="route('ensemble.groups')" :current="($tab ?? '') === 'groups'" wire:navigate>{{ __('Groups') }}</flux:navbar.item>
         @can('viewSettings', $ensemble)
             <flux:navbar.item :href="route('ensemble.settings')" :current="($tab ?? '') === 'settings'" wire:navigate data-test="settings-tab">{{ __('Settings') }}</flux:navbar.item>

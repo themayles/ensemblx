@@ -97,26 +97,29 @@ test('people who are not logged in are sent to log in', function () {
     $this->get(route('events'))->assertRedirect(route('login'));
 });
 
-test('the Events pill sits to the right of the ensemble pill', function () {
+test('events are a tab in the Ensemble section, right after Members', function () {
     $ensemble = Ensemble::factory()->create();
 
     $this->actingAs(eventsPerson($ensemble))
-        ->get(route('dashboard'))
-        ->assertSeeInOrder(['data-test="nav-ensemble"', 'data-test="nav-events"'], false);
+        ->get(route('ensemble.members'))
+        ->assertSeeInOrder(['Members', 'data-test="events-tab"', 'Groups'], false);
 });
 
-test('the Events pill is lit up on the events pages', function () {
+test('the main bar has no Events pill, and the ensemble pill is lit up on events pages', function () {
     $ensemble = Ensemble::factory()->create();
+    $me = eventsPerson($ensemble, Role::Admin);
+    $event = Event::factory()->for($ensemble)->create();
 
-    $page = $this->actingAs(eventsPerson($ensemble))->get(route('events.past'))->getContent();
+    foreach ([route('events'), route('events.past'), route('events.create'), route('events.show', $event), route('events.edit', $event)] as $url) {
+        $page = $this->actingAs($me)->get($url)->assertOk()->getContent();
 
-    expect($page)->toMatch('/<a\b[^>]*aria-current="page"[^>]*data-test="nav-events"/s');
+        expect($page)->not->toContain('data-test="nav-events"')
+            ->and($page)->toMatch('/<a\b[^>]*aria-current="page"[^>]*data-test="nav-ensemble"/s');
+    }
 });
 
-test('someone in no ensemble has no Events pill and is sent home', function () {
+test('someone in no ensemble is sent home from events', function () {
     $user = User::factory()->create();
-
-    $this->actingAs($user)->get(route('dashboard'))->assertDontSee('data-test="nav-events"', false);
 
     Livewire::actingAs($user)->test('pages::events.index')->assertRedirect(route('dashboard'));
 });

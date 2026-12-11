@@ -176,10 +176,23 @@ class Event extends Model
             return $query;
         }
 
-        return $query->where(function ($query) use ($membership) {
-            $query->whereHas('memberships', fn ($q) => $q->whereKey($membership->id))
-                ->orWhereHas('groups.memberships', fn ($q) => $q->whereKey($membership->id));
-        });
+        return self::forMembership($membership);
+    }
+
+    /**
+     * The events that are for one person: through a group they are in, or
+     * because they were added on their own.
+     *
+     * @return Builder<Event>
+     */
+    public static function forMembership(Membership $membership): Builder
+    {
+        return Event::query()
+            ->where('ensemble_id', $membership->ensemble_id)
+            ->where(function ($query) use ($membership) {
+                $query->whereHas('memberships', fn ($q) => $q->whereKey($membership->id))
+                    ->orWhereHas('groups.memberships', fn ($q) => $q->whereKey($membership->id));
+            });
     }
 
     /**
