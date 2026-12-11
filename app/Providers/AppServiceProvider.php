@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Spatie\Activitylog\Contracts\Activity as ActivityContract;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Activitylog\Support\PendingActivityLog;
 
@@ -46,10 +47,10 @@ class AppServiceProvider extends ServiceProvider
 
         self::$markingImpersonation = true;
 
-        PendingActivityLog::beforeLogging(function (Activity $entry): void {
+        PendingActivityLog::beforeLogging(function (ActivityContract $entry): void {
             $impersonator = Impersonation::impersonator();
 
-            if ($impersonator === null) {
+            if ($impersonator === null || ! $entry instanceof Activity) {
                 return;
             }
 

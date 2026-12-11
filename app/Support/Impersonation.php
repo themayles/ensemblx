@@ -29,6 +29,6 @@ class Impersonation
     {
         $id = session()->get(self::SESSION_KEY);
 
-        return $id === null ? null : User::find($id);
+        return is_numeric($id) ? User::query()->find((int) $id) : null;
     }
 }
