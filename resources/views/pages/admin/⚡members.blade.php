@@ -75,7 +75,10 @@ new #[Title('Members')] class extends Component {
                             @php($ended = $member->membership->hasEnded($ensemble->timezone))
                             <tr wire:key="member-{{ $member->membership->id }}" data-test="admin-member">
                                 <td class="px-2 py-3">
-                                    <a href="{{ route('ensemble.members.show', $member->membership->id) }}" wire:navigate @class(['hover:underline underline-offset-4', 'text-zinc-700 dark:text-zinc-200' => ! $ended, 'text-zinc-400 dark:text-zinc-500' => $ended]) data-test="member-link">{{ $member->name }}</a>
+                                    <span class="flex items-center gap-3">
+                                        <x-member-photo :name="$member->name" :url="$member->membership->photoUrl()" :class="$ended ? 'opacity-50' : ''" />
+                                        <a href="{{ route('ensemble.members.show', $member->membership->id) }}" wire:navigate @class(['hover:underline underline-offset-4', 'text-zinc-700 dark:text-zinc-200' => ! $ended, 'text-zinc-400 dark:text-zinc-500' => $ended]) data-test="member-link">{{ $member->name }}</a>
+                                    </span>
                                 </td>
                                 @foreach (\App\Support\Attendance::WINDOWS as $days)
                                     @php($tally = $this->attendance[$member->membership->id][$days])

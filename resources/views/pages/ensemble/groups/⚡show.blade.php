@@ -156,7 +156,10 @@ new #[Title('Group')] class extends Component {
             <ul class="divide-y divide-zinc-200/70 dark:divide-zinc-700" data-test="group-people">
                 @foreach ($this->people as $person)
                     <li class="flex items-center justify-between gap-4 py-3" wire:key="person-{{ $person->membership->id }}" data-test="group-person">
-                        <span class="truncate text-sm text-zinc-700 dark:text-zinc-200">{{ $person->name }}</span>
+                        <span class="flex min-w-0 items-center gap-3">
+                            <x-member-photo :name="$person->name" :url="$person->membership->photoUrl()" />
+                            <span class="truncate text-sm text-zinc-700 dark:text-zinc-200">{{ $person->name }}</span>
+                        </span>
 
                         @can('update', $group)
                             <flux:button
