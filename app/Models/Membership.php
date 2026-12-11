@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Role;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\Pivot;
@@ -15,6 +16,7 @@ use Illuminate\Support\Carbon;
  * @property int $ensemble_id
  * @property int $user_id
  * @property Role $role
+ * @property CarbonInterface|null $access_until
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read User $user
@@ -48,7 +50,21 @@ class Membership extends Pivot
     {
         return [
             'role' => Role::class,
+            'access_until' => 'date',
         ];
+    }
+
+    /**
+     * Whether this is a guest whose last day has passed, in the ensemble's time zone.
+     * They stay listed in the ensemble but can't open it.
+     */
+    public function hasEnded(string $timezone): bool
+    {
+        if ($this->role !== Role::Guest || $this->access_until === null) {
+            return false;
+        }
+
+        return $this->access_until->toDateString() < now($timezone)->toDateString();
     }
 
     /**

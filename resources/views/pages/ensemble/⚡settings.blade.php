@@ -289,7 +289,12 @@ new #[Title('Settings')] class extends Component {
             @else
                 <div class="mb-6 flex items-start gap-3 rounded-2xl bg-accent/10 px-5 py-4 text-sm text-zinc-700 dark:text-zinc-200" data-test="admins-only-note">
                     <flux:icon name="information-circle" variant="mini" class="mt-0.5 size-5 shrink-0 text-accent-content" />
-                    <span>{{ __('Only admins can change these. Ask one of your admins if something needs updating.') }}</span>
+                    <div>
+                        <p>{{ __('Only admins can change these. Ask one of your admins if something needs updating.') }}</p>
+                        <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400" data-test="admin-names">
+                            {{ __('Admins:') }} {{ $ensemble->users()->wherePivot('role', \App\Enums\Role::Admin->value)->orderBy('first_name')->orderBy('last_name')->get()->pluck('name')->join(', ') }}
+                        </p>
+                    </div>
                 </div>
 
                 @if ($ensemble->logo_path)

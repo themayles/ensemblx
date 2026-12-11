@@ -50,6 +50,15 @@ new #[Title('Members')] class extends Component {
     }
 
     /**
+     * The person to contact about the ensemble: the one picked, or the longest standing admin.
+     */
+    #[Computed]
+    public function contactId(): ?int
+    {
+        return $this->ensemble?->contactPerson()?->id;
+    }
+
+    /**
      * Every invitation sent for this ensemble, most recently sent first.
      * Only admins and moderators see them.
      *
@@ -97,9 +106,20 @@ new #[Title('Members')] class extends Component {
 
             <ul class="divide-y divide-zinc-200/70 dark:divide-zinc-700" data-test="members-list">
                 @foreach ($this->members as $member)
+                    @php($ended = $member->membership->hasEnded($ensemble->timezone))
                     <li class="flex items-center justify-between gap-4 py-3" data-test="member">
-                        <span class="truncate text-sm text-zinc-700 dark:text-zinc-200">{{ $member->name }}</span>
-                        <flux:badge size="sm" color="zinc">{{ $member->membership->role->label() }}</flux:badge>
+                        <span @class(['truncate text-sm', 'text-zinc-700 dark:text-zinc-200' => ! $ended, 'text-zinc-400 dark:text-zinc-500' => $ended])>{{ $member->name }}</span>
+                        <span class="flex shrink-0 items-center gap-2">
+                            @if ($ended)
+                                <flux:text class="text-xs" data-test="guest-ended">{{ __('Access ended') }}</flux:text>
+                            @elseif ($member->membership->role === \App\Enums\Role::Guest && $member->membership->access_until)
+                                <flux:text class="text-xs" data-test="guest-until">{{ __('Last day :date', ['date' => $member->membership->access_until->format('j M Y')]) }}</flux:text>
+                            @endif
+                            @if ($this->contactId === $member->id)
+                                <flux:badge size="sm" color="orange" data-test="contact-badge">{{ __(':Ensemble contact', ['ensemble' => $ensemble->word()]) }}</flux:badge>
+                            @endif
+                            <flux:badge size="sm" color="zinc">{{ $member->membership->role->label() }}</flux:badge>
+                        </span>
                     </li>
                 @endforeach
             </ul>
@@ -118,7 +138,7 @@ new #[Title('Members')] class extends Component {
                                     <div class="min-w-0">
                                         <div class="truncate text-sm text-zinc-700 dark:text-zinc-200">{{ $invitation->name }}</div>
                                         <div class="truncate text-xs text-zinc-500 dark:text-zinc-400">
-                                            {{ $invitation->email }} · {{ $invitation->role->label() }} · {{ __('Sent :date', ['date' => $invitation->sentAt()->timezone($ensemble->timezone)->format('j M Y')]) }}
+                                            {{ $invitation->email }} · {{ $invitation->role->label() }}{{ $invitation->role === \App\Enums\Role::Guest && $invitation->access_until ? ' '.__('until :date', ['date' => $invitation->access_until->format('j M Y')]) : '' }} · {{ __('Sent :date', ['date' => $invitation->sentAt()->timezone($ensemble->timezone)->format('j M Y')]) }}
                                         </div>
                                     </div>
 

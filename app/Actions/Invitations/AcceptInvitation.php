@@ -3,6 +3,7 @@
 namespace App\Actions\Invitations;
 
 use App\Enums\InvitationStatus;
+use App\Enums\Role;
 use App\Models\Invitation;
 use App\Models\Membership;
 use App\Models\User;
@@ -28,6 +29,7 @@ class AcceptInvitation
                     'ensemble_id' => $ensemble->id,
                     'user_id' => $user->id,
                     'role' => $invitation->role,
+                    'access_until' => $invitation->role === Role::Guest ? $invitation->access_until?->toDateString() : null,
                 ]);
 
                 // Groups deleted since the invitation went out are gone from this list by cascade.
@@ -43,6 +45,7 @@ class AcceptInvitation
                         'invitation_id' => $invitation->id,
                         'invited_by' => $invitation->invited_by,
                         'role' => $invitation->role->value,
+                        'access_until' => $invitation->access_until?->toDateString(),
                         'group_ids' => $groupIds,
                     ])
                     ->log('Joined the ensemble from an invitation');
