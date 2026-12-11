@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\Rule;
 
 /**
@@ -152,6 +153,21 @@ class Event extends Model
     {
         return $this->memberships()->whereKey($membership->id)->exists()
             || $this->groups()->whereHas('memberships', fn ($query) => $query->whereKey($membership->id))->exists();
+    }
+
+    /**
+     * A personal link that lets this person answer without logging in.
+     * It stops working at the end of the event's day.
+     */
+    public function answerUrl(Membership $membership, EventAnswer $answer): string
+    {
+        $endOfDay = Carbon::parse($this->date->toDateString(), $this->ensemble->timezone)->endOfDay();
+
+        return URL::temporarySignedRoute('events.answer', $endOfDay, [
+            'event' => $this->id,
+            'membership' => $membership->id,
+            'answer' => $answer->value,
+        ]);
     }
 
     /**

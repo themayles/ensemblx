@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Events\AnswerEvent;
+use App\Actions\Events\EmailEvent;
 use App\Enums\EventAnswer;
 use App\Models\Event;
 use App\Models\Membership;
@@ -126,6 +127,26 @@ new #[Title('Event')] class extends Component {
 
         unset($this->mine, $this->answers);
     }
+    /** How many people the last "Email" press reached, to say so on screen. */
+    public ?int $emailed = null;
+
+    /**
+     * How many people the email would go to now: everyone it's for who hasn't answered.
+     */
+    #[Computed]
+    public function waitingCount(): int
+    {
+        return app(EmailEvent::class)->recipients($this->event)->count();
+    }
+
+    public function email(): void
+    {
+        Gate::authorize('update', $this->event);
+
+        $this->emailed = app(EmailEvent::class)->handle($this->event, Auth::user());
+
+        unset($this->waitingCount);
+    }
 }; ?>
 
 <div class="mx-auto max-w-2xl space-y-6">
@@ -241,6 +262,30 @@ new #[Title('Event')] class extends Component {
             </div>
         </dl>
     </div>
+
+    @can('update', $event)
+        @if (! $event->isCancelled() && ! $event->isPast())
+            <div class="rounded-3xl border border-zinc-200/70 bg-white p-6 text-center shadow-sm dark:border-zinc-800 dark:bg-zinc-800" data-test="email-box">
+                @if ($emailed !== null)
+                    <flux:text class="text-base font-medium" data-test="emailed-note">
+                        {{ trans_choice('{0} Everyone has answered, so nobody needed an email.|{1} Emailed 1 person. They can answer straight from the email.|[2,*] Emailed :count people. They can answer straight from the email.', $emailed) }}
+                    </flux:text>
+                @elseif ($this->waitingCount === 0)
+                    <flux:text class="text-base" data-test="everyone-answered">{{ __('Everyone has answered.') }}</flux:text>
+                @else
+                    <flux:button
+                        icon="envelope"
+                        wire:click="email"
+                        wire:confirm="{{ trans_choice('{1} Email this event to the 1 person who hasn\'t answered?|[2,*] Email this event to the :count people who haven\'t answered?', $this->waitingCount) }}"
+                        data-test="email-button"
+                    >
+                        {{ trans_choice('{1} Email the 1 person who hasn\'t answered|[2,*] Email the :count people who haven\'t answered', $this->waitingCount) }}
+                    </flux:button>
+                    <flux:text class="mt-2 text-sm">{{ __('They can say yes or no straight from the email, without logging in.') }}</flux:text>
+                @endif
+            </div>
+        @endif
+    @endcan
 
     @can('viewAnswers', $event)
         <div class="rounded-3xl border border-zinc-200/70 bg-white p-8 shadow-sm sm:p-10 dark:border-zinc-800 dark:bg-zinc-800" data-test="who-is-coming">
