@@ -32,7 +32,8 @@ new #[Title('Groups')] class extends Component {
     }
 
     /**
-     * The groups this person may see, A to Z, with how many people are in each.
+     * The groups this person may see, A to Z, with how many people are in each
+     * and whether this person is one of them.
      *
      * @return Collection<int, Group>
      */
@@ -43,7 +44,12 @@ new #[Title('Groups')] class extends Component {
             return new Collection;
         }
 
-        return Group::visibleTo($this->membership)->withCount('memberships')->get();
+        $membershipId = $this->membership->id;
+
+        return Group::visibleTo($this->membership)
+            ->withCount('memberships')
+            ->withExists(['memberships as viewer_is_in' => fn ($query) => $query->whereKey($membershipId)])
+            ->get();
     }
 }; ?>
 
@@ -88,6 +94,10 @@ new #[Title('Groups')] class extends Component {
                                 <flux:badge size="sm" color="zinc">
                                     {{ trans_choice('{0} Nobody yet|{1} 1 person|[2,*] :count people', $group->memberships_count) }}
                                 </flux:badge>
+
+                                @if ($group->viewer_is_in)
+                                    <flux:badge size="sm" color="green" icon="check" data-test="you-are-in">{{ __('You\'re in this group') }}</flux:badge>
+                                @endif
 
                                 @if ($group->is_all_members)
                                     <flux:badge size="sm" color="orange" icon="sparkles" data-test="automatic-badge">{{ __('Automatic') }}</flux:badge>

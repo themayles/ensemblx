@@ -414,3 +414,18 @@ test('members do not see the link to start a group on a group page', function ()
         ->get(route('ensemble.groups.show', $group))
         ->assertDontSee('data-test="start-another-group"', false);
 });
+
+test('groups the viewer is in show a You\'re in this group pill', function () {
+    $ensemble = Ensemble::factory()->create();
+    $viewer = personIn($ensemble);
+    $mine = Group::factory()->for($ensemble)->create(['name' => 'Saxophones']);
+    Group::factory()->for($ensemble)->create(['name' => 'Trumpets']);
+    putInGroup($mine, $viewer);
+
+    $this->actingAs($viewer)
+        ->get(route('ensemble.groups'))
+        ->assertSeeInOrder(['Saxophones', 'You&#039;re in this group', 'Trumpets'], false)
+        ->assertSee('data-test="you-are-in"', false);
+
+    expect(substr_count($this->get(route('ensemble.groups'))->getContent(), 'data-test="you-are-in"'))->toBe(1);
+});
