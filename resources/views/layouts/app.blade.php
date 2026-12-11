@@ -78,6 +78,12 @@
                                 {{ __('Settings') }}
                             </flux:menu.item>
 
+                            @can('super-admin')
+                                <flux:menu.item :href="route('super-admin.home')" icon="shield-check" data-test="super-admin-link">
+                                    {{ __('Super admin') }}
+                                </flux:menu.item>
+                            @endcan
+
                             <form method="POST" action="{{ route('logout') }}" class="w-full">
                                 @csrf
                                 <flux:menu.item

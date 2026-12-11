@@ -134,7 +134,7 @@ new #[Title('Group')] class extends Component {
         @if ($group->is_all_members)
             <flux:text class="mb-2 flex items-center gap-1 text-sm" data-test="automatic-note">
                 <flux:icon.sparkles variant="micro" />
-                {{ __('This group looks after itself. Everyone except guests is added when they join the ensemble.') }}
+                {{ __('This group looks after itself. Everyone except guests are added when they join the ensemble.') }}
             </flux:text>
         @endif
 
