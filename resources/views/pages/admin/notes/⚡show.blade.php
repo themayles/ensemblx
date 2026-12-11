@@ -3,6 +3,7 @@
 use App\Models\Ensemble;
 use App\Models\Note;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -31,13 +32,38 @@ new #[Title('Note')] class extends Component {
         $this->ensemble = $ensemble;
         $this->note = $note->load('author', 'editor');
     }
+
+    /**
+     * Pin the note to the top of the list, or unpin it. Any admin or moderator can.
+     */
+    public function togglePin(): void
+    {
+        abort_unless(Gate::allows('viewAdmin', $this->ensemble), 404);
+        abort_unless((int) $this->note->ensemble_id === (int) $this->ensemble->id, 404);
+
+        DB::transaction(function () {
+            $this->note->is_pinned = ! $this->note->is_pinned;
+            $this->note->timestamps = false;
+            $this->note->save();
+            $this->note->timestamps = true;
+
+            activity('notes')
+                ->performedOn($this->note)
+                ->causedBy(Auth::user())
+                ->event($this->note->is_pinned ? 'pinned' : 'unpinned')
+                ->log($this->note->is_pinned ? 'Pinned a note' : 'Unpinned a note');
+        });
+    }
 }; ?>
 
 <section class="w-full">
     @if ($ensemble)
         <x-pages::admin.layout :ensemble="$ensemble" tab="notes" :heading="$note->title">
             <x-slot:action>
-                <flux:button :href="route('admin.notes.edit', $note)" icon="pencil" wire:navigate data-test="edit-note-button">{{ __('Edit') }}</flux:button>
+                <div class="flex gap-2">
+                    <flux:button wire:click="togglePin" icon="map-pin" data-test="pin-note-button">{{ $note->is_pinned ? __('Unpin') : __('Pin to top') }}</flux:button>
+                    <flux:button :href="route('admin.notes.edit', $note)" icon="pencil" wire:navigate data-test="edit-note-button">{{ __('Edit') }}</flux:button>
+                </div>
             </x-slot:action>
 
             @if (filled($note->body))
