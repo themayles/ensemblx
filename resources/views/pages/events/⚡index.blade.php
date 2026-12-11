@@ -94,7 +94,7 @@ new #[Title('Events')] class extends Component {
     @if ($ensemble)
         <x-pages::events.layout :ensemble="$ensemble" tab="upcoming">
             @if ($this->events->isEmpty())
-                <div class="rounded-3xl border border-zinc-200/70 bg-white px-8 py-14 text-center shadow-sm dark:border-zinc-800 dark:bg-zinc-800" data-test="no-events">
+                <div class="py-10 text-center" data-test="no-events">
                     <flux:heading size="lg" level="3" class="font-bold!">{{ __('Nothing coming up yet.') }}</flux:heading>
                     <flux:text class="mx-auto mt-2 max-w-md text-base">
                         @can('create', [\App\Models\Event::class, $ensemble])

@@ -116,8 +116,7 @@
                     $sections = [
                         ['label' => __('Home'), 'icon' => 'home', 'route' => 'dashboard', 'current' => request()->routeIs('dashboard'), 'show' => true],
                         ['label' => __('Profile'), 'icon' => 'user', 'route' => 'member-profile', 'current' => $onOwnProfile, 'show' => $currentEnsemble !== null],
-                        ['label' => $currentEnsemble?->short_name ?: __('Ensemble'), 'icon' => 'user-group', 'route' => 'ensemble', 'current' => request()->routeIs('ensemble*') && ! $onOwnProfile, 'show' => $currentEnsemble !== null],
-                        ['label' => __('Events'), 'icon' => 'calendar-days', 'route' => 'events', 'current' => request()->routeIs('events*'), 'show' => $currentEnsemble !== null],
+                        ['label' => $currentEnsemble?->short_name ?: __('Ensemble'), 'icon' => 'user-group', 'route' => 'ensemble', 'current' => (request()->routeIs('ensemble*') || request()->routeIs('events*')) && ! $onOwnProfile, 'show' => $currentEnsemble !== null],
                     ];
                 @endphp
 
