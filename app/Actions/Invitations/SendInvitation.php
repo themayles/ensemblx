@@ -39,10 +39,10 @@ class SendInvitation
                 ->first();
 
             $again = $invitation !== null;
-            $invitation ??= new Invitation(['ensemble_id' => $ensemble->id]);
+            $invitation ??= new Invitation;
+            $invitation->ensemble()->associate($ensemble);
 
             $invitation->fill([
-                'ensemble_id' => $ensemble->id,
                 'invited_by' => $inviter->id,
                 'first_name' => trim($firstName),
                 'last_name' => trim($lastName),
