@@ -26,6 +26,21 @@ class Membership extends Pivot
     public $incrementing = true;
 
     /**
+     * Keep the ensemble's All Members group up to date as people join
+     * or their role changes. Leaving the ensemble removes them by cascade.
+     */
+    protected static function booted(): void
+    {
+        static::created(fn (Membership $membership) => Group::syncAllMembers($membership));
+
+        static::updated(function (Membership $membership) {
+            if ($membership->wasChanged('role')) {
+                Group::syncAllMembers($membership);
+            }
+        });
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array

@@ -89,6 +89,10 @@ new #[Title('Groups')] class extends Component {
                                     {{ trans_choice('{0} Nobody yet|{1} 1 person|[2,*] :count people', $group->memberships_count) }}
                                 </flux:badge>
 
+                                @if ($group->is_all_members)
+                                    <flux:badge size="sm" color="orange" icon="sparkles" data-test="automatic-badge">{{ __('Automatic') }}</flux:badge>
+                                @endif
+
                                 @unless ($group->is_public)
                                     <flux:badge size="sm" color="amber" icon="lock-closed" data-test="private-badge">{{ __('Private') }}</flux:badge>
                                 @endunless

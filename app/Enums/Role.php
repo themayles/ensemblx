@@ -56,4 +56,12 @@ enum Role: string
     {
         return $this === self::Admin;
     }
+
+    /**
+     * Everyone except guests is in an ensemble's All Members group.
+     */
+    public function belongsInAllMembers(): bool
+    {
+        return $this !== self::Guest;
+    }
 }

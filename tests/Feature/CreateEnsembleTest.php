@@ -3,6 +3,7 @@
 use App\Enums\EnsembleType;
 use App\Enums\Role;
 use App\Models\Ensemble;
+use App\Models\Group;
 use App\Models\Membership;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -153,12 +154,12 @@ test('starting an ensemble is written to the audit trail', function () {
 
     $activities = Activity::query()->orderBy('id')->get();
 
-    expect($activities)->toHaveCount(2)
+    expect($activities)->toHaveCount(3)
         ->and($activities->pluck('log_name')->unique()->all())->toBe(['ensembles'])
         ->and($activities->pluck('event')->unique()->all())->toBe(['created'])
         ->and($activities->every(fn (Activity $activity) => $activity->causer?->is($user)))->toBeTrue();
 
-    [$created, $joined] = $activities->all();
+    [$created, $joined, $allMembers] = $activities->all();
 
     expect($created->description)->toBe('Created the ensemble')
         ->and($created->subject->is($ensemble))->toBeTrue()
@@ -170,6 +171,9 @@ test('starting an ensemble is written to the audit trail', function () {
         ->and($joined->subject_type)->toBe(Membership::class)
         ->and($joined->subject_id)->toBe($membership->id)
         ->and($joined->getProperty('role'))->toBe('admin');
+
+    expect($allMembers->description)->toBe('Started the All Members group')
+        ->and($allMembers->subject->is(Group::sole()))->toBeTrue();
 });
 
 test('each detail is needed', function (string $field) {
