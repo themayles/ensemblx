@@ -157,6 +157,25 @@ test('there is no banner normally', function () {
         ->assertDontSee('data-test="impersonation-banner"', false);
 });
 
+test('the app opens with the banner even for a member who has not verified their email', function () {
+    $ensemble = Ensemble::factory()->create();
+    $member = impersonationJoins($ensemble, Role::Member, ['email_verified_at' => null]);
+
+    $this->actingAs($member)
+        ->withSession(impersonationSession(User::factory()->superAdmin()->create(), $ensemble))
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('data-test="impersonation-banner"', false);
+});
+
+test('members who have not verified their email are still asked to, normally', function () {
+    $member = impersonationJoins(Ensemble::factory()->create(), Role::Member, ['email_verified_at' => null]);
+
+    $this->actingAs($member)
+        ->get(route('dashboard'))
+        ->assertRedirect(route('verification.notice'));
+});
+
 // Stopping
 
 test('Stop takes the super admin back to their own account and the ensemble page, and it is logged', function () {
