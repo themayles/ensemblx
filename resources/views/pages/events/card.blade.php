@@ -2,18 +2,18 @@
 <div
     wire:key="event-{{ $event->id }}"
     @class([
-        'relative flex items-start gap-5 rounded-2xl border border-zinc-200/70 bg-white p-6 shadow-sm transition hover:border-accent hover:shadow dark:border-zinc-700 dark:bg-zinc-800',
+        'relative grid grid-cols-[auto_minmax(0,1fr)] items-start gap-4 rounded-2xl border border-zinc-200/70 bg-white p-4 shadow-sm transition hover:border-accent hover:shadow sm:gap-x-5 sm:p-6 dark:border-zinc-700 dark:bg-zinc-800',
         'opacity-70' => $event->isCancelled(),
     ])
     data-test="event"
 >
-    <div class="w-16 shrink-0 rounded-xl bg-accent/10 py-2 text-center text-accent-content">
+    <div class="w-14 rounded-xl bg-accent/10 py-2 text-center text-accent-content sm:w-16">
         <div class="text-xs font-semibold uppercase tracking-wide">{{ $event->date->format('D') }}</div>
         <div class="text-2xl font-black leading-tight">{{ $event->date->format('j') }}</div>
         <div class="text-xs font-semibold uppercase tracking-wide">{{ $event->date->format('M') }}</div>
     </div>
 
-    <div class="min-w-0 flex-1">
+    <div class="min-w-0">
         <a href="{{ route('events.show', $event) }}" wire:navigate class="after:absolute after:inset-0 after:rounded-2xl" data-test="event-link">
             <flux:heading size="lg" level="3" @class(['font-bold!', 'line-through' => $event->isCancelled()])>{{ $event->title }}</flux:heading>
         </a>
@@ -41,11 +41,12 @@
                 </flux:badge>
             @endif
         </div>
-
-        @if ($canAnswer)
-            <div class="relative z-10 mt-4">
-                @include('pages.events.answer-buttons', ['mine' => $mine, 'action' => 'answer('.$event->id.', '])
-            </div>
-        @endif
     </div>
+
+    @if ($canAnswer)
+        {{-- Full width under the date on a phone; under the details on bigger screens. --}}
+        <div class="relative z-10 col-span-2 sm:col-span-1 sm:col-start-2 sm:-mt-1" data-test="card-answer">
+            @include('pages.events.answer-buttons', ['mine' => $mine, 'action' => 'answer('.$event->id.', '])
+        </div>
+    @endif
 </div>
