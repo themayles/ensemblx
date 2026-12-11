@@ -392,6 +392,45 @@ test('the logo must be a picture of 2 MB or less', function (UploadedFile $file,
     'too big' => [fn () => UploadedFile::fake()->image('huge.png')->size(3000), 'max'],
 ]);
 
+test('the logo picker is a clear button, not a bare file box', function () {
+    $ensemble = Ensemble::factory()->create();
+    $admin = settingsPerson($ensemble, Role::Admin);
+
+    $this->actingAs($admin)
+        ->get(route('ensemble.settings'))
+        ->assertSee('data-test="choose-logo-button"', false)
+        ->assertSee('Upload a logo');
+
+    $ensemble->update(['logo_path' => 'logos/ours.png']);
+
+    $this->get(route('ensemble.settings'))->assertSee('Change logo');
+});
+
+test('a logo problem is explained as soon as it is picked', function (UploadedFile $file, string $message) {
+    Storage::fake('public');
+    $ensemble = Ensemble::factory()->create();
+
+    Livewire::actingAs(settingsPerson($ensemble, Role::Admin))
+        ->test('pages::ensemble.settings')
+        ->set('logo', $file)
+        ->assertHasErrors('logo')
+        ->assertSee($message);
+})->with([
+    'too big' => fn () => [UploadedFile::fake()->image('huge.png')->size(3000), 'That logo is too big. Please pick one under 2 MB.'],
+    'wrong kind' => fn () => [UploadedFile::fake()->image('logo.gif'), 'Please pick a PNG, JPG or WebP logo.'],
+]);
+
+test('a good logo is ready to save', function () {
+    Storage::fake('public');
+    $ensemble = Ensemble::factory()->create();
+
+    Livewire::actingAs(settingsPerson($ensemble, Role::Admin))
+        ->test('pages::ensemble.settings')
+        ->set('logo', UploadedFile::fake()->image('logo.png'))
+        ->assertHasNoErrors()
+        ->assertSee('Press Save to keep it.');
+});
+
 test('moderators see which people are admins under the read only note', function () {
     $ensemble = Ensemble::factory()->create();
     settingsPerson($ensemble, Role::Admin, ['first_name' => 'Zoe', 'last_name' => 'Admin']);

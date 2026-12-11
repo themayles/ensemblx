@@ -42,6 +42,23 @@ enum Role: string
     }
 
     /**
+     * Admins and moderators add events, change them and choose who they are for.
+     * Changing the status to Cancelled is how a moderator calls one off.
+     */
+    public function canEditEvents(): bool
+    {
+        return in_array($this, [self::Admin, self::Moderator], true);
+    }
+
+    /**
+     * Only admins delete events.
+     */
+    public function canDeleteEvents(): bool
+    {
+        return $this === self::Admin;
+    }
+
+    /**
      * Admins and moderators see the ensemble's settings.
      */
     public function canViewSettings(): bool
