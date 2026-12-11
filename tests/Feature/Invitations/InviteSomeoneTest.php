@@ -39,7 +39,7 @@ function ensembleToInviteTo(): Ensemble
 
 function fillInvite(string $email = 'jamie@example.com', string $role = 'member', array $groups = [])
 {
-    return Livewire::test('pages::ensemble.invite')
+    return Livewire::test('pages::admin.invite')
         ->set('first_name', 'Jamie')
         ->set('last_name', 'Nguyen')
         ->set('email', $email)
@@ -47,18 +47,18 @@ function fillInvite(string $email = 'jamie@example.com', string $role = 'member'
         ->set('groups', $groups);
 }
 
-test('the invite page lives under /app in the Ensemble section', function () {
-    expect(route('ensemble.members.invite', absolute: false))->toBe('/app/ensemble/members/invite');
+test('the invite page lives under /app/admin with the invitations', function () {
+    expect(route('admin.invite', absolute: false))->toBe('/app/admin/members/invite');
 });
 
 test('admins and moderators see the invite button and page', function (Role $role) {
     $ensemble = ensembleToInviteTo();
 
     $this->actingAs(inviterIn($ensemble, $role))
-        ->get(route('ensemble.members'))
+        ->get(route('admin.invitations'))
         ->assertSee('data-test="invite-button"', false);
 
-    $this->get(route('ensemble.members.invite'))->assertOk()->assertSee('Invite a member');
+    $this->get(route('admin.invite'))->assertOk()->assertSee('Invite a member');
 })->with([Role::Admin, Role::Moderator]);
 
 test('members and guests cannot invite', function (Role $role) {
@@ -68,11 +68,13 @@ test('members and guests cannot invite', function (Role $role) {
         ->get(route('ensemble.members'))
         ->assertDontSee('data-test="invite-button"', false);
 
-    $this->get(route('ensemble.members.invite'))->assertNotFound();
+    $this->get(route('admin.invitations'))->assertNotFound();
+
+    $this->get(route('admin.invite'))->assertNotFound();
 })->with([Role::Member, Role::Guest]);
 
 test('people who are not logged in are sent to log in', function () {
-    $this->get(route('ensemble.members.invite'))->assertRedirect(route('login'));
+    $this->get(route('admin.invite'))->assertRedirect(route('login'));
 });
 
 test('an admin invites someone, who gets an email with a link', function () {
@@ -122,7 +124,7 @@ test('the inviter picks the groups the person will join', function () {
     $elsewhere = Group::factory()->create(['name' => 'Trumpets']);
     $this->actingAs(inviterIn($ensemble, Role::Moderator));
 
-    $this->get(route('ensemble.members.invite'))
+    $this->get(route('admin.invite'))
         ->assertSeeInOrder(['Committee', 'Saxophones'])
         ->assertDontSee('Trumpets');
 
@@ -138,7 +140,7 @@ test('All Members is not offered, because it fills itself', function () {
 
     $allMembers = $ensemble->groups()->where('is_all_members', true)->sole();
 
-    expect(Livewire::test('pages::ensemble.invite')->instance()->groupOptions()->pluck('name')->all())
+    expect(Livewire::test('pages::admin.invite')->instance()->groupOptions()->pluck('name')->all())
         ->toBe(['Saxophones']);
 
     fillInvite(groups: [(string) $allMembers->id])->call('send');
@@ -170,7 +172,7 @@ test('a moderator is not offered the admin role', function () {
     $ensemble = ensembleToInviteTo();
     $this->actingAs(inviterIn($ensemble, Role::Moderator));
 
-    expect(Livewire::test('pages::ensemble.invite')->instance()->roles())
+    expect(Livewire::test('pages::admin.invite')->instance()->roles())
         ->toBe([Role::Moderator, Role::Member, Role::Guest]);
 });
 
@@ -178,7 +180,7 @@ test('names, a real email and a role are needed', function () {
     $ensemble = ensembleToInviteTo();
     $this->actingAs(inviterIn($ensemble));
 
-    Livewire::test('pages::ensemble.invite')
+    Livewire::test('pages::admin.invite')
         ->set('email', 'not an email')
         ->set('role', 'boss')
         ->call('send')
