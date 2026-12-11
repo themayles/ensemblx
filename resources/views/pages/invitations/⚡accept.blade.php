@@ -2,6 +2,7 @@
 
 use App\Actions\Invitations\AcceptInvitation;
 use App\Concerns\PasswordValidationRules;
+use App\Enums\InvitationStatus;
 use App\Models\Invitation;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
@@ -32,7 +33,7 @@ new #[Layout('layouts::auth')] #[Title('Join your ensemble')] class extends Comp
         $this->first_name = $this->invitation->first_name;
         $this->last_name = $this->invitation->last_name;
 
-        if (! $this->invitation->isExpired() && $this->existingUser !== null && ! Auth::check()) {
+        if ($this->invitation->isOpen() && $this->existingUser !== null && ! Auth::check()) {
             redirect()->setIntendedUrl(route('invitations.accept', $token));
 
             $this->redirectRoute('login');
@@ -40,7 +41,7 @@ new #[Layout('layouts::auth')] #[Title('Join your ensemble')] class extends Comp
     }
 
     /**
-     * The invitation for this link. A wrong or used link is "not found".
+     * The invitation for this link. A wrong link is "not found".
      */
     #[Computed]
     public function invitation(): Invitation
@@ -64,7 +65,7 @@ new #[Layout('layouts::auth')] #[Title('Join your ensemble')] class extends Comp
     {
         $invitation = $this->invitation;
 
-        abort_if($invitation->isExpired(), 410);
+        abort_unless($invitation->isOpen(), 410);
 
         $user = Auth::user();
 
@@ -82,7 +83,7 @@ new #[Layout('layouts::auth')] #[Title('Join your ensemble')] class extends Comp
     {
         $invitation = $this->invitation;
 
-        abort_if($invitation->isExpired(), 410);
+        abort_unless($invitation->isOpen(), 410);
         abort_if(Auth::check() || $this->existingUser !== null, 403);
 
         $validated = $this->validate([
@@ -117,7 +118,20 @@ new #[Layout('layouts::auth')] #[Title('Join your ensemble')] class extends Comp
             : __('You have been invited to join as :role.', ['role' => mb_strtolower($invitation->role->label())])"
     />
 
-    @if ($invitation->isExpired())
+    @if ($invitation->currentStatus() === InvitationStatus::Accepted)
+        <flux:text class="text-center" data-test="invitation-accepted">
+            {{ __('This invitation has already been used.') }}
+        </flux:text>
+        <flux:button :href="route('dashboard')" variant="primary" class="w-full">{{ __('Go to ensemblx') }}</flux:button>
+    @elseif ($invitation->currentStatus() === InvitationStatus::Cancelled)
+        <flux:text class="text-center" data-test="invitation-cancelled">
+            {{ __('This invitation was cancelled. Ask whoever invited you if you think that\'s a mistake.') }}
+        </flux:text>
+    @elseif ($invitation->currentStatus() === InvitationStatus::Declined)
+        <flux:text class="text-center" data-test="invitation-declined">
+            {{ __('You said no to this invitation. Ask whoever invited you to send it again if you change your mind.') }}
+        </flux:text>
+    @elseif ($invitation->currentStatus() === InvitationStatus::TimedOut)
         <flux:text class="text-center" data-test="invitation-expired">
             {{ __('This link has run out. Ask whoever invited you to send a new one.') }}
         </flux:text>

@@ -19,6 +19,7 @@ return new class extends Migration
             $table->string('last_name');
             $table->string('email');
             $table->string('role');
+            $table->string('status')->default('pending');
             $table->string('token', 64)->unique();
             $table->timestamp('expires_at');
             $table->timestamps();

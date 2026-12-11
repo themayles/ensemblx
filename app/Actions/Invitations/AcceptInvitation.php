@@ -2,6 +2,7 @@
 
 namespace App\Actions\Invitations;
 
+use App\Enums\InvitationStatus;
 use App\Models\Invitation;
 use App\Models\Membership;
 use App\Models\User;
@@ -14,7 +15,7 @@ class AcceptInvitation
 {
     /**
      * Add the person to the ensemble with the invited role and groups,
-     * make it the ensemble they are looking at, then use up the invitation.
+     * make it the ensemble they are looking at, then mark the invitation accepted.
      * Someone already in the ensemble keeps their place as it is.
      */
     public function accept(Invitation $invitation, User $user): void
@@ -49,7 +50,7 @@ class AcceptInvitation
 
             $user->switchEnsemble($ensemble);
 
-            $invitation->delete();
+            $invitation->update(['status' => InvitationStatus::Accepted]);
         });
     }
 

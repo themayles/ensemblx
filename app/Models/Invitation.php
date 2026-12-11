@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\InvitationStatus;
 use App\Enums\Role;
 use Database\Factories\InvitationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -15,6 +16,7 @@ use Illuminate\Support\Carbon;
 /**
  * An emailed invitation to join an ensemble. Only a hash of the token is
  * kept; the plain token only ever exists in the emailed link.
+ * Invitations are kept once used, so the ensemble has a history of them.
  *
  * @property int $id
  * @property int $ensemble_id
@@ -24,6 +26,7 @@ use Illuminate\Support\Carbon;
  * @property-read string $name
  * @property string $email
  * @property Role $role
+ * @property InvitationStatus $status
  * @property string $token
  * @property Carbon $expires_at
  * @property Carbon|null $created_at
@@ -31,7 +34,7 @@ use Illuminate\Support\Carbon;
  * @property-read Ensemble $ensemble
  * @property-read User|null $inviter
  */
-#[Fillable(['first_name', 'last_name', 'email', 'role', 'token', 'expires_at', 'invited_by'])]
+#[Fillable(['first_name', 'last_name', 'email', 'role', 'status', 'token', 'expires_at', 'invited_by'])]
 class Invitation extends Model
 {
     /** @use HasFactory<InvitationFactory> */
@@ -43,12 +46,20 @@ class Invitation extends Model
     public const int VALID_DAYS = 7;
 
     /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'status' => 'pending',
+    ];
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
     {
         return [
             'role' => Role::class,
+            'status' => InvitationStatus::class,
             'expires_at' => 'datetime',
         ];
     }
@@ -113,6 +124,26 @@ class Invitation extends Model
     public function isExpired(): bool
     {
         return $this->expires_at->isPast();
+    }
+
+    /**
+     * Where the invitation is up to, counting a pending one that has run out as timed out.
+     */
+    public function currentStatus(): InvitationStatus
+    {
+        if ($this->status === InvitationStatus::Pending && $this->isExpired()) {
+            return InvitationStatus::TimedOut;
+        }
+
+        return $this->status;
+    }
+
+    /**
+     * Whether the link can still be used to join.
+     */
+    public function isOpen(): bool
+    {
+        return $this->currentStatus() === InvitationStatus::Pending;
     }
 
     /**

@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\InvitationStatus;
 use App\Enums\Role;
 use App\Models\Ensemble;
 use App\Models\Group;
@@ -206,20 +207,46 @@ test('someone with an account in another ensemble can be invited', function () {
     expect(Invitation::count())->toBe(1);
 });
 
-test('inviting the same email again replaces the old invitation', function () {
+test('inviting the same email again updates the pending invitation with a fresh link', function () {
     $ensemble = ensembleToInviteTo();
     $this->actingAs(inviterIn($ensemble));
 
     fillInvite()->call('send');
     $first = Invitation::sole();
+    $this->travel(2)->days();
 
     fillInvite(role: 'guest')->call('send');
 
-    expect(Invitation::count())->toBe(1)
-        ->and(Invitation::find($first->id))->toBeNull()
-        ->and(Invitation::sole()->role)->toBe(Role::Guest);
-
+    $invitation = Invitation::sole();
+    $links = [];
     Notification::assertSentTimes(InvitedToEnsemble::class, 2);
+    Notification::assertSentTo(new AnonymousNotifiable, InvitedToEnsemble::class, function (InvitedToEnsemble $notification) use (&$links) {
+        $links[] = $notification->url();
+
+        return true;
+    });
+
+    expect($invitation->id)->toBe($first->id)
+        ->and($invitation->role)->toBe(Role::Guest)
+        ->and($invitation->token)->not->toBe($first->token)
+        ->and($invitation->expires_at->isSameDay(now()->addDays(7)))->toBeTrue()
+        ->and(Invitation::findByToken(basename($links[0])))->toBeNull()
+        ->and(Invitation::findByToken(basename($links[1]))?->is($invitation))->toBeTrue();
+});
+
+test('inviting again after an earlier invitation was used starts a new one', function () {
+    $ensemble = ensembleToInviteTo();
+    $this->actingAs(inviterIn($ensemble));
+    Invitation::factory()->create([
+        'ensemble_id' => $ensemble->id,
+        'email' => 'jamie@example.com',
+        'status' => InvitationStatus::Cancelled,
+    ]);
+
+    fillInvite()->call('send');
+
+    expect(Invitation::count())->toBe(2)
+        ->and(Invitation::latest('id')->first()->status)->toBe(InvitationStatus::Pending);
 });
 
 test('the same email can be invited to two different ensembles', function () {

@@ -2,6 +2,7 @@
 
 namespace App\Actions\Invitations;
 
+use App\Enums\InvitationStatus;
 use App\Enums\Role;
 use App\Models\Ensemble;
 use App\Models\Invitation;
@@ -17,8 +18,9 @@ use Illuminate\Support\Str;
 class SendInvitation
 {
     /**
-     * Make the invitation and email its link. An earlier invitation to the
-     * same email for the same ensemble is replaced, so only the newest link works.
+     * Make the invitation and email its link. If the same email already has
+     * a pending invitation to this ensemble, that one is updated and sent
+     * again with a fresh link, so only the newest link works.
      * Only groups in this ensemble are kept; All Members fills itself.
      *
      * @param  array<int, int>  $groupIds
@@ -29,23 +31,27 @@ class SendInvitation
         $email = Str::lower(trim($email));
 
         $invitation = DB::transaction(function () use ($ensemble, $inviter, $firstName, $lastName, $email, $role, $groupIds, $token): Invitation {
-            $replaced = Invitation::query()
+            $invitation = Invitation::query()
                 ->where('ensemble_id', $ensemble->id)
                 ->where('email', $email)
-                ->get();
+                ->where('status', InvitationStatus::Pending)
+                ->latest('id')
+                ->first();
 
-            $replaced->each->delete();
+            $again = $invitation !== null;
+            $invitation ??= new Invitation(['ensemble_id' => $ensemble->id]);
 
-            $invitation = Invitation::create([
+            $invitation->fill([
                 'ensemble_id' => $ensemble->id,
                 'invited_by' => $inviter->id,
                 'first_name' => trim($firstName),
                 'last_name' => trim($lastName),
                 'email' => $email,
                 'role' => $role,
+                'status' => InvitationStatus::Pending,
                 'token' => Invitation::hashToken($token),
                 'expires_at' => now()->addDays(Invitation::VALID_DAYS),
-            ]);
+            ])->save();
 
             $groupIds = $ensemble->groups()
                 ->where('is_all_members', false)
@@ -53,12 +59,12 @@ class SendInvitation
                 ->pluck('id')
                 ->all();
 
-            $invitation->groups()->attach($groupIds);
+            $invitation->groups()->sync($groupIds);
 
             activity('invitations')
                 ->performedOn($invitation)
                 ->causedBy($inviter)
-                ->event($replaced->isEmpty() ? 'created' : 'resent')
+                ->event($again ? 'resent' : 'created')
                 ->withProperties([
                     'ensemble_id' => $ensemble->id,
                     'first_name' => $invitation->first_name,
@@ -67,7 +73,7 @@ class SendInvitation
                     'role' => $role->value,
                     'group_ids' => $groupIds,
                 ])
-                ->log($replaced->isEmpty() ? 'Invited '.$invitation->name : 'Invited '.$invitation->name.' again');
+                ->log($again ? 'Invited '.$invitation->name.' again' : 'Invited '.$invitation->name);
 
             return $invitation;
         });

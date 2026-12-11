@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\InvitationStatus;
 use App\Enums\Role;
 use App\Models\Ensemble;
 use App\Models\Group;
@@ -91,7 +92,7 @@ test('a brand new person chooses a password and lands in the ensemble, not a new
         ->and($user->ensembles()->count())->toBe(1)
         ->and($user->currentEnsemble()->is($ensemble))->toBeTrue()
         ->and(Ensemble::count())->toBe(1)
-        ->and(Invitation::count())->toBe(0);
+        ->and(Invitation::sole()->status)->toBe(InvitationStatus::Accepted);
 
     $this->assertAuthenticatedAs($user);
 });
@@ -189,7 +190,7 @@ test('someone with an account presses Join and that ensemble becomes the one the
         ->and(invitedMembership($user, $own)->role)->toBe(Role::Admin)
         ->and($user->fresh()->currentEnsemble()->is($ensemble))->toBeTrue()
         ->and(User::where('email', 'jamie@example.com')->count())->toBe(1)
-        ->and(Invitation::count())->toBe(0);
+        ->and(Invitation::sole()->status)->toBe(InvitationStatus::Accepted);
 });
 
 test('someone with an account cannot take it over by setting a password', function () {
@@ -237,7 +238,7 @@ test('someone already in the ensemble just goes home, with their place unchanged
         ->assertRedirect(route('dashboard'));
 
     expect(invitedMembership($user, $ensemble)->role)->toBe(Role::Moderator)
-        ->and(Invitation::count())->toBe(0);
+        ->and(Invitation::sole()->status)->toBe(InvitationStatus::Accepted);
 });
 
 test('an expired link cannot be used', function () {
@@ -260,7 +261,7 @@ test('an expired link cannot be used', function () {
     expect(User::where('email', 'jamie@example.com')->exists())->toBeFalse();
 });
 
-test('a link only works once', function () {
+test('a link only works once, and the invitation is kept as accepted', function () {
     openInvitation(invitingEnsemble());
 
     Livewire::test('pages::invitations.accept', ['token' => 'plain-token'])
@@ -270,7 +271,41 @@ test('a link only works once', function () {
 
     auth()->logout();
 
-    $this->get(route('invitations.accept', 'plain-token'))->assertNotFound();
+    $this->get(route('invitations.accept', 'plain-token'))
+        ->assertOk()
+        ->assertSee('This invitation has already been used.');
+
+    Livewire::test('pages::invitations.accept', ['token' => 'plain-token'])
+        ->set('password', 'password')
+        ->set('password_confirmation', 'password')
+        ->call('register')
+        ->assertStatus(410);
+
+    expect(User::where('email', 'jamie@example.com')->count())->toBe(1);
+});
+
+test('a cancelled invitation cannot be used', function () {
+    openInvitation(invitingEnsemble(), ['status' => InvitationStatus::Cancelled]);
+
+    $this->get(route('invitations.accept', 'plain-token'))
+        ->assertOk()
+        ->assertSee('This invitation was cancelled.');
+
+    Livewire::test('pages::invitations.accept', ['token' => 'plain-token'])
+        ->set('password', 'password')
+        ->set('password_confirmation', 'password')
+        ->call('register')
+        ->assertStatus(410);
+
+    expect(User::where('email', 'jamie@example.com')->exists())->toBeFalse();
+});
+
+test('an invitation that has run out counts as timed out', function () {
+    $invitation = openInvitation(invitingEnsemble(), ['expires_at' => now()->subMinute()]);
+
+    expect($invitation->status)->toBe(InvitationStatus::Pending)
+        ->and($invitation->currentStatus())->toBe(InvitationStatus::TimedOut)
+        ->and($invitation->isOpen())->toBeFalse();
 });
 
 test('joining is written to the activity log', function () {
