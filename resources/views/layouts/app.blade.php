@@ -11,7 +11,7 @@
                 <div class="flex items-center gap-4">
                     @php
                         $currentEnsemble = auth()->user()->currentEnsemble();
-                        $myEnsembles = auth()->user()->ensembles()->orderBy('name')->get();
+                        $myEnsembles = auth()->user()->openEnsembles()->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values();
                     @endphp
 
                     @if ($currentEnsemble?->logo_path)

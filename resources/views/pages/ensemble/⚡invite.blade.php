@@ -22,6 +22,7 @@ new #[Title('Invite a member')] class extends Component {
     public string $last_name = '';
     public string $email = '';
     public string $role = 'member';
+    public string $access_until = '';
 
     /** @var array<int, string> Ids of the groups ticked. */
     public array $groups = [];
@@ -66,6 +67,7 @@ new #[Title('Invite a member')] class extends Component {
         $this->last_name = $invitation->last_name;
         $this->email = $invitation->email;
         $this->role = $invitation->role->value;
+        $this->access_until = $invitation->access_until?->toDateString() ?? '';
         $this->groups = $invitation->groups()->pluck('groups.id')->map(fn ($id) => (string) $id)->all();
     }
 
@@ -134,12 +136,14 @@ new #[Title('Invite a member')] class extends Component {
                 },
             ],
             'role' => ['required', Rule::in(array_map(fn (Role $role) => $role->value, $this->roles))],
+            'access_until' => ['exclude_unless:role,guest', 'nullable', 'date', 'after_or_equal:'.now($ensemble->timezone)->toDateString()],
             'groups' => ['array'],
             'groups.*' => ['integer'],
         ], attributes: [
             'first_name' => __('first name'),
             'last_name' => __('last name'),
             'email' => __('email address'),
+            'access_until' => __('last day'),
         ]);
 
         $invitation = $sender->send(
@@ -150,6 +154,7 @@ new #[Title('Invite a member')] class extends Component {
             $validated['email'],
             Role::from($validated['role']),
             array_map('intval', $validated['groups']),
+            $validated['access_until'] ?? null,
             $this->resending,
         );
 
@@ -162,7 +167,7 @@ new #[Title('Invite a member')] class extends Component {
 
         Flux::toast(variant: 'success', text: __('Invitation sent to :name.', ['name' => $invitation->name]));
 
-        $this->reset('first_name', 'last_name', 'email', 'role', 'groups');
+        $this->reset('first_name', 'last_name', 'email', 'role', 'access_until', 'groups');
     }
 }; ?>
 
@@ -182,11 +187,21 @@ new #[Title('Invite a member')] class extends Component {
 
                 <flux:input wire:model="email" :label="__('Email address')" type="email" required placeholder="email@example.com" />
 
-                <flux:select wire:model="role" :label="__('Role')" data-test="role">
+                <flux:select wire:model.live="role" :label="__('Role')" data-test="role">
                     @foreach ($this->roles as $option)
                         <flux:select.option :value="$option->value">{{ $option->label() }}</flux:select.option>
                     @endforeach
                 </flux:select>
+
+                @if ($role === 'guest')
+                    <flux:input
+                        wire:model="access_until"
+                        :label="__('Last day (optional)')"
+                        :description="__('After this day they stay on the list but can\'t get in. Leave it empty if there is no end date.')"
+                        type="date"
+                        data-test="access-until"
+                    />
+                @endif
 
                 @if ($this->groupOptions->isNotEmpty())
                     <flux:checkbox.group

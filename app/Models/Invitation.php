@@ -27,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property-read string $name
  * @property string $email
  * @property Role $role
+ * @property CarbonInterface|null $access_until
  * @property InvitationStatus $status
  * @property string $token
  * @property Carbon $expires_at
@@ -35,7 +36,7 @@ use Illuminate\Support\Carbon;
  * @property-read Ensemble $ensemble
  * @property-read User|null $inviter
  */
-#[Fillable(['first_name', 'last_name', 'email', 'role', 'status', 'token', 'expires_at', 'invited_by'])]
+#[Fillable(['first_name', 'last_name', 'email', 'role', 'access_until', 'status', 'token', 'expires_at', 'invited_by'])]
 class Invitation extends Model
 {
     /** @use HasFactory<InvitationFactory> */
@@ -60,6 +61,7 @@ class Invitation extends Model
     {
         return [
             'role' => Role::class,
+            'access_until' => 'date',
             'status' => InvitationStatus::class,
             'expires_at' => 'datetime',
         ];

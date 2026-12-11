@@ -23,20 +23,21 @@ class SendInvitation
      * already has a pending invitation to this ensemble, that one is.
      * Any other pending invitation to the same email is cancelled, so only
      * the newest link works. Only groups in this ensemble are kept;
-     * All Members fills itself.
+     * All Members fills itself. Only a guest keeps a last day.
      *
      * @param  array<int, int>  $groupIds
      */
-    public function send(Ensemble $ensemble, User $inviter, string $firstName, string $lastName, string $email, Role $role, array $groupIds = [], ?Invitation $resend = null): Invitation
+    public function send(Ensemble $ensemble, User $inviter, string $firstName, string $lastName, string $email, Role $role, array $groupIds = [], ?string $accessUntil = null, ?Invitation $resend = null): Invitation
     {
         if ($resend !== null && ($resend->ensemble_id !== $ensemble->id || $resend->status === InvitationStatus::Accepted)) {
             $resend = null;
         }
 
         $token = Str::random(40);
+        $accessUntil = $role === Role::Guest && filled($accessUntil) ? $accessUntil : null;
         $email = Str::lower(trim($email));
 
-        $invitation = DB::transaction(function () use ($ensemble, $inviter, $firstName, $lastName, $email, $role, $groupIds, $token, $resend): Invitation {
+        $invitation = DB::transaction(function () use ($ensemble, $inviter, $firstName, $lastName, $email, $role, $groupIds, $token, $resend, $accessUntil): Invitation {
             $invitation = $resend ?? Invitation::query()
                 ->where('ensemble_id', $ensemble->id)
                 ->where('email', $email)
@@ -54,6 +55,7 @@ class SendInvitation
                 'last_name' => trim($lastName),
                 'email' => $email,
                 'role' => $role,
+                'access_until' => $accessUntil,
                 'status' => InvitationStatus::Pending,
                 'token' => Invitation::hashToken($token),
                 'expires_at' => now()->addDays(Invitation::VALID_DAYS),
@@ -84,6 +86,7 @@ class SendInvitation
                     'last_name' => $invitation->last_name,
                     'email' => $email,
                     'role' => $role->value,
+                    'access_until' => $accessUntil,
                     'group_ids' => $groupIds,
                 ])
                 ->log($again ? 'Invited '.$invitation->name.' again' : 'Invited '.$invitation->name);

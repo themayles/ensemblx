@@ -8,6 +8,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -84,7 +85,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->belongsToMany(Ensemble::class)
             ->using(Membership::class)
             ->as('membership')
-            ->withPivot('id', 'role')
+            ->withPivot('id', 'role', 'access_until')
             ->withTimestamps();
     }
 
@@ -95,18 +96,38 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
      */
     public function currentEnsemble(): ?Ensemble
     {
+        $ensembles = $this->openEnsembles();
+
         if ($this->current_ensemble_id !== null) {
-            $picked = $this->ensembles()->whereKey($this->current_ensemble_id)->first();
+            $picked = $ensembles->firstWhere('id', $this->current_ensemble_id);
 
             if ($picked !== null) {
                 return $picked;
             }
         }
 
+        return $ensembles->first();
+    }
+
+    /**
+     * The ensembles this person can open, newest joined first.
+     * A guest whose last day has passed stays in the ensemble but can't open it.
+     *
+     * @return Collection<int, Ensemble>
+     */
+    public function openEnsembles(): Collection
+    {
         return $this->ensembles()
             ->orderByPivot('created_at', 'desc')
             ->orderByPivot('id', 'desc')
-            ->first();
+            ->get()
+            ->reject(function (Ensemble $ensemble): bool {
+                /** @var Membership $membership */
+                $membership = $ensemble->getRelation('membership');
+
+                return $membership->hasEnded($ensemble->timezone);
+            })
+            ->values();
     }
 
     /**
@@ -122,11 +143,11 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
     /**
      * Make an ensemble the one this person is looking at.
-     * Returns false, and changes nothing, if they do not belong to it.
+     * Returns false, and changes nothing, if they do not belong to it or can't open it.
      */
     public function switchEnsemble(Ensemble $ensemble): bool
     {
-        if (! $this->ensembles()->whereKey($ensemble->id)->exists()) {
+        if (! $this->openEnsembles()->contains('id', $ensemble->id)) {
             return false;
         }
 
