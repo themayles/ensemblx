@@ -28,9 +28,11 @@ class UpdateProfile
         $values = array_map(fn (?string $value) => filled($value) ? trim($value) : null, $values);
 
         if ($instruments !== null) {
-            $instruments = array_values(array_unique($instruments, SORT_REGULAR));
+            // Keep them in the order of the list, so the fallback below is predictable.
+            $instruments = array_values(array_filter(Instrument::cases(), fn (Instrument $i) => in_array($i, $instruments, true)));
 
             // The main instrument has to be one they play. With only one, that is the main one.
+            // Otherwise it falls back to the first one in the list.
             if ($primary === null || ! in_array($primary, $instruments, true)) {
                 $primary = $instruments[0] ?? null;
             }
