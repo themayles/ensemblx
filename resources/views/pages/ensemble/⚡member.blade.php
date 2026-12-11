@@ -148,5 +148,9 @@ new #[Title('Profile')] class extends Component {
                 </div>
             </div>
         </x-pages::ensemble.layout>
+
+        <p class="mt-6 text-center text-sm">
+            <a href="{{ route('ensemble.members') }}" wire:navigate class="text-zinc-500 underline-offset-4 hover:text-zinc-800 hover:underline dark:text-zinc-400 dark:hover:text-white" data-test="back-to-members">{{ __('Back to the members list.') }}</a>
+        </p>
     @endif
 </section>
