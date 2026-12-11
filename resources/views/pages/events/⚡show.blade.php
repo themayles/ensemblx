@@ -2,6 +2,7 @@
 
 use App\Actions\Events\AnswerEvent;
 use App\Actions\Events\EmailEvent;
+use App\Actions\Events\MarkAttendance;
 use App\Enums\EventAnswer;
 use App\Models\Event;
 use App\Models\Membership;
@@ -34,6 +35,10 @@ new #[Title('Event')] class extends Component {
         }
 
         $this->event = $event;
+
+        if (Gate::allows('markAttendance', $event)) {
+            $this->came = $event->attendees()->pluck('ensemble_user.id')->map(fn ($id) => (string) $id)->all();
+        }
     }
 
     /**
@@ -146,6 +151,56 @@ new #[Title('Event')] class extends Component {
         $this->emailed = app(EmailEvent::class)->handle($this->event, Auth::user());
 
         unset($this->waitingCount);
+    }
+    /** @var array<int, string> Membership ids ticked in "Who came?". */
+    public array $came = [];
+
+    /** How many came, after saving, to say so on screen. */
+    public ?int $cameSaved = null;
+
+    /**
+     * Everyone the event was for, A to Z, with their yes or no, for ticking who came.
+     *
+     * @return list<array{id: int, name: string, answer: ?EventAnswer}>
+     */
+    #[Computed]
+    public function register(): array
+    {
+        $replies = $this->event->replies()->get()->keyBy('membership_id');
+
+        return $this->event->invitedMemberships()
+            ->with('user')
+            ->get()
+            ->sortBy(fn (Membership $membership) => mb_strtolower($membership->user->name))
+            ->map(fn (Membership $membership) => [
+                'id' => $membership->id,
+                'name' => $membership->user->name,
+                'answer' => $replies->get($membership->id)?->answer,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Tick everyone who said yes, keeping anyone already ticked.
+     */
+    public function tickYes(): void
+    {
+        Gate::authorize('markAttendance', $this->event);
+
+        $yes = collect($this->register)
+            ->filter(fn (array $person) => $person['answer'] === EventAnswer::Yes)
+            ->map(fn (array $person) => (string) $person['id']);
+
+        $this->came = collect($this->came)->merge($yes)->unique()->values()->all();
+        $this->cameSaved = null;
+    }
+
+    public function saveAttendance(): void
+    {
+        Gate::authorize('markAttendance', $this->event);
+
+        $this->cameSaved = app(MarkAttendance::class)->handle($this->event, array_map('intval', $this->came), Auth::user());
     }
 }; ?>
 
@@ -285,6 +340,46 @@ new #[Title('Event')] class extends Component {
                 @endif
             </div>
         @endif
+    @endcan
+
+    @can('markAttendance', $event)
+        <div class="rounded-3xl border border-zinc-200/70 bg-white p-8 shadow-sm sm:p-10 dark:border-zinc-800 dark:bg-zinc-800" data-test="who-came">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <flux:heading size="xl" level="2" class="text-xl! font-extrabold! tracking-tight!">{{ __('Who came?') }}</flux:heading>
+                    <flux:text class="mt-1 text-base">{{ __('Tick everyone who turned up. Only admins and moderators see this.') }}</flux:text>
+                </div>
+                <flux:button size="sm" icon="check" wire:click="tickYes" data-test="tick-yes">{{ __('Tick everyone who said yes') }}</flux:button>
+            </div>
+
+            <form wire:submit="saveAttendance" class="mt-6">
+                <div class="space-y-3">
+                    @forelse ($this->register as $person)
+                        <div class="flex items-center justify-between gap-4" wire:key="came-{{ $person['id'] }}">
+                            <flux:checkbox wire:model="came" :value="(string) $person['id']" :label="$person['name']" data-test="came-person" />
+                            @if ($person['answer'] === \App\Enums\EventAnswer::Yes)
+                                <flux:badge size="sm" color="green">{{ __('Said yes') }}</flux:badge>
+                            @elseif ($person['answer'] === \App\Enums\EventAnswer::No)
+                                <flux:badge size="sm" color="red">{{ __('Said no') }}</flux:badge>
+                            @else
+                                <flux:badge size="sm" color="zinc">{{ __('No answer') }}</flux:badge>
+                            @endif
+                        </div>
+                    @empty
+                        <flux:text>{{ __('Nobody was down for this event.') }}</flux:text>
+                    @endforelse
+                </div>
+
+                <div class="mt-6 flex flex-wrap items-center gap-4">
+                    <flux:button type="submit" variant="primary" data-test="save-attendance">{{ __('Save who came') }}</flux:button>
+                    @if ($cameSaved !== null)
+                        <flux:text class="text-sm font-medium" data-test="attendance-saved">
+                            {{ trans_choice('{0} Saved. Nobody came.|{1} Saved. 1 person came.|[2,*] Saved. :count people came.', $cameSaved) }}
+                        </flux:text>
+                    @endif
+                </div>
+            </form>
+        </div>
     @endcan
 
     @can('viewAnswers', $event)

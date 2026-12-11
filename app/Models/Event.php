@@ -132,6 +132,26 @@ class Event extends Model
         return $this->replies()->where('membership_id', $membership->id)->first()?->answer;
     }
 
+    /**
+     * The people an admin or moderator marked as having come.
+     *
+     * @return BelongsToMany<Membership, $this>
+     */
+    public function attendees(): BelongsToMany
+    {
+        return $this->belongsToMany(Membership::class, 'event_attendances', 'event_id', 'membership_id')
+            ->withTimestamps();
+    }
+
+    /**
+     * Who came can be marked from the event's day on, unless it was cancelled.
+     */
+    public function canMarkAttendance(): bool
+    {
+        return ! $this->isCancelled()
+            && $this->date->toDateString() <= now($this->ensemble->timezone)->toDateString();
+    }
+
     public function isCancelled(): bool
     {
         return $this->status === EventStatus::Cancelled;
