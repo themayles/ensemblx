@@ -142,9 +142,9 @@ test('a blank field is left off the profile', function () {
 
     $this->actingAs($viewer)
         ->get(route('ensemble.members.show', $membership))
-        ->assertSee('data-test="profile-town"', false)
-        ->assertDontSee('data-test="profile-phone"', false)
-        ->assertDontSee('data-test="profile-fun_fact"', false);
+        ->assertSee('Ballarat')
+        ->assertDontSee('tel:', false)
+        ->assertDontSee('fun fact', false);
 });
 
 test('an empty profile says so in a friendly way', function () {
@@ -155,7 +155,7 @@ test('an empty profile says so in a friendly way', function () {
 
     $this->actingAs($viewer)
         ->get(route('ensemble.members.show', $membership))
-        ->assertSee('Kylie hasn&#039;t filled in their profile yet.', false);
+        ->assertSee('Kylie hasn&#039;t added much yet.', false);
 });
 
 test('the profile shows the person\'s own details for that ensemble only', function () {
@@ -407,13 +407,30 @@ test('your own profile heading says it is your profile in this ensemble only', f
     $this->actingAs($user)
         ->get(route('ensemble.members.show', $mine))
         ->assertSee('Your '.$ensemble->word().' profile')
-        ->assertSee('This is only for Bendigo Big Band.');
+        ->assertSee('This is how other members of Bendigo Big Band see you.')
+        ->assertDontSee('can be different');
 
     $this->get(route('member-profile.edit'))
         ->assertSee('Edit your '.$ensemble->word().' profile')
-        ->assertSee('This is only for Bendigo Big Band');
+        ->assertSee('This is how other members of Bendigo Big Band will see you.')
+        ->assertDontSee('can be different');
 
     $this->get(route('ensemble.members.show', $theirs))
         ->assertSee('Sam Lee')
         ->assertDontSee('Your '.$ensemble->word().' profile');
+});
+
+test('the note mentions other profiles only to someone in more than one ensemble', function () {
+    $ensemble = Ensemble::factory()->create();
+    $user = User::factory()->create();
+    $mine = profileMembership($user, $ensemble);
+    profileMembership($user, Ensemble::factory()->create());
+    $user->forceFill(['current_ensemble_id' => $ensemble->id])->save();
+
+    $this->actingAs($user)
+        ->get(route('ensemble.members.show', $mine))
+        ->assertSee('Your profile in any other '.$ensemble->word().' can be different.');
+
+    $this->get(route('member-profile.edit'))
+        ->assertSee('Your profile in any other '.$ensemble->word().' can be different.');
 });

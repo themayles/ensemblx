@@ -5,6 +5,7 @@ namespace App\Actions\Profiles;
 use App\Enums\Instrument;
 use App\Models\Membership;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
 class UpdateProfile
@@ -15,6 +16,7 @@ class UpdateProfile
      *
      * @param  array{phone: ?string, town: ?string, fun_fact: ?string}  $values
      * @param  list<Instrument>|null  $instruments  null leaves the instruments as they are
+     * @param  UploadedFile|null  $photo  a new photo; copying to all also copies the current photo
      */
     public function update(
         User $user,
@@ -24,6 +26,7 @@ class UpdateProfile
         ?array $instruments = null,
         ?Instrument $primary = null,
         ?string $instrumentOther = null,
+        ?UploadedFile $photo = null,
     ): void {
         $values = array_map(fn (?string $value) => filled($value) ? trim($value) : null, $values);
 
@@ -43,11 +46,20 @@ class UpdateProfile
                 : null;
         }
 
+        if ($photo !== null) {
+            $values['photo_path'] = $photo->store('photos', 'public');
+        } elseif ($everywhere) {
+            // Copied profiles share the same photo file.
+            $values['photo_path'] = $membership->photo_path;
+        }
+
+        $oldPhotos = [];
+
         $memberships = $everywhere
             ? Membership::where('user_id', $user->id)->orderBy('id')->get()
             : collect([$membership]);
 
-        DB::transaction(function () use ($user, $memberships, $values, $instruments) {
+        DB::transaction(function () use ($user, $memberships, $values, $instruments, &$oldPhotos) {
             foreach ($memberships as $each) {
                 $each->fill($values);
 
@@ -73,6 +85,10 @@ class UpdateProfile
                     continue;
                 }
 
+                if (array_key_exists('photo_path', $changes)) {
+                    $oldPhotos[] = $each->getRawOriginal('photo_path');
+                }
+
                 $each->save();
 
                 activity('profiles')
@@ -87,5 +103,7 @@ class UpdateProfile
                     ->log('Changed their profile');
             }
         });
+
+        Membership::forgetPhotos($oldPhotos);
     }
 }

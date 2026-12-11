@@ -37,6 +37,41 @@ new #[Title('Profile')] class extends Component {
         return (int) $this->membership->user_id === (int) Auth::id();
     }
 
+    /**
+     * Gentle prompts for the owner about what is still missing. Phone is never pushed.
+     *
+     * @return list<string>
+     */
+    #[Computed]
+    public function nudges(): array
+    {
+        $m = $this->membership;
+
+        return array_values(array_filter([
+            $m->photo_path === null ? __('Add a photo so people can put a face to the name.') : null,
+            $m->instruments->isEmpty() ? __('Add the instruments you play.') : null,
+            blank($m->town) ? __('Add your town so people know where you\'re from.') : null,
+            blank($m->fun_fact) ? __('Add a fun fact so people get to know you.') : null,
+        ]));
+    }
+
+    /**
+     * Nothing filled in but the name.
+     */
+    #[Computed]
+    public function isBare(): bool
+    {
+        $m = $this->membership;
+
+        return $m->photo_path === null && $m->instruments->isEmpty() && blank($m->town) && blank($m->fun_fact) && blank($m->phone);
+    }
+
+    #[Computed]
+    public function hasOtherEnsembles(): bool
+    {
+        return Membership::where('user_id', $this->membership->user_id)->count() > 1;
+    }
+
     #[Computed]
     public function isContact(): bool
     {
@@ -50,7 +85,6 @@ new #[Title('Profile')] class extends Component {
             :ensemble="$ensemble"
             tab="members"
             :heading="$this->isMine ? __('Your :ensemble profile', ['ensemble' => $ensemble->word()]) : $membership->user->name"
-            :subheading="$this->isMine ? __('This is only for :name. Your profile in any other :ensemble can be different.', ['name' => $ensemble->name, 'ensemble' => $ensemble->word()]) : null"
         >
             <x-slot:action>
                 @if ($this->isMine)
@@ -60,48 +94,59 @@ new #[Title('Profile')] class extends Component {
                 @endif
             </x-slot:action>
 
-            <div class="mb-6 flex flex-wrap items-center gap-2">
-                @if ($this->isContact)
-                    <flux:badge size="sm" color="orange" data-test="contact-badge">{{ __(':Ensemble contact', ['ensemble' => $ensemble->word()]) }}</flux:badge>
-                @endif
-                <flux:badge size="sm" color="zinc" data-test="role-badge">{{ $membership->role->label() }}</flux:badge>
-            </div>
-
-            @php
-                $instrumentNames = array_map(fn ($i) => $membership->instrumentName($i), $membership->instrumentList());
-                $rows = array_filter([
-                    'instruments' => implode(', ', $instrumentNames),
-                    'phone' => $membership->phone,
-                    'town' => $membership->town,
-                    'fun_fact' => $membership->fun_fact,
-                ], fn ($value) => filled($value));
-                $labels = ['instruments' => __('Plays'), 'phone' => __('Phone'), 'town' => __('Town'), 'fun_fact' => __('Fun fact')];
-            @endphp
-
-            @if ($rows === [])
-                <flux:text class="text-base" data-test="empty-profile">
-                    @if ($this->isMine)
-                        {{ __('Your profile is empty. Add a few details so everyone gets to know you.') }}
-                    @else
-                        {{ __(':name hasn\'t filled in their profile yet.', ['name' => $membership->user->first_name]) }}
+            @if ($this->isMine)
+                <flux:text class="-mt-3 mb-6 text-sm" data-test="profile-note">
+                    {{ __('This is how other members of :name see you.', ['name' => $ensemble->name]) }}
+                    @if ($this->hasOtherEnsembles)
+                        {{ __('Your profile in any other :ensemble can be different.', ['ensemble' => $ensemble->word()]) }}
                     @endif
                 </flux:text>
-            @else
-                <dl class="divide-y divide-zinc-200/70 dark:divide-zinc-700" data-test="profile-list">
-                    @foreach ($rows as $field => $value)
-                        <div class="grid gap-1 py-3 sm:grid-cols-3 sm:gap-4" data-test="profile-{{ $field }}">
-                            <dt class="text-sm font-medium text-zinc-500 dark:text-white/70">{{ $labels[$field] }}</dt>
-                            <dd class="text-sm whitespace-pre-line text-zinc-800 sm:col-span-2 dark:text-zinc-100">
-                                @if ($field === 'phone')
-                                    <a href="tel:{{ preg_replace('/[^0-9+]/', '', $value) }}" class="underline decoration-zinc-300 underline-offset-4 hover:decoration-current">{{ $value }}</a>
-                                @else
-                                    {{ $value }}
-                                @endif
-                            </dd>
-                        </div>
-                    @endforeach
-                </dl>
             @endif
+
+            <div class="flex flex-col items-center gap-8 sm:flex-row sm:items-start" data-test="profile-card">
+                <div class="shrink-0">
+                    @if ($membership->photo_path)
+                        <img src="{{ $membership->photoUrl() }}" alt="{{ $membership->user->name }}" class="size-32 rounded-full object-cover shadow-sm sm:size-40" data-test="profile-photo" />
+                    @else
+                        <div class="flex size-32 items-center justify-center rounded-full bg-accent/15 text-4xl font-black text-accent-content sm:size-40" data-test="profile-initials">
+                            {{ $membership->user->initials() }}
+                        </div>
+                    @endif
+                </div>
+
+                <div class="min-w-0 flex-1">
+                    <div class="mb-5 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+                        @if ($membership->primary_instrument)
+                            <span class="inline-flex items-center rounded-md border border-zinc-300 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-zinc-600 dark:border-zinc-600 dark:text-zinc-300" data-test="instrument-badge">{{ $membership->instrumentName($membership->primary_instrument) }}</span>
+                        @endif
+                        @if ($this->isContact)
+                            <flux:badge size="sm" color="orange" data-test="contact-badge">{{ __(':Ensemble contact', ['ensemble' => $ensemble->word()]) }}</flux:badge>
+                        @endif
+                        <flux:badge size="sm" color="zinc" data-test="role-badge">{{ $membership->role->label() }}</flux:badge>
+                    </div>
+
+                    <div class="space-y-4 text-lg leading-relaxed text-zinc-700 dark:text-zinc-200" data-test="profile-story">
+                        @foreach (\App\Support\ProfileStory::for($membership, $ensemble->word()) as $sentence)
+                            <p @class(['text-2xl font-bold text-zinc-900 dark:text-white' => $loop->first])>{{ $sentence }}</p>
+                        @endforeach
+                    </div>
+
+                    @if ($this->isMine && $this->nudges !== [])
+                        <div class="mt-8 rounded-2xl bg-accent/10 px-5 py-4" data-test="profile-nudges">
+                            <ul class="space-y-2 text-sm text-zinc-700 dark:text-zinc-200">
+                                @foreach ($this->nudges as $nudge)
+                                    <li class="flex items-start gap-2">
+                                        <flux:icon name="sparkles" variant="mini" class="mt-0.5 size-4 shrink-0 text-accent-content" />
+                                        <a href="{{ route('member-profile.edit') }}" wire:navigate class="hover:underline underline-offset-4">{{ $nudge }}</a>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @elseif (! $this->isMine && $this->isBare)
+                        <flux:text class="mt-6 text-base" data-test="empty-profile">{{ __(':name hasn\'t added much yet. Say hello next time you see them!', ['name' => $membership->user->first_name]) }}</flux:text>
+                    @endif
+                </div>
+            </div>
         </x-pages::ensemble.layout>
     @endif
 </section>

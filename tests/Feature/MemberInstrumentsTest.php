@@ -205,8 +205,7 @@ test('the profile lists every instrument, main one first', function () {
 
     $this->actingAs($viewer)
         ->get(route('ensemble.members.show', $player))
-        ->assertSee('data-test="profile-instruments"', false)
-        ->assertSee('Tuba, Trombone, Euphonium');
+        ->assertSeeInOrder(['data-test="profile-story"', 'Tuba', 'Trombone and Euphonium'], false);
 });
 
 test('instruments are per ensemble', function () {
