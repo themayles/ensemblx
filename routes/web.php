@@ -49,6 +49,10 @@ Route::prefix('app')->group(function () {
         Route::livewire('events/{event}', 'pages::events.show')->whereNumber('event')->name('events.show');
         Route::livewire('events/{event}/edit', 'pages::events.edit')->whereNumber('event')->name('events.edit');
 
+        // The ensemble admin section, for admins and moderators of the ensemble being looked at.
+        Route::redirect('admin', '/app/admin/members')->name('admin');
+        Route::livewire('admin/members', 'pages::admin.members')->name('admin.members');
+
         // The super admin section: only for the person flagged as super admin. Look only, no changes.
         Route::middleware('can:super-admin')->prefix('super-admin')->name('super-admin.')->group(function () {
             Route::redirect('/', '/app/super-admin/ensembles')->name('home');
