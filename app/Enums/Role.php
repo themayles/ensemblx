@@ -42,6 +42,22 @@ enum Role: string
     }
 
     /**
+     * Admins and moderators see the ensemble's settings.
+     */
+    public function canViewSettings(): bool
+    {
+        return in_array($this, [self::Admin, self::Moderator], true);
+    }
+
+    /**
+     * Only admins change the ensemble's settings.
+     */
+    public function canEditSettings(): bool
+    {
+        return $this === self::Admin;
+    }
+
+    /**
      * Everyone except guests is in an ensemble's All Members group.
      */
     public function belongsInAllMembers(): bool

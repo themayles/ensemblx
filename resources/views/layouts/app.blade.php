@@ -14,6 +14,10 @@
                         $myEnsembles = auth()->user()->ensembles()->orderBy('name')->get();
                     @endphp
 
+                    @if ($currentEnsemble?->logo_path)
+                        <img src="{{ $currentEnsemble->logoUrl() }}" alt="" class="-mr-2 size-8 rounded-lg object-contain" data-test="ensemble-logo" />
+                    @endif
+
                     @if ($currentEnsemble && $myEnsembles->count() > 1)
                         <flux:dropdown position="bottom" align="end">
                             <flux:button variant="ghost" icon:trailing="chevron-down" class="max-w-56 font-medium! text-zinc-500! dark:text-white/80!" data-test="ensemble-menu-button">
@@ -97,7 +101,7 @@
                 @php
                     $sections = [
                         ['label' => __('Home'), 'icon' => 'home', 'route' => 'dashboard', 'active' => 'dashboard', 'show' => true],
-                        ['label' => __('Ensemble'), 'icon' => 'user-group', 'route' => 'ensemble', 'active' => 'ensemble*', 'show' => $currentEnsemble !== null],
+                        ['label' => $currentEnsemble?->short_name ?: __('Ensemble'), 'icon' => 'user-group', 'route' => 'ensemble', 'active' => 'ensemble*', 'show' => $currentEnsemble !== null],
                     ];
                 @endphp
 
