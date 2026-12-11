@@ -1,0 +1,19 @@
+Type,Min Members,Max Members
+Concert Band,20,60
+Wind Ensemble,10,30
+Symphonic Band,30,70
+Jazz Band,3,6
+Big Band,10,18
+Orchestra,30,90
+String Orchestra,10,30
+Chamber Ensemble,6,12
+Brass Band,10,30
+Brass Ensemble,10,30
+Woodwind Ensemble,3,12
+Percussion Ensemble,2,8
+Marching Band,20,60
+Show Band,10,18
+Cover Band,3,8
+Rock Band,3,6
+Pop Band,3,6
+Choir,8,35
