@@ -146,8 +146,14 @@ new #[Title('Edit my profile')] class extends Component {
             :ensemble="$ensemble"
             tab="members"
             :heading="__('Edit your :ensemble profile', ['ensemble' => $ensemble->word()])"
-            :subheading="__('This is only for :name, and everyone in it can see it.', ['name' => $ensemble->name])"
         >
+            <flux:text class="-mt-3 mb-6 text-sm" data-test="profile-note">
+                {{ __('This is how other members of :name will see you.', ['name' => $ensemble->name]) }}
+                @if ($this->hasOtherEnsembles)
+                    {{ __('Your profile in any other :ensemble can be different.', ['ensemble' => $ensemble->word()]) }}
+                @endif
+            </flux:text>
+
             <form wire:submit="save" class="flex flex-col gap-6" data-test="profile-form">
                 <div class="flex flex-col gap-3" data-test="photo-field">
                     <flux:label>{{ __('Photo') }}</flux:label>

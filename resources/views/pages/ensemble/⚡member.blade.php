@@ -67,6 +67,12 @@ new #[Title('Profile')] class extends Component {
     }
 
     #[Computed]
+    public function hasOtherEnsembles(): bool
+    {
+        return Membership::where('user_id', $this->membership->user_id)->count() > 1;
+    }
+
+    #[Computed]
     public function isContact(): bool
     {
         return $this->ensemble->contactPerson()?->id === $this->membership->user_id;
@@ -79,7 +85,6 @@ new #[Title('Profile')] class extends Component {
             :ensemble="$ensemble"
             tab="members"
             :heading="$this->isMine ? __('Your :ensemble profile', ['ensemble' => $ensemble->word()]) : $membership->user->name"
-            :subheading="$this->isMine ? __('This is only for :name. Your profile in any other :ensemble can be different.', ['name' => $ensemble->name, 'ensemble' => $ensemble->word()]) : null"
         >
             <x-slot:action>
                 @if ($this->isMine)
@@ -88,6 +93,15 @@ new #[Title('Profile')] class extends Component {
                     </flux:button>
                 @endif
             </x-slot:action>
+
+            @if ($this->isMine)
+                <flux:text class="-mt-3 mb-6 text-sm" data-test="profile-note">
+                    {{ __('This is how other members of :name see you.', ['name' => $ensemble->name]) }}
+                    @if ($this->hasOtherEnsembles)
+                        {{ __('Your profile in any other :ensemble can be different.', ['ensemble' => $ensemble->word()]) }}
+                    @endif
+                </flux:text>
+            @endif
 
             <div class="flex flex-col items-center gap-8 sm:flex-row sm:items-start" data-test="profile-card">
                 <div class="shrink-0">

@@ -407,13 +407,30 @@ test('your own profile heading says it is your profile in this ensemble only', f
     $this->actingAs($user)
         ->get(route('ensemble.members.show', $mine))
         ->assertSee('Your '.$ensemble->word().' profile')
-        ->assertSee('This is only for Bendigo Big Band.');
+        ->assertSee('This is how other members of Bendigo Big Band see you.')
+        ->assertDontSee('can be different');
 
     $this->get(route('member-profile.edit'))
         ->assertSee('Edit your '.$ensemble->word().' profile')
-        ->assertSee('This is only for Bendigo Big Band');
+        ->assertSee('This is how other members of Bendigo Big Band will see you.')
+        ->assertDontSee('can be different');
 
     $this->get(route('ensemble.members.show', $theirs))
         ->assertSee('Sam Lee')
         ->assertDontSee('Your '.$ensemble->word().' profile');
+});
+
+test('the note mentions other profiles only to someone in more than one ensemble', function () {
+    $ensemble = Ensemble::factory()->create();
+    $user = User::factory()->create();
+    $mine = profileMembership($user, $ensemble);
+    profileMembership($user, Ensemble::factory()->create());
+    $user->forceFill(['current_ensemble_id' => $ensemble->id])->save();
+
+    $this->actingAs($user)
+        ->get(route('ensemble.members.show', $mine))
+        ->assertSee('Your profile in any other '.$ensemble->word().' can be different.');
+
+    $this->get(route('member-profile.edit'))
+        ->assertSee('Your profile in any other '.$ensemble->word().' can be different.');
 });
