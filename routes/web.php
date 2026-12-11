@@ -52,6 +52,7 @@ Route::prefix('app')->group(function () {
         // The ensemble admin section, for admins and moderators of the ensemble being looked at.
         Route::redirect('admin', '/app/admin/members')->name('admin');
         Route::livewire('admin/members', 'pages::admin.members')->name('admin.members');
+        Route::livewire('admin/members/instruments', 'pages::admin.instruments')->name('admin.instruments');
 
         // The super admin section: only for the person flagged as super admin. Look only, no changes.
         Route::middleware('can:super-admin')->prefix('super-admin')->name('super-admin.')->group(function () {
