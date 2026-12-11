@@ -66,7 +66,7 @@ test('the history shows every invitation with its status, most recently sent fir
             'Bo Timed', 'Timed out',
             'Ada Old', 'Accepted',
         ])
-        ->assertSee('Sent '.now()->timezone('Australia/Melbourne')->format('j M Y'))
+        ->assertSee('Sent '.now()->timezone('Australia/Melbourne')->format('D j M Y'))
         ->assertDontSee('Not Ours');
 });
 

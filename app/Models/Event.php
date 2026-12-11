@@ -105,20 +105,6 @@ class Event extends Model
     }
 
     /**
-     * A time as people read it, such as 7:30pm.
-     */
-    public static function friendlyTime(?string $time): ?string
-    {
-        if (blank($time)) {
-            return null;
-        }
-
-        $parsed = Carbon::createFromFormat('H:i', substr($time, 0, 5));
-
-        return $parsed instanceof Carbon ? $parsed->format('g:ia') : $time;
-    }
-
-    /**
      * A Google Maps link that searches for the place.
      */
     public function mapUrl(): string

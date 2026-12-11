@@ -280,8 +280,8 @@ test('the event page shows everything about it, with a Google Maps link', functi
         ->assertSee('Christmas concert')
         ->assertSee('Performance')
         ->assertSee('Confirmed')
-        ->assertSee('Saturday 14 December 2030')
-        ->assertSeeInOrder(['Arrive 6:45pm', 'Start 7:30pm', 'Finish 9:30pm'])
+        ->assertSee('Sat 14 Dec 2030')
+        ->assertSeeInOrder(['Arrive 6:45 pm', 'Start 7:30 pm', 'Finish 9:30 pm'])
         ->assertSee('Bendigo Town Hall, Hargreaves St, Bendigo VIC')
         ->assertSee('https://www.google.com/maps/search/?api=1&amp;query=Bendigo%20Town%20Hall%2C%20Hargreaves%20St%2C%20Bendigo%20VIC', false)
         ->assertSee('Black top, black pants')
@@ -296,7 +296,7 @@ test('optional details are left out when empty', function () {
     $event = Event::factory()->for($ensemble)->create(['start_time' => '10:00']);
 
     $this->actingAs($me)->get(route('events.show', $event))
-        ->assertSee('Start 10:00am')
+        ->assertSee('Start 10:00 am')
         ->assertDontSee('Arrive ')
         ->assertDontSee('Finish ')
         ->assertDontSee('data-test="event-uniform"', false)

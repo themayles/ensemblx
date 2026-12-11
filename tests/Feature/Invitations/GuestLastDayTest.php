@@ -179,7 +179,7 @@ test('admins and moderators see Guest until on the Members list', function (Role
 
     $this->actingAs(lastDayPerson($ensemble, $role))
         ->get(route('ensemble.members'))
-        ->assertSeeInOrder(['Gus Soon', 'Guest until '.now('Australia/Melbourne')->addDays(3)->format('j M Y'), 'Guest'])
+        ->assertSeeInOrder(['Gus Soon', 'Guest until '.now('Australia/Melbourne')->addDays(3)->format('D j M Y'), 'Guest'])
         ->assertDontSee('Last day');
 })->with([Role::Admin, Role::Moderator]);
 

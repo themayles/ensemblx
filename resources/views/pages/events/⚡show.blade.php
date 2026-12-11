@@ -100,15 +100,15 @@ new #[Title('Event')] class extends Component {
             <div>
                 <dt class="text-sm font-semibold text-zinc-500 dark:text-zinc-400">{{ __('When') }}</dt>
                 <dd class="mt-1 text-base text-zinc-800 dark:text-zinc-100" data-test="event-when">
-                    {{ $event->date->format('l j F Y') }}
+                    {{ \App\Support\Display::date($event->date) }}
                 </dd>
                 <dd class="mt-1 text-base text-zinc-800 dark:text-zinc-100" data-test="event-times">
                     @if ($event->arrive_time)
-                        {{ __('Arrive :time', ['time' => \App\Models\Event::friendlyTime($event->arrive_time)]) }} ·
+                        {{ __('Arrive :time', ['time' => \App\Support\Display::time($event->arrive_time)]) }} ·
                     @endif
-                    {{ __('Start :time', ['time' => \App\Models\Event::friendlyTime($event->start_time)]) }}
+                    {{ __('Start :time', ['time' => \App\Support\Display::time($event->start_time)]) }}
                     @if ($event->finish_time)
-                        · {{ __('Finish :time', ['time' => \App\Models\Event::friendlyTime($event->finish_time)]) }}
+                        · {{ __('Finish :time', ['time' => \App\Support\Display::time($event->finish_time)]) }}
                     @endif
                 </dd>
             </div>

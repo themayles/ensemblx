@@ -19,7 +19,7 @@
         <flux:heading size="lg" level="3" @class(['font-bold!', 'line-through' => $event->isCancelled()])>{{ $event->title }}</flux:heading>
 
         <flux:text class="mt-1">
-            {{ $event->date->format('l j F Y') }}, {{ \App\Models\Event::friendlyTime($event->start_time) }}
+            {{ \App\Support\Display::date($event->date) }}, {{ \App\Support\Display::time($event->start_time) }}
         </flux:text>
         <flux:text class="truncate">{{ $event->place }}</flux:text>
 
