@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Enums\Instrument;
 use App\Enums\Role;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Support\Carbon;
 
@@ -20,6 +22,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $phone
  * @property string|null $town
  * @property string|null $fun_fact
+ * @property Instrument|null $primary_instrument
+ * @property string|null $instrument_other
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read User $user
@@ -54,6 +58,7 @@ class Membership extends Pivot
         return [
             'role' => Role::class,
             'access_until' => 'date',
+            'primary_instrument' => Instrument::class,
         ];
     }
 
@@ -95,5 +100,44 @@ class Membership extends Pivot
     {
         return $this->belongsToMany(Group::class, 'group_membership', 'membership_id', 'group_id')
             ->withTimestamps();
+    }
+
+    /**
+     * The instruments this person plays in this ensemble.
+     *
+     * @return HasMany<MembershipInstrument, $this>
+     */
+    public function instruments(): HasMany
+    {
+        return $this->hasMany(MembershipInstrument::class, 'membership_id');
+    }
+
+    /**
+     * What to call an instrument: the person's own words for Other.
+     */
+    public function instrumentName(Instrument $instrument): string
+    {
+        return $instrument === Instrument::Other && filled($this->instrument_other)
+            ? $this->instrument_other
+            : $instrument->label();
+    }
+
+    /**
+     * The instruments, main one first, then in list order.
+     *
+     * @return list<Instrument>
+     */
+    public function instrumentList(): array
+    {
+        $played = $this->instruments->map(fn (MembershipInstrument $row) => $row->instrument)->all();
+
+        $list = array_values(array_filter(
+            Instrument::cases(),
+            fn (Instrument $instrument) => in_array($instrument, $played, true),
+        ));
+
+        usort($list, fn (Instrument $a, Instrument $b) => ($b === $this->primary_instrument) <=> ($a === $this->primary_instrument));
+
+        return $list;
     }
 }

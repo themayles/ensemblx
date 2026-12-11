@@ -28,21 +28,56 @@ test('profile pages live under /app', function () {
         ->and(route('ensemble.members.show', 5, absolute: false))->toBe('/app/ensemble/members/5');
 });
 
-test('the name menu has a Profile item, separate from Settings', function () {
+test('Profile sits in the main navigation between Home and the ensemble', function () {
     $user = User::factory()->create();
     profileMembership($user, Ensemble::factory()->create());
 
     $this->actingAs($user)
         ->get(route('dashboard'))
-        ->assertSee('data-test="profile-link"', false)
-        ->assertSee(route('member-profile'))
-        ->assertSee(route('profile.edit'));
+        ->assertSeeInOrder([
+            'data-test="main-nav"',
+            'data-test="nav-dashboard"',
+            'data-test="nav-member-profile"',
+            'data-test="nav-ensemble"',
+        ], false)
+        ->assertSee(route('member-profile'));
 });
 
-test('someone in no ensemble has no Profile item', function () {
+test('Profile is no longer in the name menu, Settings still is', function () {
+    $user = User::factory()->create();
+    profileMembership($user, Ensemble::factory()->create());
+
+    $page = $this->actingAs($user)->get(route('dashboard'))->getContent();
+
+    $menu = str($page)->after('data-test="account-menu-button"')->before('data-test="main-nav"')->toString();
+
+    expect($menu)->not->toContain(route('member-profile'))
+        ->and($menu)->toContain(route('profile.edit'));
+});
+
+test('someone in no ensemble has no Profile link', function () {
     $this->actingAs(User::factory()->create())
         ->get(route('ensembles.create'))
-        ->assertDontSee('data-test="profile-link"', false);
+        ->assertDontSee('data-test="nav-member-profile"', false);
+});
+
+test('Profile is marked current on your own profile, Ensemble on someone else\'s', function () {
+    $ensemble = Ensemble::factory()->create();
+    $user = User::factory()->create();
+    $mine = profileMembership($user, $ensemble);
+    $theirs = profileMembership(User::factory()->create(), $ensemble);
+
+    $currentPill = function (string $html): ?string {
+        preg_match('/<a\b[^>]*aria-current="page"[^>]*data-test="(nav-[a-z-]+)"/s', $html, $match);
+
+        return $match[1] ?? null;
+    };
+
+    $this->actingAs($user);
+
+    expect($currentPill($this->get(route('ensemble.members.show', $mine))->getContent()))->toBe('nav-member-profile')
+        ->and($currentPill($this->get(route('member-profile.edit'))->getContent()))->toBe('nav-member-profile')
+        ->and($currentPill($this->get(route('ensemble.members.show', $theirs))->getContent()))->toBe('nav-ensemble');
 });
 
 test('Profile opens your profile in the ensemble you are looking at', function () {
@@ -361,4 +396,24 @@ test('saving without changes logs nothing', function () {
     Livewire::test('pages::profile.edit')->call('save');
 
     expect(Activity::where('log_name', 'profiles')->count())->toBe(0);
+});
+
+test('your own profile heading says it is your profile in this ensemble only', function () {
+    $ensemble = Ensemble::factory()->create(['name' => 'Bendigo Big Band']);
+    $user = User::factory()->create(['first_name' => 'Kylie', 'last_name' => 'Nguyen']);
+    $mine = profileMembership($user, $ensemble);
+    $theirs = profileMembership(User::factory()->create(['first_name' => 'Sam', 'last_name' => 'Lee']), $ensemble);
+
+    $this->actingAs($user)
+        ->get(route('ensemble.members.show', $mine))
+        ->assertSee('Your '.$ensemble->word().' profile')
+        ->assertSee('This is only for Bendigo Big Band.');
+
+    $this->get(route('member-profile.edit'))
+        ->assertSee('Edit your '.$ensemble->word().' profile')
+        ->assertSee('This is only for Bendigo Big Band');
+
+    $this->get(route('ensemble.members.show', $theirs))
+        ->assertSee('Sam Lee')
+        ->assertDontSee('Your '.$ensemble->word().' profile');
 });

@@ -174,7 +174,7 @@ new #[Title('Invite a member')] class extends Component {
 <div class="mx-auto max-w-2xl space-y-8">
     @if ($ensemble)
         <div>
-            <flux:heading size="xl" level="1" class="text-2xl! font-extrabold! tracking-tight! sm:text-3xl!">{{ $resendId ? __('Send the invitation again') : __('Invite a member') }}</flux:heading>
+            <flux:heading size="xl" level="1" class="text-xl! font-black! tracking-tight! sm:text-2xl!">{{ $resendId ? __('Send the invitation again') : __('Invite a member') }}</flux:heading>
             <flux:text class="mt-2 text-lg">{{ __('We\'ll email them a link to join :name.', ['name' => $ensemble->name]) }}</flux:text>
         </div>
 

@@ -94,7 +94,7 @@ class Ensemble extends Model
         return $this->belongsToMany(User::class)
             ->using(Membership::class)
             ->as('membership')
-            ->withPivot('id', 'role', 'access_until')
+            ->withPivot('id', 'role', 'access_until', 'primary_instrument', 'instrument_other')
             ->withTimestamps();
     }
 

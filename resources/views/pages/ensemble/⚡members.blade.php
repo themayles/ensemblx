@@ -124,6 +124,9 @@ new #[Title('Members')] class extends Component {
                             @elseif ($member->membership->role === \App\Enums\Role::Guest && $member->membership->access_until && $this->canSeeGuestDates)
                                 <span class="text-xs text-zinc-400 dark:text-zinc-500" data-test="guest-until">{{ __('Guest until :date', ['date' => $member->membership->access_until->format('j M Y')]) }}</span>
                             @endif
+                            @if ($member->membership->primary_instrument)
+                                <span class="inline-flex items-center rounded-md border border-zinc-300 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-zinc-600 dark:border-zinc-600 dark:text-zinc-300" data-test="instrument-badge">{{ $member->membership->instrumentName($member->membership->primary_instrument) }}</span>
+                            @endif
                             @if ($this->contactId === $member->id)
                                 <flux:badge size="sm" color="orange" data-test="contact-badge">{{ __(':Ensemble contact', ['ensemble' => $ensemble->word()]) }}</flux:badge>
                             @endif
