@@ -2,6 +2,7 @@
 
 use App\Enums\EventStatus;
 use App\Enums\EventType;
+use App\Enums\Instrument;
 use App\Enums\Role;
 use App\Models\Ensemble;
 use App\Models\Event;
@@ -125,7 +126,7 @@ test('it shows the ensemble being looked at, not another one the person runs', f
 
 // Members list
 
-test('everyone in the ensemble is listed A to Z, linking to their profile', function () {
+test('everyone in the ensemble is listed A to Z as cards, linking to their details', function () {
     $ensemble = Ensemble::factory()->create();
     $admin = adminJoin($ensemble, Role::Admin, ['first_name' => 'Mia', 'last_name' => 'Admin']);
     $zoe = adminJoin($ensemble, attributes: ['first_name' => 'Zoe', 'last_name' => 'Brown']);
@@ -135,7 +136,7 @@ test('everyone in the ensemble is listed A to Z, linking to their profile', func
         ->get(route('admin.members'))
         ->assertOk()
         ->assertSeeInOrder(['Alf Guest', 'Mia Admin', 'Zoe Brown'])
-        ->assertSee(route('ensemble.members.show', $zoe->id, absolute: false));
+        ->assertSee(route('admin.member', $zoe->id, absolute: false));
 });
 
 // Attendance
@@ -232,10 +233,11 @@ test('future events do not count', function () {
     expect(Attendance::forEnsemble($ensemble, collect([$amy]))[$amy->id][30])->toBe(['came' => 0, 'counted' => 0]);
 });
 
-test('the page shows percentages, and says so when there are no events yet', function () {
+test('each card shows the main instrument and the last 30 days, or says when there are no events', function () {
     $ensemble = Ensemble::factory()->create();
     $admin = adminJoin($ensemble, Role::Admin, ['first_name' => 'Mia']);
     $amy = adminJoin($ensemble, attributes: ['first_name' => 'Amy']);
+    $amy->forceFill(['primary_instrument' => Instrument::Trumpet])->save();
 
     adminEvent($ensemble, [$amy], [$amy], 10);
     adminEvent($ensemble, [$amy], [$admin], 60);
@@ -243,5 +245,81 @@ test('the page shows percentages, and says so when there are no events yet', fun
     $this->actingAs($admin->user);
 
     Livewire::test('pages::admin.members')
-        ->assertSeeInOrder(['Amy', '100%', '50%', '50%', '50%', 'Mia', 'No events']);
+        ->assertSeeInOrder(['Amy', 'Trumpet', '100%', 'last 30 days', 'Mia', 'No main instrument yet', 'No events', 'last 30 days'])
+        ->assertDontSee('50%');
+});
+
+// Member details
+
+test('the details page shows everything about the person in a table', function () {
+    $ensemble = Ensemble::factory()->create(['timezone' => 'Australia/Melbourne']);
+    $admin = adminJoin($ensemble, Role::Admin);
+    $amy = adminJoin($ensemble, attributes: ['first_name' => 'Amy', 'last_name' => 'Lee', 'email' => 'amy@example.com'], joined: '2024-03-05 01:00:00');
+    $amy->forceFill(['phone' => '0400 111 222', 'town' => 'Bendigo', 'fun_fact' => 'I once played for the Queen', 'primary_instrument' => Instrument::Trumpet])->save();
+    $amy->instruments()->create(['instrument' => Instrument::Cornet]);
+    $amy->instruments()->create(['instrument' => Instrument::Trumpet]);
+    $secret = Group::factory()->for($ensemble)->create(['name' => 'Committee', 'is_public' => false]);
+    $secret->memberships()->attach($amy->id);
+    adminEvent($ensemble, [$amy], [$amy], 10);
+    adminEvent($ensemble, [$amy], [$admin], 100);
+
+    $this->actingAs($admin->user)
+        ->get(route('admin.member', $amy->id))
+        ->assertOk()
+        ->assertSeeInOrder([
+            'Amy Lee',
+            'Role', 'Member',
+            'Email', 'amy@example.com',
+            'Phone', '0400 111 222',
+            'Town', 'Bendigo',
+            'Main instrument', 'Trumpet',
+            'Plays', 'Trumpet, Cornet',
+            'Groups', 'Committee',
+            'Joined', 'Tue 5 Mar 2024',
+            'Fun fact', 'I once played for the Queen',
+            'Came, last 30 days', '100% (1 of 1)',
+            'Came, last 90 days', '100% (1 of 1)',
+            'Came, last 180 days', '50% (1 of 2)',
+        ]);
+});
+
+test('blank details say Not given, and guests show their last day', function () {
+    $ensemble = Ensemble::factory()->create();
+    $admin = adminJoin($ensemble, Role::Admin);
+    $guest = adminJoin($ensemble, Role::Guest);
+    $guest->forceFill(['access_until' => now('Australia/Melbourne')->addDays(3)->toDateString()])->save();
+
+    $this->actingAs($admin->user)
+        ->get(route('admin.member', $guest->id))
+        ->assertSeeInOrder(['Phone', 'Not given', 'Guest until', now('Australia/Melbourne')->addDays(3)->format('D j M Y')]);
+});
+
+test('clicking a card opens the details page', function () {
+    $ensemble = Ensemble::factory()->create();
+    $admin = adminJoin($ensemble, Role::Moderator);
+
+    expect(route('admin.member', $admin->id, absolute: false))->toBe('/app/admin/members/'.$admin->id);
+
+    $this->actingAs($admin->user)
+        ->get(route('admin.members'))
+        ->assertSee(route('admin.member', $admin->id));
+});
+
+test('members and guests cannot open the details page', function (Role $role) {
+    $ensemble = Ensemble::factory()->create();
+    $amy = adminJoin($ensemble);
+
+    $this->actingAs(adminJoin($ensemble, $role)->user)
+        ->get(route('admin.member', $amy->id))
+        ->assertNotFound();
+})->with([Role::Member, Role::Guest]);
+
+test('people from another ensemble cannot be opened', function () {
+    $ensemble = Ensemble::factory()->create();
+    $admin = adminJoin($ensemble, Role::Admin);
+    $stranger = adminJoin(Ensemble::factory()->create());
+
+    $this->actingAs($admin->user)
+        ->get(route('admin.member', $stranger->id))
+        ->assertNotFound();
 });

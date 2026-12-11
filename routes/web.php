@@ -54,6 +54,7 @@ Route::prefix('app')->group(function () {
         Route::livewire('admin/members/instruments', 'pages::admin.instruments')->name('admin.instruments');
         Route::livewire('admin/members/invitations', 'pages::admin.invitations')->name('admin.invitations');
         Route::livewire('admin/members/invite', 'pages::admin.invite')->name('admin.invite');
+        Route::livewire('admin/members/{membership}', 'pages::admin.member')->whereNumber('membership')->name('admin.member');
         Route::livewire('admin/events', 'pages::admin.events')->name('admin.events');
 
         // The super admin section: only for the person flagged as super admin. Look only, no changes.

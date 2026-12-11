@@ -8,6 +8,8 @@
 @php
     $classes = match ($size) {
         'sm' => 'size-6 text-[0.625rem]',
+        'lg' => 'size-14 text-lg',
+        'xl' => 'size-24 text-2xl',
         default => 'size-8 text-xs',
     };
 
