@@ -17,7 +17,7 @@
 
 <flux:checkbox
     wire:model="is_public"
-    :label="__('Everyone in the ensemble can see this group')"
+    :label="__('Everyone in the :ensemble can see this group', ['ensemble' => ($ensemble ?? $group->ensemble)->word()])"
     :description="__('If you untick this, only admins, moderators and the people in the group can see it.')"
     data-test="is-public"
 />

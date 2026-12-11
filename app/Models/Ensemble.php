@@ -136,6 +136,14 @@ class Ensemble extends Model
     }
 
     /**
+     * The word the app uses for this ensemble, such as "band" or "choir".
+     */
+    public function word(): string
+    {
+        return $this->type->word();
+    }
+
+    /**
      * The web address of the ensemble's logo, or null when it has none.
      */
     public function logoUrl(): ?string

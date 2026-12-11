@@ -134,7 +134,7 @@ new #[Title('Group')] class extends Component {
         @if ($group->is_all_members)
             <flux:text class="mb-2 flex items-center gap-1 text-sm" data-test="automatic-note">
                 <flux:icon.sparkles variant="micro" />
-                {{ __('This group looks after itself. Everyone except guests are added when they join the ensemble.') }}
+                {{ __('This group looks after itself. Everyone except guests are added when they join the :ensemble.', ['ensemble' => $group->ensemble->word()]) }}
             </flux:text>
         @endif
 
@@ -177,7 +177,7 @@ new #[Title('Group')] class extends Component {
             @if ($this->others->isNotEmpty())
                 <form wire:submit="addPeople" class="mt-10 rounded-2xl bg-zinc-50 p-6 dark:bg-zinc-900/40" data-test="add-people">
                     <flux:heading size="lg" level="3" class="font-bold!">{{ __('Add people') }}</flux:heading>
-                    <flux:text class="mt-1">{{ __('Everyone in the ensemble who isn\'t in this group yet.') }}</flux:text>
+                    <flux:text class="mt-1">{{ __('Everyone in the :ensemble who isn\'t in this group yet.', ['ensemble' => $group->ensemble->word()]) }}</flux:text>
 
                     <div class="mt-4 space-y-3">
                         @foreach ($this->others as $other)

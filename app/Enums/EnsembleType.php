@@ -2,6 +2,8 @@
 
 namespace App\Enums;
 
+use App\Models\EnsembleTypeWord;
+
 enum EnsembleType: string
 {
     case ConcertBand = 'concert_band';
@@ -47,5 +49,39 @@ enum EnsembleType: string
             self::Choir => __('Choir'),
             self::Other => __('Other'),
         };
+    }
+
+    /**
+     * The word the app starts with for this type, before the super admin changes it.
+     */
+    public function defaultWord(): string
+    {
+        return match ($this) {
+            self::ConcertBand, self::SymphonicBand, self::JazzBand, self::BigBand, self::BrassBand,
+            self::MarchingBand, self::ShowBand, self::CoverBand, self::RockBand, self::PopBand => 'band',
+            self::Orchestra, self::StringOrchestra => 'orchestra',
+            self::Choir => 'choir',
+            default => 'ensemble',
+        };
+    }
+
+    /**
+     * Whether the super admin can change this type's word. Other always says "ensemble".
+     */
+    public function hasEditableWord(): bool
+    {
+        return $this !== self::Other;
+    }
+
+    /**
+     * The word the app uses for an ensemble of this type, such as "band" or "choir".
+     */
+    public function word(): string
+    {
+        if (! $this->hasEditableWord()) {
+            return 'ensemble';
+        }
+
+        return EnsembleTypeWord::query()->where('type', $this->value)->value('word') ?? $this->defaultWord();
     }
 }

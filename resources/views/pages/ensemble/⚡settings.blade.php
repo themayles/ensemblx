@@ -191,7 +191,7 @@ new #[Title('Settings')] class extends Component {
         <x-pages::ensemble.layout :ensemble="$ensemble" tab="settings" :heading="__('Settings')">
             @if ($this->canEdit)
                 <form wire:submit="save" class="flex flex-col gap-6" data-test="settings-form">
-                    <flux:input wire:model="name" :label="__('Ensemble name')" type="text" required />
+                    <flux:input wire:model="name" :label="__(':Ensemble name', ['ensemble' => $ensemble->word()])" type="text" required />
 
                     <flux:input
                         wire:model="short_name"
@@ -265,7 +265,7 @@ new #[Title('Settings')] class extends Component {
                         @endforeach
                     </flux:select>
 
-                    <flux:input wire:model="email" :label="__('Ensemble email')" :description="__('Optional.')" type="email" />
+                    <flux:input wire:model="email" :label="__(':Ensemble email', ['ensemble' => $ensemble->word()])" :description="__('Optional.')" type="email" />
 
                     <flux:select wire:model="timezone" :label="__('Time zone')">
                         @foreach (timezone_identifiers_list() as $zone)
@@ -299,11 +299,11 @@ new #[Title('Settings')] class extends Component {
                 <dl class="divide-y divide-zinc-200/70 dark:divide-zinc-700" data-test="settings-list">
                     @php
                         $rows = [
-                            __('Ensemble name') => $ensemble->name,
+                            __(':Ensemble name', ['ensemble' => $ensemble->word()]) => $ensemble->name,
                             __('Short name') => $ensemble->short_name,
                             __('Kind of ensemble') => $ensemble->type === \App\Enums\EnsembleType::Other ? $ensemble->type_other : $ensemble->type->label(),
                             __('Contact person') => $this->contactPerson?->name,
-                            __('Ensemble email') => $ensemble->email,
+                            __(':Ensemble email', ['ensemble' => $ensemble->word()]) => $ensemble->email,
                             __('Time zone') => str_replace(['/', '_'], [' / ', ' '], $ensemble->timezone),
                             __('Rehearsal address') => $ensemble->rehearsal_address,
                         ];

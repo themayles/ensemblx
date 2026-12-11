@@ -22,6 +22,12 @@
                         @class(['underline' => request()->routeIs('super-admin.activity'), 'hover:underline'])
                         data-test="super-admin-nav-activity"
                     >{{ __('Activity') }}</a>
+                    <a
+                        href="{{ route('super-admin.words') }}"
+                        wire:navigate
+                        @class(['underline' => request()->routeIs('super-admin.words'), 'hover:underline'])
+                        data-test="super-admin-nav-words"
+                    >{{ __('Words') }}</a>
                     <a href="{{ route('dashboard') }}" wire:navigate class="hover:underline" data-test="back-to-app">{{ __('Back to the app') }}</a>
                 </nav>
             </div>
@@ -30,6 +36,12 @@
         <main class="mx-auto max-w-5xl px-6 py-8">
             {{ $slot }}
         </main>
+
+        @persist('toast')
+            <flux:toast.group>
+                <flux:toast />
+            </flux:toast.group>
+        @endpersist
 
         @fluxScripts
     </body>
