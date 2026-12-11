@@ -50,6 +50,15 @@ new #[Title('Members')] class extends Component {
     }
 
     /**
+     * The person to contact about the ensemble: the one picked, or the longest standing admin.
+     */
+    #[Computed]
+    public function contactId(): ?int
+    {
+        return $this->ensemble?->contactPerson()?->id;
+    }
+
+    /**
      * Every invitation sent for this ensemble, most recently sent first.
      * Only admins and moderators see them.
      *
@@ -105,6 +114,9 @@ new #[Title('Members')] class extends Component {
                                 <flux:text class="text-xs" data-test="guest-ended">{{ __('Access ended') }}</flux:text>
                             @elseif ($member->membership->role === \App\Enums\Role::Guest && $member->membership->access_until)
                                 <flux:text class="text-xs" data-test="guest-until">{{ __('Last day :date', ['date' => $member->membership->access_until->format('j M Y')]) }}</flux:text>
+                            @endif
+                            @if ($this->contactId === $member->id)
+                                <flux:badge size="sm" color="orange" data-test="contact-badge">{{ __(':Ensemble contact', ['ensemble' => $ensemble->word()]) }}</flux:badge>
                             @endif
                             <flux:badge size="sm" color="zinc">{{ $member->membership->role->label() }}</flux:badge>
                         </span>

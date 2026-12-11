@@ -172,3 +172,22 @@ test('people from other ensembles are never listed', function () {
         ->get(route('ensemble.members'))
         ->assertDontSee('Total Stranger');
 });
+
+test('the contact person has a contact pill on the Members list', function () {
+    $ensemble = Ensemble::factory()->create();
+    $admin = User::factory()->create(['first_name' => 'Ada', 'last_name' => 'First']);
+    $picked = User::factory()->create(['first_name' => 'Bo', 'last_name' => 'Picked']);
+    joinEnsemble($admin, $ensemble, Role::Admin);
+    joinEnsemble($picked, $ensemble);
+    $pill = ucfirst($ensemble->word()).' contact';
+
+    // Nobody picked: the longest standing admin is the contact.
+    $this->actingAs($picked)
+        ->get(route('ensemble.members'))
+        ->assertSeeInOrder(['Ada First', $pill, 'Admin', 'Bo Picked']);
+
+    $ensemble->update(['contact_membership_id' => $ensemble->users()->whereKey($picked->id)->first()->membership->id]);
+
+    $this->get(route('ensemble.members'))
+        ->assertSeeInOrder(['Ada First', 'Admin', 'Bo Picked', $pill, 'Member']);
+});
