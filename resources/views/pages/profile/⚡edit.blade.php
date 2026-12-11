@@ -115,7 +115,7 @@ new #[Title('Edit my profile')] class extends Component {
      */
     private function photoRules(): array
     {
-        return ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'];
+        return ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192'];
     }
 
     /**
@@ -124,7 +124,7 @@ new #[Title('Edit my profile')] class extends Component {
     private function photoMessages(): array
     {
         return [
-            'photo.max' => __('That photo is too big. Please pick one under 5 MB.'),
+            'photo.max' => __('That photo is too big. Please pick one under 8 MB.'),
             'photo.image' => __('That file isn\'t a picture. Please pick a PNG, JPG or WebP photo.'),
             'photo.mimes' => __('That kind of picture won\'t work. Please pick a PNG, JPG or WebP photo.'),
             'photo.uploaded' => __('That photo didn\'t upload. Please try again, or pick a smaller one.'),
@@ -204,8 +204,8 @@ new #[Title('Edit my profile')] class extends Component {
                                 return;
                             }
 
-                            if (file.size > 5 * 1024 * 1024) {
-                                this.problem = {{ Js::from(__('That photo is :size MB, which is too big. Please pick one under 5 MB.')) }}.replace(':size', (file.size / 1048576).toFixed(1));
+                            if (file.size > 8 * 1024 * 1024) {
+                                this.problem = {{ Js::from(__('That photo is :size MB, which is too big. Please pick one under 8 MB.')) }}.replace(':size', (file.size / 1048576).toFixed(1));
                                 return;
                             }
 
@@ -253,7 +253,7 @@ new #[Title('Edit my profile')] class extends Component {
                             </div>
 
                             <flux:text class="text-xs" x-show="uploading" x-cloak>{{ __('Uploading…') }} <span x-text="progress + '%'"></span></flux:text>
-                            <flux:text class="text-xs" x-show="! uploading">{{ __('Optional. A PNG, JPG or WebP picture, up to 5 MB. A friendly face works best.') }}</flux:text>
+                            <flux:text class="text-xs" x-show="! uploading">{{ __('Optional. A PNG, JPG or WebP picture, up to 8 MB. A friendly face works best.') }}</flux:text>
                             @if ($photo && ! $errors->has('photo'))
                                 <flux:text class="text-xs" data-test="photo-ready">{{ __('Looking good. Press Save to keep it.') }}</flux:text>
                             @endif

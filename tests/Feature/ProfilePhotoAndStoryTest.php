@@ -55,7 +55,7 @@ test('you can add a photo to your profile', function () {
     Storage::disk('public')->assertExists($path);
 });
 
-test('photos up to 5 MB in PNG, JPG or WebP are fine, others are not', function (UploadedFile $file, bool $ok) {
+test('photos up to 8 MB in PNG, JPG or WebP are fine, others are not', function (UploadedFile $file, bool $ok) {
     $user = User::factory()->create();
     storyMembership($user, Ensemble::factory()->create());
 
@@ -65,9 +65,9 @@ test('photos up to 5 MB in PNG, JPG or WebP are fine, others are not', function 
 
     $ok ? $test->assertHasNoErrors() : $test->assertHasErrors('photo');
 })->with([
-    'jpg 5 MB' => fn () => [UploadedFile::fake()->image('me.jpg')->size(5120), true],
+    'jpg 8 MB' => fn () => [UploadedFile::fake()->image('me.jpg')->size(8192), true],
     'png' => fn () => [UploadedFile::fake()->image('me.png'), true],
-    'too big' => fn () => [UploadedFile::fake()->image('me.jpg')->size(5121), false],
+    'too big' => fn () => [UploadedFile::fake()->image('me.jpg')->size(8193), false],
     'gif' => fn () => [UploadedFile::fake()->image('me.gif'), false],
     'not a picture' => fn () => [UploadedFile::fake()->create('me.pdf', 10, 'application/pdf'), false],
 ]);
@@ -307,7 +307,7 @@ test('a photo problem is explained as soon as it is picked', function (UploadedF
         ->assertHasErrors('photo')
         ->assertSee($message);
 })->with([
-    'too big' => fn () => [UploadedFile::fake()->image('me.jpg')->size(6000), 'That photo is too big. Please pick one under 5 MB.'],
+    'too big' => fn () => [UploadedFile::fake()->image('me.jpg')->size(9000), 'That photo is too big. Please pick one under 8 MB.'],
     'wrong kind' => fn () => [UploadedFile::fake()->image('me.gif'), 'Please pick a PNG, JPG or WebP photo.'],
 ]);
 
