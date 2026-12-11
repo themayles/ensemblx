@@ -1,9 +1,13 @@
 <?php
 
+use App\Actions\Invitations\CancelInvitation;
 use App\Models\Ensemble;
+use App\Models\Invitation;
 use App\Models\User;
+use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -44,6 +48,40 @@ new #[Title('Members')] class extends Component {
             ->orderBy('last_name')
             ->get();
     }
+
+    /**
+     * Every invitation sent for this ensemble, most recently sent first.
+     * Only admins and moderators see them.
+     *
+     * @return Collection<int, Invitation>
+     */
+    #[Computed]
+    public function invitations(): Collection
+    {
+        if ($this->ensemble === null || ! Gate::allows('invite', $this->ensemble)) {
+            return new Collection;
+        }
+
+        return $this->ensemble->invitations()
+            ->latest('expires_at')
+            ->latest('id')
+            ->get();
+    }
+
+    public function cancelInvitation(int $id, CancelInvitation $canceller): void
+    {
+        $invitation = $this->ensemble?->invitations()->find($id);
+
+        abort_if($invitation === null, 404);
+
+        Gate::authorize('cancel', $invitation);
+
+        $canceller->cancel($invitation, Auth::user());
+
+        unset($this->invitations);
+
+        Flux::toast(text: __('Invitation for :name cancelled.', ['name' => $invitation->name]));
+    }
 }; ?>
 
 <section class="w-full">
@@ -65,6 +103,60 @@ new #[Title('Members')] class extends Component {
                     </li>
                 @endforeach
             </ul>
+
+            @can('invite', $ensemble)
+                <div class="mt-12" data-test="invitations">
+                    <flux:heading size="lg" level="3" class="font-bold!">{{ __('Invitations') }}</flux:heading>
+
+                    @if ($this->invitations->isEmpty())
+                        <flux:text class="mt-2 text-base" data-test="no-invitations">{{ __('No invitations yet. Invite someone and you\'ll see how it\'s going here.') }}</flux:text>
+                    @else
+                        <ul class="mt-3 divide-y divide-zinc-200/70 dark:divide-zinc-700">
+                            @foreach ($this->invitations as $invitation)
+                                @php($status = $invitation->currentStatus())
+                                <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3" wire:key="invitation-{{ $invitation->id }}" data-test="invitation">
+                                    <div class="min-w-0">
+                                        <div class="truncate text-sm text-zinc-700 dark:text-zinc-200">{{ $invitation->name }}</div>
+                                        <div class="truncate text-xs text-zinc-500 dark:text-zinc-400">
+                                            {{ $invitation->email }} · {{ $invitation->role->label() }} · {{ __('Sent :date', ['date' => $invitation->sentAt()->timezone($ensemble->timezone)->format('j M Y')]) }}
+                                        </div>
+                                    </div>
+
+                                    <div class="flex items-center gap-2">
+                                        <flux:badge
+                                            size="sm"
+                                            :color="match ($status) {
+                                                \App\Enums\InvitationStatus::Accepted => 'green',
+                                                \App\Enums\InvitationStatus::Pending => 'amber',
+                                                default => 'zinc',
+                                            }"
+                                            data-test="invitation-status"
+                                        >{{ $status->label() }}</flux:badge>
+
+                                        @can('resend', $invitation)
+                                            <flux:button size="sm" variant="ghost" :href="route('ensemble.members.invite', ['resend' => $invitation->id])" wire:navigate data-test="resend-invitation">
+                                                {{ __('Resend') }}
+                                            </flux:button>
+                                        @endcan
+
+                                        @can('cancel', $invitation)
+                                            <flux:button
+                                                size="sm"
+                                                variant="ghost"
+                                                wire:click="cancelInvitation({{ $invitation->id }})"
+                                                wire:confirm="{{ __('Cancel the invitation for :name? Their link will stop working.', ['name' => $invitation->name]) }}"
+                                                data-test="cancel-invitation"
+                                            >
+                                                {{ __('Cancel') }}
+                                            </flux:button>
+                                        @endcan
+                                    </div>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </div>
+            @endcan
         </x-pages::ensemble.layout>
     @endif
 </section>

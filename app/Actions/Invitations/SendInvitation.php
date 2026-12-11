@@ -18,20 +18,26 @@ use Illuminate\Support\Str;
 class SendInvitation
 {
     /**
-     * Make the invitation and email its link. If the same email already has
-     * a pending invitation to this ensemble, that one is updated and sent
-     * again with a fresh link, so only the newest link works.
-     * Only groups in this ensemble are kept; All Members fills itself.
+     * Make the invitation and email its link. When resending, that invitation
+     * is updated and sent again with a fresh link. Otherwise, if the same email
+     * already has a pending invitation to this ensemble, that one is.
+     * Any other pending invitation to the same email is cancelled, so only
+     * the newest link works. Only groups in this ensemble are kept;
+     * All Members fills itself.
      *
      * @param  array<int, int>  $groupIds
      */
-    public function send(Ensemble $ensemble, User $inviter, string $firstName, string $lastName, string $email, Role $role, array $groupIds = []): Invitation
+    public function send(Ensemble $ensemble, User $inviter, string $firstName, string $lastName, string $email, Role $role, array $groupIds = [], ?Invitation $resend = null): Invitation
     {
+        if ($resend !== null && ($resend->ensemble_id !== $ensemble->id || $resend->status === InvitationStatus::Accepted)) {
+            $resend = null;
+        }
+
         $token = Str::random(40);
         $email = Str::lower(trim($email));
 
-        $invitation = DB::transaction(function () use ($ensemble, $inviter, $firstName, $lastName, $email, $role, $groupIds, $token): Invitation {
-            $invitation = Invitation::query()
+        $invitation = DB::transaction(function () use ($ensemble, $inviter, $firstName, $lastName, $email, $role, $groupIds, $token, $resend): Invitation {
+            $invitation = $resend ?? Invitation::query()
                 ->where('ensemble_id', $ensemble->id)
                 ->where('email', $email)
                 ->where('status', InvitationStatus::Pending)
@@ -60,6 +66,13 @@ class SendInvitation
                 ->all();
 
             $invitation->groups()->sync($groupIds);
+
+            Invitation::query()
+                ->where('ensemble_id', $ensemble->id)
+                ->where('email', $email)
+                ->where('status', InvitationStatus::Pending)
+                ->whereKeyNot($invitation->id)
+                ->update(['status' => InvitationStatus::Cancelled]);
 
             activity('invitations')
                 ->performedOn($invitation)
