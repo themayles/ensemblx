@@ -232,7 +232,7 @@ new #[Title('Event')] class extends Component {
             @endcan
         </div>
 
-        <flux:heading size="xl" level="1" @class(['mt-4 text-xl! font-black! tracking-tight! sm:text-2xl!', 'line-through' => $event->isCancelled()]) data-test="event-title">
+        <flux:heading size="xl" level="1" @class(['mt-4 text-2xl! font-black! tracking-tight! sm:text-3xl!', 'line-through' => $event->isCancelled()]) data-test="event-title">
             {{ $event->title }}
         </flux:heading>
 
@@ -346,7 +346,7 @@ new #[Title('Event')] class extends Component {
         <div class="rounded-3xl border border-zinc-200/70 bg-white p-8 shadow-sm sm:p-10 dark:border-zinc-800 dark:bg-zinc-800" data-test="who-came">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                    <flux:heading size="xl" level="2" class="text-xl! font-extrabold! tracking-tight!">{{ __('Who came?') }}</flux:heading>
+                    <flux:heading size="xl" level="2" class="text-xl! font-extrabold! tracking-tight! sm:text-2xl!">{{ __('Who came?') }}</flux:heading>
                     <flux:text class="mt-1 text-base">{{ __('Tick everyone who turned up. Only admins and moderators see this.') }}</flux:text>
                 </div>
                 <flux:button size="sm" icon="check" wire:click="tickYes" data-test="tick-yes">{{ __('Tick everyone who said yes') }}</flux:button>
@@ -384,7 +384,7 @@ new #[Title('Event')] class extends Component {
 
     @can('viewAnswers', $event)
         <div class="rounded-3xl border border-zinc-200/70 bg-white p-8 shadow-sm sm:p-10 dark:border-zinc-800 dark:bg-zinc-800" data-test="who-is-coming">
-            <flux:heading size="xl" level="2" class="text-xl! font-extrabold! tracking-tight!">{{ __('Who\'s coming') }}</flux:heading>
+            <flux:heading size="xl" level="2" class="text-xl! font-extrabold! tracking-tight! sm:text-2xl!">{{ __('Who\'s coming') }}</flux:heading>
 
             <div class="mt-6 grid gap-6 sm:grid-cols-3">
                 @foreach ([

@@ -42,9 +42,21 @@
 }
 
 @layer base {
-    /* Slightly larger text everywhere so it is easy to read. */
+    /* Comfortable text sizes: a touch larger on tablets and laptops, and again on big monitors. */
     html {
         font-size: 106.25%;
+    }
+
+    @media (min-width: 640px) {
+        html {
+            font-size: 112.5%;
+        }
+    }
+
+    @media (min-width: 1536px) {
+        html {
+            font-size: 118.75%;
+        }
     }
 
     *,

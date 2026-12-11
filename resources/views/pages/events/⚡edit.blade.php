@@ -87,7 +87,7 @@ new #[Title('Change event')] class extends Component {
 
 <div class="mx-auto max-w-2xl space-y-8">
     <div>
-        <flux:heading size="xl" level="1" class="text-xl! font-black! tracking-tight! sm:text-2xl!">{{ __('Change event') }}</flux:heading>
+        <flux:heading size="xl" level="1" class="text-2xl! font-black! tracking-tight! sm:text-3xl!">{{ __('Change event') }}</flux:heading>
         <flux:text class="mt-2 text-lg">{{ $event->title }}</flux:text>
     </div>
 

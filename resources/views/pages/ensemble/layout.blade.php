@@ -1,6 +1,6 @@
 <div>
     <div class="mb-8 w-full">
-        <flux:heading size="xl" level="1" class="text-xl! font-black! tracking-tight! sm:text-2xl!" data-test="ensemble-heading">{{ $ensemble->name }}</flux:heading>
+        <flux:heading size="xl" level="1" class="text-2xl! font-black! tracking-tight! sm:text-3xl!" data-test="ensemble-heading">{{ $ensemble->name }}</flux:heading>
         <flux:text class="mt-2 text-lg">{{ __('Everything about your :ensemble, in one place.', ['ensemble' => $ensemble->word()]) }}</flux:text>
     </div>
 
@@ -15,7 +15,7 @@
 
     <div class="rounded-3xl border border-zinc-200/70 bg-white p-8 shadow-sm sm:p-10 dark:border-zinc-800 dark:bg-zinc-800">
         <div class="flex flex-wrap items-start justify-between gap-4">
-            <flux:heading size="xl" level="2" class="text-xl! font-extrabold! tracking-tight!" data-test="section-heading">{{ $heading ?? '' }}</flux:heading>
+            <flux:heading size="xl" level="2" class="text-xl! font-extrabold! tracking-tight! sm:text-2xl!" data-test="section-heading">{{ $heading ?? '' }}</flux:heading>
             {{ $action ?? '' }}
         </div>
         @isset($subheading)
