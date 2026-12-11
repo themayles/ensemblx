@@ -1,0 +1,166 @@
+<?php
+
+use App\Actions\Invitations\SendInvitation;
+use App\Enums\Role;
+use App\Models\Ensemble;
+use App\Models\Group;
+use Flux\Flux;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+
+new #[Title('Invite someone')] class extends Component {
+    public ?Ensemble $ensemble = null;
+
+    public string $first_name = '';
+    public string $last_name = '';
+    public string $email = '';
+    public string $role = 'member';
+
+    /** @var array<int, string> Ids of the groups ticked. */
+    public array $groups = [];
+
+    /**
+     * Admins and moderators of the ensemble being looked at can invite people.
+     */
+    public function mount(): void
+    {
+        $ensemble = Auth::user()->currentEnsemble();
+
+        if ($ensemble === null) {
+            $this->redirectRoute('dashboard');
+
+            return;
+        }
+
+        abort_unless(Gate::allows('invite', $ensemble), 404);
+
+        $this->ensemble = $ensemble;
+    }
+
+    /**
+     * The roles this person may hand out.
+     *
+     * @return list<Role>
+     */
+    #[Computed]
+    public function roles(): array
+    {
+        return Auth::user()->membershipOf($this->ensemble)?->role->invitableRoles() ?? [];
+    }
+
+    /**
+     * The groups to choose from, A to Z. All Members fills itself, so it is not here.
+     *
+     * @return Collection<int, Group>
+     */
+    #[Computed]
+    public function groupOptions(): Collection
+    {
+        return $this->ensemble->groups()
+            ->where('is_all_members', false)
+            ->orderBy('name')
+            ->get();
+    }
+
+    public function send(SendInvitation $sender): void
+    {
+        Gate::authorize('invite', $this->ensemble);
+
+        $ensemble = $this->ensemble;
+
+        $validated = $this->validate([
+            'first_name' => ['required', 'string', 'max:255'],
+            'last_name' => ['required', 'string', 'max:255'],
+            'email' => [
+                'required',
+                'string',
+                'email',
+                'max:255',
+                function (string $attribute, mixed $value, \Closure $fail) use ($ensemble) {
+                    $alreadyIn = $ensemble->users()
+                        ->whereRaw('lower(users.email) = ?', [mb_strtolower(trim((string) $value))])
+                        ->exists();
+
+                    if ($alreadyIn) {
+                        $fail(__('This person is already in the :ensemble.', ['ensemble' => $ensemble->word()]));
+                    }
+                },
+            ],
+            'role' => ['required', Rule::in(array_map(fn (Role $role) => $role->value, $this->roles))],
+            'groups' => ['array'],
+            'groups.*' => ['integer'],
+        ], attributes: [
+            'first_name' => __('first name'),
+            'last_name' => __('last name'),
+            'email' => __('email address'),
+        ]);
+
+        $invitation = $sender->send(
+            $ensemble,
+            Auth::user(),
+            $validated['first_name'],
+            $validated['last_name'],
+            $validated['email'],
+            Role::from($validated['role']),
+            array_map('intval', $validated['groups']),
+        );
+
+        Flux::toast(variant: 'success', text: __('Invitation sent to :name.', ['name' => $invitation->name]));
+
+        $this->reset('first_name', 'last_name', 'email', 'role', 'groups');
+    }
+}; ?>
+
+<div class="mx-auto max-w-2xl space-y-8">
+    @if ($ensemble)
+        <div>
+            <flux:heading size="xl" level="1" class="text-2xl! font-extrabold! tracking-tight! sm:text-3xl!">{{ __('Invite someone') }}</flux:heading>
+            <flux:text class="mt-2 text-lg">{{ __('We\'ll email them a link to join :name.', ['name' => $ensemble->name]) }}</flux:text>
+        </div>
+
+        <div class="rounded-3xl border border-zinc-200/70 bg-white p-8 shadow-sm sm:p-10 dark:border-zinc-800 dark:bg-zinc-800">
+            <form wire:submit="send" class="flex flex-col gap-6">
+                <div class="grid gap-6 sm:grid-cols-2">
+                    <flux:input wire:model="first_name" :label="__('First name')" type="text" required autofocus />
+                    <flux:input wire:model="last_name" :label="__('Last name')" type="text" required />
+                </div>
+
+                <flux:input wire:model="email" :label="__('Email address')" type="email" required placeholder="email@example.com" />
+
+                <flux:select wire:model="role" :label="__('Role')" data-test="role">
+                    @foreach ($this->roles as $option)
+                        <flux:select.option :value="$option->value">{{ $option->label() }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+
+                @if ($this->groupOptions->isNotEmpty())
+                    <flux:checkbox.group
+                        wire:model="groups"
+                        :label="__('Groups')"
+                        :description="__('Optional. Everyone except guests joins All Members by themselves.')"
+                        data-test="groups"
+                    >
+                        @foreach ($this->groupOptions as $group)
+                            <flux:checkbox :value="$group->id" :label="$group->name" />
+                        @endforeach
+                    </flux:checkbox.group>
+                @endif
+
+                <div class="flex flex-col gap-3">
+                    <flux:button type="submit" variant="primary" class="w-full" data-test="send-invitation-button">
+                        {{ __('Send the invitation') }}
+                    </flux:button>
+
+                    <flux:button :href="route('ensemble.members')" variant="ghost" class="w-full" wire:navigate>
+                        {{ __('Back to members') }}
+                    </flux:button>
+                </div>
+            </form>
+        </div>
+    @endif
+</div>

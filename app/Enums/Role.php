@@ -64,4 +64,27 @@ enum Role: string
     {
         return $this !== self::Guest;
     }
+
+    /**
+     * Admins and moderators invite people to join the ensemble.
+     */
+    public function canInvite(): bool
+    {
+        return in_array($this, [self::Admin, self::Moderator], true);
+    }
+
+    /**
+     * The roles this person may give someone they invite.
+     * Only admins can invite another admin.
+     *
+     * @return list<Role>
+     */
+    public function invitableRoles(): array
+    {
+        return match ($this) {
+            self::Admin => self::cases(),
+            self::Moderator => [self::Moderator, self::Member, self::Guest],
+            default => [],
+        };
+    }
 }

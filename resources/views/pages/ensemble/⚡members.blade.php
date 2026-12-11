@@ -49,6 +49,14 @@ new #[Title('Members')] class extends Component {
 <section class="w-full">
     @if ($ensemble)
         <x-pages::ensemble.layout :ensemble="$ensemble" tab="members" :heading="__('Members')">
+            <x-slot:action>
+                @can('invite', $ensemble)
+                    <flux:button :href="route('ensemble.members.invite')" variant="primary" icon="envelope" wire:navigate data-test="invite-button">
+                        {{ __('Invite someone') }}
+                    </flux:button>
+                @endcan
+            </x-slot:action>
+
             <ul class="divide-y divide-zinc-200/70 dark:divide-zinc-700" data-test="members-list">
                 @foreach ($this->members as $member)
                     <li class="flex items-center justify-between gap-4 py-3" data-test="member">
