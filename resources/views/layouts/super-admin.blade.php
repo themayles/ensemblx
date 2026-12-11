@@ -28,6 +28,12 @@
                         @class(['underline' => request()->routeIs('super-admin.words'), 'hover:underline'])
                         data-test="super-admin-nav-words"
                     >{{ __('Words') }}</a>
+                    <a
+                        href="{{ route('super-admin.phrases') }}"
+                        wire:navigate
+                        @class(['underline' => request()->routeIs('super-admin.phrases'), 'hover:underline'])
+                        data-test="super-admin-nav-phrases"
+                    >{{ __('Phrases') }}</a>
                     <a href="{{ route('dashboard') }}" wire:navigate class="hover:underline" data-test="back-to-app">{{ __('Back to the app') }}</a>
                 </nav>
             </div>
