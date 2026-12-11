@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
  * @property int $ensemble_id
  * @property string $title
  * @property string|null $body
+ * @property bool $is_pinned
  * @property int|null $created_by
  * @property int|null $updated_by
  * @property Carbon|null $created_at
@@ -29,6 +30,16 @@ class Note extends Model
 {
     /** @use HasFactory<NoteFactory> */
     use HasFactory;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'is_pinned' => 'boolean',
+        ];
+    }
 
     /**
      * @return BelongsTo<Ensemble, $this>

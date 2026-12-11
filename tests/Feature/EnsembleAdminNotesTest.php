@@ -146,3 +146,35 @@ test('the list shows the most recently changed note first', function () {
         ->assertSeeInOrder(['Fresh idea', 'Old idea'])
         ->assertDontSee('Not ours');
 });
+
+// Pinning
+
+test('any admin or moderator can pin a note and unpin it, and it is logged', function (Role $role) {
+    $ensemble = Ensemble::factory()->create();
+    $person = notesPerson($ensemble, $role);
+    $note = Note::factory()->for($ensemble)->create(['updated_at' => now()->subDays(5)]);
+    $this->actingAs($person);
+
+    Livewire::test('pages::admin.notes.show', ['note' => $note])
+        ->assertSee('Pin to top')
+        ->call('togglePin')
+        ->assertSee('Unpin');
+
+    expect($note->fresh()->is_pinned)->toBeTrue()
+        ->and($note->fresh()->updated_at->isSameDay(now()->subDays(5)))->toBeTrue();
+
+    Livewire::test('pages::admin.notes.show', ['note' => $note->fresh()])->call('togglePin');
+
+    expect($note->fresh()->is_pinned)->toBeFalse()
+        ->and(Activity::where('log_name', 'notes')->pluck('event')->all())->toBe(['pinned', 'unpinned']);
+})->with([Role::Admin, Role::Moderator]);
+
+test('pinned notes sit at the top of the list, marked Pinned', function () {
+    $ensemble = Ensemble::factory()->create();
+    Note::factory()->for($ensemble)->create(['title' => 'Fresh idea', 'updated_at' => now()]);
+    Note::factory()->for($ensemble)->create(['title' => 'Old but pinned', 'is_pinned' => true, 'updated_at' => now()->subDays(9)]);
+
+    $this->actingAs(notesPerson($ensemble))
+        ->get(route('admin.notes'))
+        ->assertSeeInOrder(['Old but pinned', 'Pinned', 'Fresh idea']);
+});

@@ -31,14 +31,14 @@ new #[Title('Notes')] class extends Component {
     }
 
     /**
-     * Every note, most recently changed first.
+     * Every note: pinned ones first, then most recently changed first.
      *
      * @return Collection<int, Note>
      */
     #[Computed]
     public function notes(): Collection
     {
-        return $this->ensemble->notes()->with('editor')->latest('updated_at')->latest('id')->get();
+        return $this->ensemble->notes()->with('editor')->orderByDesc('is_pinned')->latest('updated_at')->latest('id')->get();
     }
 }; ?>
 
@@ -57,7 +57,12 @@ new #[Title('Notes')] class extends Component {
                 <div class="grid gap-4 sm:grid-cols-2" data-test="notes">
                     @foreach ($this->notes as $note)
                         <a href="{{ route('admin.notes.show', $note) }}" wire:navigate wire:key="note-{{ $note->id }}" class="flex flex-col rounded-2xl border border-zinc-200/70 bg-white p-5 shadow-sm transition hover:border-accent hover:shadow dark:border-zinc-700 dark:bg-zinc-800" data-test="note">
-                            <span class="font-bold text-zinc-800 dark:text-white">{{ $note->title }}</span>
+                            <span class="flex items-start justify-between gap-2">
+                                <span class="font-bold text-zinc-800 dark:text-white">{{ $note->title }}</span>
+                                @if ($note->is_pinned)
+                                    <flux:badge size="sm" color="orange" icon="map-pin" data-test="pinned-badge">{{ __('Pinned') }}</flux:badge>
+                                @endif
+                            </span>
                             @if (filled($note->body))
                                 <span class="mt-2 line-clamp-3 text-sm whitespace-pre-line text-zinc-600 dark:text-zinc-300">{{ $note->body }}</span>
                             @endif

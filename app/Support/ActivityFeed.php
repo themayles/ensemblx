@@ -88,9 +88,12 @@ class ActivityFeed
                 'member-added', 'member-removed' => lcfirst((string) $entry->description).' '.$subject->name,
                 default => __('changed the group :name', ['name' => $subject->name]),
             },
-            $subject instanceof Note => $entry->event === 'created'
-                ? __('wrote a note: :title', ['title' => $subject->title])
-                : __('changed the note :title', ['title' => $subject->title]),
+            $subject instanceof Note => match ($entry->event) {
+                'created' => __('wrote a note: :title', ['title' => $subject->title]),
+                'pinned' => __('pinned the note :title', ['title' => $subject->title]),
+                'unpinned' => __('unpinned the note :title', ['title' => $subject->title]),
+                default => __('changed the note :title', ['title' => $subject->title]),
+            },
             $subject instanceof Ensemble => $entry->event === 'created'
                 ? __('started :name', ['name' => $subject->name])
                 : __('changed the :ensemble settings', ['ensemble' => $ensemble->word()]),
