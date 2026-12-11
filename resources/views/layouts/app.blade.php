@@ -74,12 +74,6 @@
 
                             <flux:menu.separator />
 
-                            @if (auth()->user()->currentEnsemble())
-                                <flux:menu.item :href="route('member-profile')" icon="user" data-test="profile-link">
-                                    {{ __('Profile') }}
-                                </flux:menu.item>
-                            @endif
-
                             <flux:menu.item :href="route('profile.edit')" icon="cog-6-tooth" wire:navigate>
                                 {{ __('Settings') }}
                             </flux:menu.item>
@@ -111,16 +105,25 @@
         <nav class="border-b border-zinc-200/70 dark:border-zinc-800" aria-label="{{ __('Main') }}" data-test="main-nav">
             <div class="mx-auto flex max-w-4xl items-center gap-2 overflow-x-auto px-6 py-3">
                 @php
+                    // Your own profile page counts as Profile, not Ensemble.
+                    $viewedMembership = request()->route('membership');
+                    $viewedUserId = $viewedMembership instanceof \App\Models\Membership
+                        ? $viewedMembership->user_id
+                        : (is_numeric($viewedMembership) ? \App\Models\Membership::whereKey($viewedMembership)->value('user_id') : null);
+                    $onOwnProfile = request()->routeIs('member-profile*')
+                        || (request()->routeIs('ensemble.members.show') && (int) $viewedUserId === (int) auth()->id());
+
                     $sections = [
-                        ['label' => __('Home'), 'icon' => 'home', 'route' => 'dashboard', 'active' => 'dashboard', 'show' => true],
-                        ['label' => $currentEnsemble?->short_name ?: __('Ensemble'), 'icon' => 'user-group', 'route' => 'ensemble', 'active' => 'ensemble*', 'show' => $currentEnsemble !== null],
+                        ['label' => __('Home'), 'icon' => 'home', 'route' => 'dashboard', 'current' => request()->routeIs('dashboard'), 'show' => true],
+                        ['label' => __('Profile'), 'icon' => 'user', 'route' => 'member-profile', 'current' => $onOwnProfile, 'show' => $currentEnsemble !== null],
+                        ['label' => $currentEnsemble?->short_name ?: __('Ensemble'), 'icon' => 'user-group', 'route' => 'ensemble', 'current' => request()->routeIs('ensemble*') && ! $onOwnProfile, 'show' => $currentEnsemble !== null],
                     ];
                 @endphp
 
                 @foreach ($sections as $section)
                     @continue (! $section['show'])
 
-                    @php $isCurrent = request()->routeIs($section['active']); @endphp
+                    @php $isCurrent = $section['current']; @endphp
 
                     <a
                         href="{{ route($section['route']) }}"
