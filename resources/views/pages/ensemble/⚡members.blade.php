@@ -108,7 +108,7 @@ new #[Title('Members')] class extends Component {
                 @foreach ($this->members as $member)
                     @php($ended = $member->membership->hasEnded($ensemble->timezone))
                     <li class="flex items-center justify-between gap-4 py-3" data-test="member">
-                        <span @class(['truncate text-sm', 'text-zinc-700 dark:text-zinc-200' => ! $ended, 'text-zinc-400 dark:text-zinc-500' => $ended])>{{ $member->name }}</span>
+                        <a href="{{ route('ensemble.members.show', $member->membership->id) }}" wire:navigate @class(['truncate text-sm hover:underline underline-offset-4', 'text-zinc-700 dark:text-zinc-200' => ! $ended, 'text-zinc-400 dark:text-zinc-500' => $ended]) data-test="member-link">{{ $member->name }}</a>
                         <span class="flex shrink-0 items-center gap-2">
                             @if ($ended)
                                 <flux:text class="text-xs" data-test="guest-ended">{{ __('Access ended') }}</flux:text>

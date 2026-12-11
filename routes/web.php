@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ShowOwnProfileController;
 use App\Http\Controllers\SwitchEnsembleController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,10 +20,15 @@ Route::prefix('app')->group(function () {
         Route::livewire('ensembles/create', 'pages::ensembles.create')->name('ensembles.create');
         Route::post('ensembles/{ensemble}/switch', SwitchEnsembleController::class)->name('ensembles.switch');
 
+        // Your profile, which is different in each ensemble you belong to.
+        Route::get('profile', ShowOwnProfileController::class)->name('member-profile');
+        Route::livewire('profile/edit', 'pages::profile.edit')->name('member-profile.edit');
+
         // The Ensemble section: the ensemble the person is looking at right now.
         Route::redirect('ensemble', '/app/ensemble/members')->name('ensemble');
         Route::livewire('ensemble/members', 'pages::ensemble.members')->name('ensemble.members');
         Route::livewire('ensemble/members/invite', 'pages::ensemble.invite')->name('ensemble.members.invite');
+        Route::livewire('ensemble/members/{membership}', 'pages::ensemble.member')->whereNumber('membership')->name('ensemble.members.show');
         Route::livewire('ensemble/settings', 'pages::ensemble.settings')->name('ensemble.settings');
         Route::livewire('ensemble/groups', 'pages::ensemble.groups.index')->name('ensemble.groups');
         Route::livewire('ensemble/groups/create', 'pages::ensemble.groups.create')->name('ensemble.groups.create');

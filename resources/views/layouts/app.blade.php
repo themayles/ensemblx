@@ -74,6 +74,12 @@
 
                             <flux:menu.separator />
 
+                            @if (auth()->user()->currentEnsemble())
+                                <flux:menu.item :href="route('member-profile')" icon="user" data-test="profile-link">
+                                    {{ __('Profile') }}
+                                </flux:menu.item>
+                            @endif
+
                             <flux:menu.item :href="route('profile.edit')" icon="cog-6-tooth" wire:navigate>
                                 {{ __('Settings') }}
                             </flux:menu.item>
