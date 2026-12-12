@@ -59,6 +59,22 @@ enum Role: string
     }
 
     /**
+     * Everyone except guests adds quotes.
+     */
+    public function canAddQuotes(): bool
+    {
+        return $this !== self::Guest;
+    }
+
+    /**
+     * Admins remove any quote. Anyone else only ones they said or added.
+     */
+    public function canRemoveAnyQuote(): bool
+    {
+        return $this === self::Admin;
+    }
+
+    /**
      * Admins and moderators see the ensemble's settings.
      */
     public function canViewSettings(): bool
