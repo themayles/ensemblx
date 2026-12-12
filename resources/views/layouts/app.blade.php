@@ -22,22 +22,23 @@
         @endif
 
         <header class="border-b border-zinc-200/70 bg-canvas/90 dark:border-zinc-800 dark:bg-zinc-900/90">
-            <div class="mx-auto flex max-w-4xl items-center justify-between px-6 py-4">
-                <x-app-logo :href="route('dashboard')" wire:navigate data-test="home-link" />
+            <div class="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
+                <x-app-logo :href="route('dashboard')" wire:navigate class="shrink-0 text-xl! sm:text-2xl!" data-test="home-link" />
 
-                <div class="flex items-center gap-4">
+                {{-- On a phone this row must fit 390px: the band name shortens and the menu shows only the face. --}}
+                <div class="flex min-w-0 items-center gap-2 sm:gap-4">
                     @php
                         $currentEnsemble = auth()->user()->currentEnsemble();
                         $myEnsembles = auth()->user()->openEnsembles()->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values();
                     @endphp
 
                     @if ($currentEnsemble?->logo_path)
-                        <img src="{{ $currentEnsemble->logoUrl() }}" alt="" class="-mr-2 size-8 rounded-lg object-contain" data-test="ensemble-logo" />
+                        <img src="{{ $currentEnsemble->logoUrl() }}" alt="" class="-mr-1 size-8 shrink-0 rounded-lg object-contain sm:-mr-2" data-test="ensemble-logo" />
                     @endif
 
                     @if ($currentEnsemble && $myEnsembles->count() > 1)
                         <flux:dropdown position="bottom" align="end">
-                            <flux:button variant="ghost" icon:trailing="chevron-down" class="max-w-56 font-medium! text-zinc-500! dark:text-white/80!" data-test="ensemble-menu-button">
+                            <flux:button variant="ghost" icon:trailing="chevron-down" class="max-w-32 min-w-0 font-medium! text-zinc-500! sm:max-w-56 dark:text-white/80!" data-test="ensemble-menu-button">
                                 <span class="truncate" data-test="current-ensemble">{{ $currentEnsemble->name }}</span>
                             </flux:button>
 
@@ -70,7 +71,7 @@
                             </flux:menu>
                         </flux:dropdown>
                     @elseif ($currentEnsemble)
-                        <span class="truncate text-sm font-medium text-zinc-500 dark:text-white/80" data-test="current-ensemble">
+                        <span class="max-w-32 min-w-0 truncate text-sm font-medium text-zinc-500 sm:max-w-56 dark:text-white/80" data-test="current-ensemble">
                             {{ $currentEnsemble->name }}
                         </span>
                     @endif
@@ -80,6 +81,7 @@
                             :name="auth()->user()->name"
                             :initials="auth()->user()->initials()"
                             icon:trailing="chevron-down"
+                            class="shrink-0 [&>span]:hidden sm:[&>span]:inline"
                             data-test="account-menu-button"
                         />
 
