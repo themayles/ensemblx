@@ -555,9 +555,12 @@ class SampleEnsemblesSeeder extends Seeder
     }
 
     /**
-     * Put 15 to 25 of the sample people in the super admin's own ensemble
-     * (named in SUPER_ADMIN_ENSEMBLE), and give it some quotes. People
-     * already in 5 ensembles are left out. Nothing happens if it isn't there.
+     * Fill the super admin's own ensemble (named in SUPER_ADMIN_ENSEMBLE) like
+     * the sample ones, so every screen has something on it: 15 to 25 sample
+     * people, groups, invitations, a year of events with answers and who came,
+     * and quotes. Home gets news from the last fortnight, birthdays coming up
+     * and people seen today. People already in 5 ensembles are left out.
+     * Nothing happens if the ensemble isn't there.
      */
     private function fillSuperAdminsEnsemble(): void
     {
@@ -572,6 +575,24 @@ class SampleEnsemblesSeeder extends Seeder
             return;
         }
 
+        $owner = Membership::query()
+            ->where('ensemble_id', $ensemble->id)
+            ->whereHas('user', fn ($query) => $query->where('is_super_admin', true))
+            ->firstOrFail();
+
+        // Give the ensemble, and the super admin's place in it, some history.
+        $started = CarbonImmutable::now()->subYears(6);
+        $ensemble->forceFill([
+            'rehearsal_address' => filled($ensemble->rehearsal_address)
+                ? $ensemble->rehearsal_address
+                : "{$ensemble->town} Band Hall, 12 High St, {$ensemble->town} VIC",
+            'created_at' => Carbon::instance($started),
+        ])->save();
+        DB::table('ensemble_user')->where('id', $owner->id)->update(['created_at' => $started->toDateTimeString()]);
+        $owner->refresh();
+        $this->keenness[$owner->id] = 0.95;
+        $this->joinedOn[$owner->id] = $started->toDateString();
+
         $alreadyIn = Membership::query()->where('ensemble_id', $ensemble->id)->pluck('user_id')->all();
         $taken = DB::table('ensemble_user')->selectRaw('user_id, count(*) as ensembles')->groupBy('user_id')->pluck('ensembles', 'user_id');
         $free = array_values(array_filter(
@@ -582,17 +603,37 @@ class SampleEnsemblesSeeder extends Seeder
 
         $chosen = array_slice($free, 0, random_int(15, 25));
         $instruments = $this->lineup($ensemble->type, count($chosen));
-        $memberships = [];
+        $memberships = [$owner];
 
         foreach ($chosen as $index => $user) {
             $role = $index < 2 ? Role::Moderator : Role::Member;
-            $joined = CarbonImmutable::now()->subDays(random_int(30, 3 * 365));
+
+            // A couple joined in the last fortnight, so Home has news of them.
+            $joined = in_array($index, [2, 3], true)
+                ? CarbonImmutable::now()->subDays(random_int(1, 12))
+                : CarbonImmutable::now()->subDays(random_int(60, 5 * 365));
 
             $memberships[] = $this->addMembership($ensemble, $ensemble->type, $user, $role, $instruments[$index], $joined);
+
+            // A few have a birthday in the next fortnight, and a few were in today.
+            if ($index >= 4 && $index < 7) {
+                $birthday = CarbonImmutable::now($ensemble->timezone)->addDays(random_int(0, 13));
+                $user->forceFill(['birthday_day' => $birthday->day, 'birthday_month' => $birthday->month])->save();
+            }
+
+            if ($index >= 7 && $index < 12) {
+                $user->forceFill(['last_seen_at' => now()->subMinutes(random_int(5, 20 * 60))])->save();
+            }
         }
 
+        $allMembers = Group::query()->where('ensemble_id', $ensemble->id)->where('is_all_members', true)->firstOrFail();
+        $groups = $this->seedGroups($ensemble, $ensemble->type, $memberships);
+
+        $this->seedInvitations($ensemble, $memberships);
+        $this->seedEvents($ensemble, $ensemble->type, $memberships, $allMembers, $groups);
         $this->seedQuotes($ensemble, $memberships);
-        $this->summary[] = [$ensemble->name.' (yours)', $ensemble->type->label(), count($memberships) + count($alreadyIn), '(you)'];
+
+        $this->summary[] = [$ensemble->name.' (yours)', $ensemble->type->label(), count($memberships), $owner->user->email];
     }
 
     /**
@@ -620,12 +661,15 @@ class SampleEnsemblesSeeder extends Seeder
         shuffle($bodies);
         $count = min(count($bodies), random_int(3, max(4, intdiv(count($regulars), 3))));
 
-        foreach (array_slice($bodies, 0, $count) as $body) {
+        foreach (array_slice($bodies, 0, $count) as $number => $body) {
             $speaker = $this->chance(0.9) ? $this->pick($regulars) : null;
-            $event = $pastEvents !== [] && $this->chance(0.5) ? $this->pick($pastEvents) : null;
-            $day = $event !== null
-                ? CarbonImmutable::parse($event->date->toDateString())
-                : $today->subDays(random_int(1, 365));
+            // The first one is recent, so it shows as news on Home.
+            $event = $number > 0 && $pastEvents !== [] && $this->chance(0.5) ? $this->pick($pastEvents) : null;
+            $day = match (true) {
+                $event !== null => CarbonImmutable::parse($event->date->toDateString()),
+                $number === 0 => $today->subDays(random_int(1, 7)),
+                default => $today->subDays(random_int(1, 365)),
+            };
 
             $quote = $ensemble->quotes()->make([
                 'body' => $body,
@@ -666,6 +710,7 @@ class SampleEnsemblesSeeder extends Seeder
             'email_verified_at' => $joined,
             'birthday_day' => $birthday?->day,
             'birthday_month' => $birthday?->month,
+            'last_seen_at' => $this->chance(0.2) ? now()->subMinutes(random_int(5, 20 * 60)) : now()->subDays(random_int(2, 60)),
             'created_at' => $joined,
             'updated_at' => $joined,
         ])->save();
