@@ -131,6 +131,47 @@ class SampleEnsemblesSeeder extends Seeder
         'I am still waiting for my turn at the solo.',
     ];
 
+    private const QUOTES = [
+        'Is it too late to retune?',
+        'I wasn\'t lost, I was exploring the car park.',
+        'Forte means louder than the person next to you.',
+        'Who moved my music? I had it right here a minute ago.',
+        'We\'re not behind, everyone else is early.',
+        'That was the right note. It just came out in the wrong bar.',
+        'If you can\'t be good, be loud.',
+        'Can we start from the bit that sounded nice?',
+        'I counted the rests. I just counted them differently.',
+        'The key signature is more of a suggestion.',
+        'Does anyone know where the biscuits went?',
+        'I\'ve played this for thirty years and I\'ve never seen that repeat.',
+        'Let\'s pretend that was the dress rehearsal.',
+        'My reed knew it was a concert.',
+        'Watch me, not your music. No, not that much.',
+        'It says pianissimo, not optional.',
+        'I brought the wrong folder, but I brought it with confidence.',
+        'Tuning is a state of mind.',
+        'One more time, and this time all together.',
+        'Is it the second ending or the third? There\'s a third?',
+        'Who has a pencil? Anyone? A crayon?',
+        'I didn\'t miss the entry, I was building suspense.',
+        'The tea urn is the most important instrument in this hall.',
+        'Somebody\'s phone is in a different key.',
+        'We sound great from the back of the car park.',
+        'Rehearsal finishes at 9:30. Ish.',
+        'Did everyone get the email? Did anyone read the email?',
+        'Percussion, that was lovely, but it was the wrong song.',
+        'Breathe where it says breathe. Or anywhere, really.',
+        'I practised! Just not this piece.',
+    ];
+
+    /**
+     * People outside the app who sometimes get quoted.
+     */
+    private const OUTSIDERS = [
+        'The conductor\'s mum', 'The hall caretaker', 'A man at the market', 'The sound guy',
+        'A kid in the front row', 'The MC', 'The bus driver',
+    ];
+
     private const UNIFORMS = [
         'All black', 'Band uniform', 'Black and white', 'Smart casual',
         'White shirt, black pants', 'Band polo and black pants',
@@ -192,6 +233,8 @@ class SampleEnsemblesSeeder extends Seeder
             foreach ($types as $i => $type) {
                 $this->seedEnsemble($type, $seats[$i]);
             }
+
+            $this->fillSuperAdminsEnsemble();
 
             // Someone's account starts when they first joined any of their ensembles.
             DB::table('users')
@@ -425,6 +468,7 @@ class SampleEnsemblesSeeder extends Seeder
 
         $this->seedInvitations($ensemble, $memberships);
         $this->seedEvents($ensemble, $type, $memberships, $allMembers, $groups);
+        $this->seedQuotes($ensemble, $memberships);
 
         $this->summary[] = [$ensemble->name, $type->label(), count($memberships), $admin->user->email];
     }
@@ -460,47 +504,141 @@ class SampleEnsemblesSeeder extends Seeder
             };
 
             $user = $this->personFor($people[$index], $joined);
-            $primary = $instruments[$index];
-
-            $membership = Membership::create([
-                'ensemble_id' => $ensemble->id,
-                'user_id' => $user->id,
-                'role' => $role,
-                'access_until' => $role === Role::Guest
-                    ? ($this->chance(0.3) ? now()->subDays(random_int(1, 5)) : now()->addDays(random_int(14, 120)))->toDateString()
-                    : null,
-                'phone' => $this->chance(0.7) ? sprintf('04%02d %03d %03d', random_int(0, 99), random_int(0, 999), random_int(0, 999)) : null,
-                'town' => $this->chance(0.8) ? $this->pick(self::TOWNS) : null,
-                'fun_fact' => $this->chance(0.4) ? $this->pick(self::FUN_FACTS) : null,
-                'primary_instrument' => $primary,
-                'created_at' => $joined,
-                'updated_at' => $joined,
-            ]);
-
-            $played = [$primary->value => $primary];
-
-            if ($this->chance(0.2)) {
-                $extra = $this->pick($this->instrumentPool($type));
-                $played[$extra->value] = $extra;
-            }
-
-            DB::table('membership_instrument')->insert(array_map(fn (Instrument $instrument) => [
-                'membership_id' => $membership->id,
-                'instrument' => $instrument->value,
-                'created_at' => $joined,
-                'updated_at' => $joined,
-            ], array_values($played)));
-
-            if ($user->current_ensemble_id === null) {
-                $user->forceFill(['current_ensemble_id' => $ensemble->id])->save();
-            }
-
-            $this->keenness[$membership->id] = $role === Role::Guest ? 0.9 : 0.5 + 0.48 * sqrt(random_int(0, 100) / 100);
-            $this->joinedOn[$membership->id] = $joined->toDateString();
-            $memberships[] = $membership;
+            $memberships[] = $this->addMembership($ensemble, $type, $user, $role, $instruments[$index], $joined);
         }
 
         return $memberships;
+    }
+
+    /**
+     * Put a person in an ensemble, with a profile and the instruments they play there.
+     */
+    private function addMembership(Ensemble $ensemble, EnsembleType $type, User $user, Role $role, Instrument $primary, CarbonImmutable $joined): Membership
+    {
+        $membership = Membership::create([
+            'ensemble_id' => $ensemble->id,
+            'user_id' => $user->id,
+            'role' => $role,
+            'access_until' => $role === Role::Guest
+                ? ($this->chance(0.3) ? now()->subDays(random_int(1, 5)) : now()->addDays(random_int(14, 120)))->toDateString()
+                : null,
+            'phone' => $this->chance(0.7) ? sprintf('04%02d %03d %03d', random_int(0, 99), random_int(0, 999), random_int(0, 999)) : null,
+            'town' => $this->chance(0.8) ? $this->pick(self::TOWNS) : null,
+            'fun_fact' => $this->chance(0.4) ? $this->pick(self::FUN_FACTS) : null,
+            'primary_instrument' => $primary,
+            'created_at' => $joined,
+            'updated_at' => $joined,
+        ]);
+
+        $played = [$primary->value => $primary];
+
+        if ($this->chance(0.2)) {
+            $extra = $this->pick($this->instrumentPool($type));
+            $played[$extra->value] = $extra;
+        }
+
+        DB::table('membership_instrument')->insert(array_map(fn (Instrument $instrument) => [
+            'membership_id' => $membership->id,
+            'instrument' => $instrument->value,
+            'created_at' => $joined,
+            'updated_at' => $joined,
+        ], array_values($played)));
+
+        if ($user->current_ensemble_id === null) {
+            $user->forceFill(['current_ensemble_id' => $ensemble->id])->save();
+        }
+
+        $this->keenness[$membership->id] = $role === Role::Guest ? 0.9 : 0.5 + 0.48 * sqrt(random_int(0, 100) / 100);
+        $this->joinedOn[$membership->id] = $joined->toDateString();
+
+        return $membership;
+    }
+
+    /**
+     * Put 15 to 25 of the sample people in the super admin's own ensemble
+     * (named in SUPER_ADMIN_ENSEMBLE), and give it some quotes. People
+     * already in 5 ensembles are left out. Nothing happens if it isn't there.
+     */
+    private function fillSuperAdminsEnsemble(): void
+    {
+        $name = config('app.super_admin.ensemble');
+
+        $ensemble = blank($name) ? null : Ensemble::query()
+            ->where('name', $name)
+            ->whereHas('users', fn ($query) => $query->where('is_super_admin', true))
+            ->first();
+
+        if ($ensemble === null || $this->people === []) {
+            return;
+        }
+
+        $alreadyIn = Membership::query()->where('ensemble_id', $ensemble->id)->pluck('user_id')->all();
+        $taken = DB::table('ensemble_user')->selectRaw('user_id, count(*) as ensembles')->groupBy('user_id')->pluck('ensembles', 'user_id');
+        $free = array_values(array_filter(
+            $this->people,
+            fn (User $user) => (int) ($taken[$user->id] ?? 0) < 5 && ! in_array($user->id, $alreadyIn, true),
+        ));
+        shuffle($free);
+
+        $chosen = array_slice($free, 0, random_int(15, 25));
+        $instruments = $this->lineup($ensemble->type, count($chosen));
+        $memberships = [];
+
+        foreach ($chosen as $index => $user) {
+            $role = $index < 2 ? Role::Moderator : Role::Member;
+            $joined = CarbonImmutable::now()->subDays(random_int(30, 3 * 365));
+
+            $memberships[] = $this->addMembership($ensemble, $ensemble->type, $user, $role, $instruments[$index], $joined);
+        }
+
+        $this->seedQuotes($ensemble, $memberships);
+        $this->summary[] = [$ensemble->name.' (yours)', $ensemble->type->label(), count($memberships) + count($alreadyIn), '(you)'];
+    }
+
+    /**
+     * A few funny things people said, mostly by members, now and then by
+     * someone outside the app. Some are tied to a past event, the rest to a day.
+     *
+     * @param  list<Membership>  $memberships
+     */
+    private function seedQuotes(Ensemble $ensemble, array $memberships): void
+    {
+        $regulars = array_values(array_filter($memberships, fn (Membership $m) => $m->role !== Role::Guest));
+
+        if ($regulars === []) {
+            return;
+        }
+
+        $today = CarbonImmutable::now($ensemble->timezone)->startOfDay();
+        $pastEvents = Event::query()
+            ->where('ensemble_id', $ensemble->id)
+            ->where('status', '!=', EventStatus::Cancelled)
+            ->whereDate('date', '<', $today->toDateString())
+            ->get()
+            ->all();
+        $bodies = self::QUOTES;
+        shuffle($bodies);
+        $count = min(count($bodies), random_int(3, max(4, intdiv(count($regulars), 3))));
+
+        foreach (array_slice($bodies, 0, $count) as $body) {
+            $speaker = $this->chance(0.9) ? $this->pick($regulars) : null;
+            $event = $pastEvents !== [] && $this->chance(0.5) ? $this->pick($pastEvents) : null;
+            $day = $event !== null
+                ? CarbonImmutable::parse($event->date->toDateString())
+                : $today->subDays(random_int(1, 365));
+
+            $quote = $ensemble->quotes()->make([
+                'body' => $body,
+                'said_by_membership_id' => $speaker?->id,
+                'said_by_name' => $speaker !== null ? $speaker->user->name : $this->pick(self::OUTSIDERS),
+                'event_id' => $event?->id,
+                'said_on' => $event === null ? $day->toDateString() : null,
+            ]);
+            $quote->created_by = $this->pick($regulars)->user_id;
+            $quote->created_at = Carbon::instance($day->addDay());
+            $quote->updated_at = Carbon::instance($day->addDay());
+            $quote->save();
+        }
     }
 
     /**

@@ -5,6 +5,7 @@ use App\Enums\Role;
 use App\Models\Ensemble;
 use App\Models\Group;
 use App\Models\Membership;
+use App\Models\Quote;
 use App\Models\User;
 use Database\Seeders\SampleEnsemblesSeeder;
 use Database\Seeders\StagingSeeder;
@@ -118,6 +119,29 @@ test('the staging seeder makes the super admin and then the sample ensembles', f
         ->and(Ensemble::count())->toBe(3)
         ->and(Membership::where('user_id', $pat->id)->count())->toBe(1)
         ->and(User::where('is_super_admin', true)->count())->toBe(1);
+});
+
+test('the staging seeder puts 15 to 25 sample people and some quotes in the super admin\'s ensemble', function () {
+    $path = tempnam(sys_get_temp_dir(), 'sample');
+    file_put_contents($path, "Type,Min Members,Max Members\nChoir,20,25\n");
+    app()->bind(SampleEnsemblesSeeder::class, fn () => new SampleEnsemblesSeeder($path, 3));
+
+    seedNow(StagingSeeder::class);
+
+    $ensemble = Ensemble::where('name', 'Hometown Concert Band')->sole();
+    $people = Membership::where('ensemble_id', $ensemble->id)->get();
+
+    expect($people->count())->toBeGreaterThanOrEqual(16)->toBeLessThanOrEqual(26)
+        ->and($people->where('role', Role::Admin))->toHaveCount(1)
+        ->and($people->where('role', Role::Moderator))->toHaveCount(2)
+        ->and(User::whereIn('id', $people->pluck('user_id'))->where('email', 'like', '%@example.com')->count())->toBe($people->count() - 1)
+        ->and(Quote::where('ensemble_id', $ensemble->id)->count())->toBeGreaterThanOrEqual(3)
+        ->and(Membership::query()->selectRaw('count(*) as n')->groupBy('user_id')->pluck('n')->max())->toBeLessThanOrEqual(5);
+
+    // They are in the All Members group like everyone else.
+    $allMembers = $ensemble->groups()->where('is_all_members', true)->sole();
+
+    expect($allMembers->memberships()->count())->toBe($people->count());
 });
 
 test('the staging seeder never runs in production', function () {

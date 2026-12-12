@@ -8,6 +8,7 @@ use App\Models\Event;
 use App\Models\EventReply;
 use App\Models\Group;
 use App\Models\Membership;
+use App\Models\Quote;
 use App\Models\User;
 use App\Support\Attendance;
 use Database\Seeders\SampleEnsemblesSeeder;
@@ -137,6 +138,25 @@ test('it fills groups, profiles, instruments and a year of events with answers a
     // Nobody answers an event that isn't for them.
     foreach (EventReply::with('event.ensemble')->get()->random(25) as $reply) {
         expect($reply->event->isFor(Membership::findOrFail($reply->membership_id)))->toBeTrue();
+    }
+
+    // Some quotes, said by members of this ensemble or someone outside it.
+    $quotes = Quote::where('ensemble_id', $ensemble->id)->get();
+
+    expect($quotes->count())->toBeGreaterThanOrEqual(3);
+
+    foreach ($quotes as $quote) {
+        expect($quote->said_by_name)->not->toBeEmpty()
+            ->and($quote->event_id !== null || $quote->said_on !== null)->toBeTrue();
+
+        if ($quote->said_by_membership_id !== null) {
+            expect($memberships->pluck('id'))->toContain($quote->said_by_membership_id);
+        }
+
+        if ($quote->event_id !== null) {
+            expect($events->pluck('id'))->toContain($quote->event_id)
+                ->and($events->firstWhere('id', $quote->event_id)->date->toDateString() < $today)->toBeTrue();
+        }
     }
 
     // The attendance numbers on Band admin have something to show.
