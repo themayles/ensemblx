@@ -125,7 +125,7 @@ new #[Layout('layouts.super-admin'), Title('Phrases')] class extends Component {
 <section>
     <h1 class="mb-2 text-base font-bold">{{ __('Phrases') }}</h1>
     <p class="mb-2 text-zinc-500">{{ __('The sentences on member profiles. One way of saying it per line. Each member always gets the same line, picked from their profile, so changing the number of lines reshuffles who gets which.') }}</p>
-    <p class="mb-6 text-zinc-500">{{ __('Placeholders: :name first name, :town town, :main main instrument, :others other instruments, :fact fun fact, :phone phone number, :ensemble the ensemble word (band, choir...).') }}</p>
+    <p class="mb-6 text-zinc-500">{{ __('Placeholders: :name first name, :town town, :main main instrument, :others other instruments, :fact fun fact, :phone phone number, :birthday birthday (day and month), :sign star sign, :ensemble the ensemble word (band, choir...).') }}</p>
 
     <form wire:submit="save" class="max-w-3xl space-y-8" data-test="phrases-form">
         @foreach (\App\Support\ProfileStory::SENTENCES as $key => $sentence)

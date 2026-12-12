@@ -74,7 +74,8 @@ class Birthdays
     /**
      * Birthdays of people in any of this person's ensembles, from today up to their
      * number of days ahead, soonest first. Someone in more than one of those ensembles
-     * is listed once, with each ensemble. Guests whose last day has passed are left out.
+     * is listed once, with each ensemble. Guests whose last day has passed are left out,
+     * and so are people who hid their birthday, though you always see your own.
      *
      * @return Collection<int, array{user: User, membership: Membership, date: CarbonImmutable, days: int, ensembles: list<Ensemble>}>
      */
@@ -87,7 +88,7 @@ class Birthdays
             $today = CarbonImmutable::now($ensemble->timezone)->startOfDay();
             $until = $today->addDays($viewer->upcoming_days);
 
-            foreach (self::withBirthdays($ensemble) as $membership) {
+            foreach (self::withBirthdays($ensemble, $viewer) as $membership) {
                 $user = $membership->user;
                 $date = self::next((int) $user->birthday_day, (int) $user->birthday_month, $today);
 
@@ -118,7 +119,7 @@ class Birthdays
 
     /**
      * Everyone in the ensemble who added a birthday, in calendar order from January.
-     * Guests whose last day has passed are left out.
+     * Guests whose last day has passed, and people who hid their birthday, are left out.
      *
      * @return Collection<int, Membership>
      */
@@ -136,15 +137,21 @@ class Birthdays
     }
 
     /**
-     * The ensemble's memberships whose person added a birthday, without guests whose last day has passed.
+     * The ensemble's memberships whose person added a birthday and lets others see it,
+     * without guests whose last day has passed. The viewer, if given, always sees their own.
      *
      * @return Collection<int, Membership>
      */
-    private static function withBirthdays(Ensemble $ensemble): Collection
+    private static function withBirthdays(Ensemble $ensemble, ?User $viewer = null): Collection
     {
         return Membership::query()
             ->where('ensemble_id', $ensemble->id)
-            ->whereHas('user', fn (Builder $query) => $query->whereNotNull('birthday_day')->whereNotNull('birthday_month'))
+            ->whereHas('user', fn (Builder $query) => $query
+                ->whereNotNull('birthday_day')
+                ->whereNotNull('birthday_month')
+                ->where(fn (Builder $query) => $query
+                    ->where('hide_birthday', false)
+                    ->when($viewer, fn (Builder $query) => $query->orWhere('users.id', $viewer->id))))
             ->with('user')
             ->get()
             ->reject(fn (Membership $membership) => $membership->hasEnded($ensemble->timezone))
