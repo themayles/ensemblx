@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\Ensemble;
 use App\Models\Membership;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -16,12 +17,13 @@ class ActiveMembers
 
     /**
      * Most recently seen first. One entry per person, however many bands you share.
+     * Give an ensemble to look at that band only.
      *
      * @return Collection<int, array{name: string, photo: ?string}>
      */
-    public static function for(User $user): Collection
+    public static function for(User $user, ?Ensemble $only = null): Collection
     {
-        $ensembles = $user->openEnsembles()->keyBy('id');
+        $ensembles = $user->openEnsembles($only)->keyBy('id');
 
         if ($ensembles->isEmpty()) {
             return collect();

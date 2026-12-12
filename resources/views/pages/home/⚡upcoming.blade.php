@@ -11,9 +11,16 @@ use App\Models\Membership;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 new class extends Component {
+    /**
+     * Set on a band's own overview page: only that band. Left empty on Home: all your bands.
+     */
+    #[Locked]
+    public ?Ensemble $ensemble = null;
+
     /**
      * The person's memberships in ensembles they can open, by ensemble id.
      *
@@ -22,7 +29,7 @@ new class extends Component {
     #[Computed]
     public function memberships(): Collection
     {
-        return Auth::user()->openEnsembles()->mapWithKeys(function (Ensemble $ensemble) {
+        return Auth::user()->openEnsembles($this->ensemble)->mapWithKeys(function (Ensemble $ensemble) {
             /** @var Membership $membership */
             $membership = $ensemble->getRelation('membership');
             $membership->setRelation('ensemble', $ensemble);
@@ -141,7 +148,7 @@ new class extends Component {
                         'event' => $event,
                         'mine' => $this->myAnswers[$event->id] ?? null,
                         'canAnswer' => ! $event->isCancelled(),
-                        'showEnsemble' => true,
+                        'showEnsemble' => $this->ensemble === null,
                     ])
                 @endforeach
             </div>
@@ -159,7 +166,7 @@ new class extends Component {
                         'event' => $event,
                         'mine' => $this->myAnswers[$event->id] ?? null,
                         'canAnswer' => true,
-                        'showEnsemble' => true,
+                        'showEnsemble' => $this->ensemble === null,
                     ])
                 @endforeach
             </div>
@@ -167,11 +174,11 @@ new class extends Component {
     @endif
 
     @if ($this->events->isEmpty() && $this->nextPerformances->isEmpty())
-        @php($ensemble = Auth::user()->currentEnsemble())
+        @php($emptyEnsemble = $this->ensemble ?? Auth::user()->currentEnsemble())
         <div class="rounded-2xl border border-zinc-200 px-6 py-12 text-center sm:px-8 dark:border-zinc-700" data-test="home-events-empty">
             <flux:heading size="lg" level="2" class="font-bold!">{{ __('Events will show here') }}</flux:heading>
 
-            @if ($ensemble && Auth::user()->can('create', [\App\Models\Event::class, $ensemble]))
+            @if ($emptyEnsemble && Auth::user()->can('create', [\App\Models\Event::class, $emptyEnsemble]))
                 <flux:button :href="route('events.create')" wire:navigate variant="primary" icon="plus" class="mt-6" data-test="home-add-event">
                     {{ __('Add an event') }}
                 </flux:button>

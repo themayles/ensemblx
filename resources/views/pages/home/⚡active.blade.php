@@ -1,12 +1,20 @@
 <?php
 
+use App\Models\Ensemble;
 use App\Support\ActiveMembers;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 new class extends Component {
+    /**
+     * Set on a band's own overview page: only that band. Left empty on Home: all your bands.
+     */
+    #[Locked]
+    public ?Ensemble $ensemble = null;
+
     /**
      * People from your bands who were in ensemblx in the last 24 hours.
      *
@@ -15,7 +23,7 @@ new class extends Component {
     #[Computed]
     public function people(): Collection
     {
-        return ActiveMembers::for(Auth::user());
+        return ActiveMembers::for(Auth::user(), $this->ensemble);
     }
 }; ?>
 

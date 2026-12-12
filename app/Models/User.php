@@ -140,12 +140,14 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     /**
      * The ensembles this person can open, newest joined first.
      * A guest whose last day has passed stays in the ensemble but can't open it.
+     * Give an ensemble to get only that one (or none, if they can't open it).
      *
      * @return Collection<int, Ensemble>
      */
-    public function openEnsembles(): Collection
+    public function openEnsembles(?Ensemble $only = null): Collection
     {
         return $this->ensembles()
+            ->when($only !== null, fn ($query) => $query->whereKey($only?->id))
             ->orderByPivot('created_at', 'desc')
             ->orderByPivot('id', 'desc')
             ->get()

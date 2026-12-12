@@ -36,7 +36,8 @@ Route::prefix('app')->group(function () {
         Route::livewire('profile/edit', 'pages::profile.edit')->name('member-profile.edit');
 
         // The Ensemble section: the ensemble the person is looking at right now.
-        Route::redirect('ensemble', '/app/ensemble/members')->name('ensemble');
+        Route::redirect('ensemble', '/app/ensemble/overview')->name('ensemble');
+        Route::livewire('ensemble/overview', 'pages::ensemble.overview')->name('ensemble.overview');
         Route::livewire('ensemble/members', 'pages::ensemble.members')->name('ensemble.members');
         Route::livewire('ensemble/members/{membership}', 'pages::ensemble.member')->whereNumber('membership')->name('ensemble.members.show');
         Route::livewire('ensemble/settings', 'pages::ensemble.settings')->name('ensemble.settings');
