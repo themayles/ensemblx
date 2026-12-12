@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Quote;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -23,6 +24,28 @@ class DashboardController extends Controller
 
         $request->session()->put('greeted_on', $today);
 
-        return view('dashboard', ['showGreeting' => $showGreeting]);
+        return view('dashboard', [
+            'showGreeting' => $showGreeting,
+            'quote' => $this->randomQuote($request),
+        ]);
+    }
+
+    /**
+     * One quote, picked at random each visit, from all the ensembles this
+     * person can open. Null when none of them has a quote yet.
+     */
+    private function randomQuote(Request $request): ?Quote
+    {
+        $ensembleIds = $request->user()?->openEnsembles()->pluck('id')->all() ?? [];
+
+        if ($ensembleIds === []) {
+            return null;
+        }
+
+        return Quote::query()
+            ->whereIn('ensemble_id', $ensembleIds)
+            ->with(['ensemble', 'event', 'saidBy.user'])
+            ->inRandomOrder()
+            ->first();
     }
 }
