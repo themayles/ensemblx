@@ -88,7 +88,7 @@ test('the band overview uses the same layout as Home', function () {
             'data-test="home-right"',
             'data-test="home-upcoming"',
         ], false)
-        ->assertSee("What's happening", false);
+        ->assertSee("What's happening");
 });
 
 test('the band overview only shows the band you are looking at', function () {
