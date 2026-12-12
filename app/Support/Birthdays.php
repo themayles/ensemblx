@@ -47,15 +47,16 @@ class Birthdays
     }
 
     /**
-     * The birthday in a given year. 29 February falls on 28 February when the year has no 29th.
+     * The birthday in a given year, at the start of the day in the time zone given.
+     * 29 February falls on 28 February when the year has no 29th.
      */
-    public static function inYear(int $day, int $month, int $year): CarbonImmutable
+    public static function inYear(int $day, int $month, int $year, string $timezone = 'UTC'): CarbonImmutable
     {
         if ($month === 2 && $day === 29 && ! checkdate(2, 29, $year)) {
             $day = 28;
         }
 
-        return CarbonImmutable::create($year, $month, $day)->startOfDay();
+        return CarbonImmutable::create($year, $month, $day, 0, 0, 0, $timezone);
     }
 
     /**
@@ -64,9 +65,10 @@ class Birthdays
     public static function next(int $day, int $month, CarbonImmutable $today): CarbonImmutable
     {
         $today = $today->startOfDay();
-        $date = self::inYear($day, $month, $today->year);
+        $timezone = $today->getTimezone()->getName();
+        $date = self::inYear($day, $month, $today->year, $timezone);
 
-        return $date->lt($today) ? self::inYear($day, $month, $today->year + 1) : $date;
+        return $date->lt($today) ? self::inYear($day, $month, $today->year + 1, $timezone) : $date;
     }
 
     /**

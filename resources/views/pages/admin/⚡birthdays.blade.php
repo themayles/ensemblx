@@ -66,7 +66,7 @@ new #[Title('Birthdays')] class extends Component {
                             <flux:heading level="3" class="font-bold!">{{ $month }}</flux:heading>
                             <ul class="mt-3 space-y-2">
                                 @foreach ($people as $person)
-                                    @php($isToday = \App\Support\Birthdays::inYear($person->user->birthday_day, $person->user->birthday_month, $this->today->year)->equalTo($this->today))
+                                    @php($isToday = \App\Support\Birthdays::inYear($person->user->birthday_day, $person->user->birthday_month, $this->today->year, $this->ensemble->timezone)->equalTo($this->today))
                                     <li class="flex items-center gap-2 text-sm" data-test="birthday-person">
                                         <span class="w-6 shrink-0 text-right font-semibold tabular-nums text-zinc-500 dark:text-zinc-400">{{ $person->user->birthday_day }}</span>
                                         <x-member-photo :name="$person->user->name" :url="$person->photoUrl()" size="sm" />

@@ -17,8 +17,10 @@ uses(RefreshDatabase::class);
  */
 function birthdayJoin(Ensemble $ensemble, string $firstName, ?int $day = null, ?int $month = null, Role $role = Role::Member, ?User $user = null): Membership
 {
-    $user ??= User::factory()->create(['first_name' => $firstName, 'last_name' => 'Smith']);
-    $user->forceFill(['birthday_day' => $day, 'birthday_month' => $month])->save();
+    if ($user === null) {
+        $user = User::factory()->create(['first_name' => $firstName, 'last_name' => 'Smith']);
+        $user->forceFill(['birthday_day' => $day, 'birthday_month' => $month])->save();
+    }
 
     $ensemble->users()->attach($user, ['role' => $role]);
 
@@ -37,7 +39,7 @@ test('the next birthday is today, later this year, or next year', function () {
 });
 
 test('29 February falls on 28 February in a year without a 29th', function () {
-    expect(Birthdays::inYear(29, 2, 2027)->toDateString())->toBe('2027-02-28')
+    expect(Birthdays::inYear(29, 2, 2027, 'Australia/Melbourne')->toDateString())->toBe('2027-02-28')
         ->and(Birthdays::inYear(29, 2, 2028)->toDateString())->toBe('2028-02-29')
         ->and(Birthdays::next(29, 2, CarbonImmutable::parse('2027-02-28'))->toDateString())->toBe('2027-02-28');
 });
