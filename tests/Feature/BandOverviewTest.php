@@ -14,14 +14,14 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-function overviewJoin(User $user, Ensemble $ensemble, Role $role = Role::Member): Membership
+function bandOverviewJoin(User $user, Ensemble $ensemble, Role $role = Role::Member): Membership
 {
     $ensemble->users()->attach($user, ['role' => $role]);
 
     return Membership::where('user_id', $user->id)->where('ensemble_id', $ensemble->id)->sole();
 }
 
-function overviewEvent(Membership $membership, string $title, int $inDays = 2): Event
+function bandOverviewEvent(Membership $membership, string $title, int $inDays = 2): Event
 {
     $event = Event::factory()->for($membership->ensemble)->create([
         'title' => $title,
@@ -38,7 +38,7 @@ function overviewEvent(Membership $membership, string $title, int $inDays = 2): 
  *
  * @return array{0: User, 1: Ensemble, 2: Ensemble}
  */
-function overviewTwoBands(): array
+function bandOverviewTwoBands(): array
 {
     $me = User::factory()->create();
     $brass = Ensemble::factory()->create(['name' => 'Ballarat Brass', 'short_name' => 'BB']);
@@ -47,10 +47,10 @@ function overviewTwoBands(): array
     $tomorrow = now('Australia/Melbourne')->addDay();
 
     foreach ([[$brass, 'Brass'], [$strings, 'Strings']] as [$band, $word]) {
-        $mine = overviewJoin($me, $band);
-        overviewEvent($mine, $word.' rehearsal');
+        $mine = bandOverviewJoin($me, $band);
+        bandOverviewEvent($mine, $word.' rehearsal');
         Quote::factory()->for($band)->create(['body' => $word.' quote here', 'said_by_name' => $word.' Speaker']);
-        overviewJoin(User::factory()->create([
+        bandOverviewJoin(User::factory()->create([
             'first_name' => $word,
             'last_name' => 'Newbie',
             'birthday_day' => $tomorrow->day,
@@ -65,7 +65,7 @@ function overviewTwoBands(): array
 }
 
 test('the band section has an Overview tab, first, ahead of Members', function () {
-    [$me] = overviewTwoBands();
+    [$me] = bandOverviewTwoBands();
 
     $this->actingAs($me)
         ->get(route('ensemble.overview'))
@@ -74,7 +74,7 @@ test('the band section has an Overview tab, first, ahead of Members', function (
 });
 
 test('the band overview uses the same layout as Home', function () {
-    [$me] = overviewTwoBands();
+    [$me] = bandOverviewTwoBands();
 
     $this->actingAs($me)
         ->get(route('ensemble.overview'))
@@ -92,7 +92,7 @@ test('the band overview uses the same layout as Home', function () {
 });
 
 test('the band overview only shows the band you are looking at', function () {
-    [$me] = overviewTwoBands();
+    [$me] = bandOverviewTwoBands();
 
     $this->actingAs($me)
         ->get(route('ensemble.overview'))
@@ -105,7 +105,7 @@ test('the band overview only shows the band you are looking at', function () {
 });
 
 test('the band overview leaves off band name pills, since it is all one band', function () {
-    [$me] = overviewTwoBands();
+    [$me] = bandOverviewTwoBands();
 
     $this->actingAs($me)
         ->get(route('ensemble.overview'))
@@ -115,7 +115,7 @@ test('the band overview leaves off band name pills, since it is all one band', f
 });
 
 test('switching band switches the overview', function () {
-    [$me, , $strings] = overviewTwoBands();
+    [$me, , $strings] = bandOverviewTwoBands();
 
     $this->actingAs($me)->post(route('ensembles.switch', $strings));
 
@@ -127,7 +127,7 @@ test('switching band switches the overview', function () {
 });
 
 test('Home still shows every band', function () {
-    [$me] = overviewTwoBands();
+    [$me] = bandOverviewTwoBands();
 
     $this->actingAs($me)
         ->get(route('dashboard'))
@@ -140,7 +140,7 @@ test('Home still shows every band', function () {
 
 test('the band overview has friendly empty states', function () {
     $me = User::factory()->create();
-    overviewJoin($me, Ensemble::factory()->create(['name' => 'Quiet Quartet']));
+    bandOverviewJoin($me, Ensemble::factory()->create(['name' => 'Quiet Quartet']));
 
     $this->actingAs($me)
         ->get(route('ensemble.overview'))
@@ -162,7 +162,7 @@ test('the overview needs you to be logged in', function () {
 });
 
 test('looking at one band never reaches a band you are not in', function () {
-    [$me] = overviewTwoBands();
+    [$me] = bandOverviewTwoBands();
     $other = Ensemble::factory()->create();
     Quote::factory()->for($other)->create(['body' => 'Not yours']);
 
@@ -174,7 +174,7 @@ test('looking at one band never reaches a band you are not in', function () {
 });
 
 test('the overview pieces can be narrowed to one band', function () {
-    [$me, $brass] = overviewTwoBands();
+    [$me, $brass] = bandOverviewTwoBands();
 
     expect($me->openEnsembles($brass)->pluck('id')->all())->toBe([$brass->id])
         ->and(RandomQuote::for($me, $brass)?->body)->toBe('Brass quote here')
