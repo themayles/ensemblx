@@ -29,6 +29,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property int|null $current_ensemble_id
  * @property bool $is_super_admin
  * @property int $upcoming_days
+ * @property Carbon|null $last_seen_at
  * @property int|null $birthday_day
  * @property int|null $birthday_month
  * @property Carbon|null $email_verified_at
@@ -66,6 +67,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'password' => 'hashed',
             'is_super_admin' => 'boolean',
             'upcoming_days' => 'integer',
+            'last_seen_at' => 'datetime',
             'birthday_day' => 'integer',
             'birthday_month' => 'integer',
         ];
