@@ -27,6 +27,9 @@ class ProfileStory
         'one_instrument' => ['label' => 'One instrument', 'needs' => [':main'], 'may' => []],
         'instruments' => ['label' => 'More than one instrument', 'needs' => [':main', ':others'], 'may' => []],
         'fun_fact' => ['label' => 'Fun fact', 'needs' => [':fact'], 'may' => []],
+        'birthday_star_sign' => ['label' => 'Birthday and star sign', 'needs' => [':birthday', ':sign'], 'may' => []],
+        'birthday' => ['label' => 'Birthday, with the star sign hidden', 'needs' => [':birthday'], 'may' => []],
+        'star_sign' => ['label' => 'Star sign, with the birthday hidden', 'needs' => [':sign'], 'may' => []],
         'phone' => ['label' => 'Phone', 'needs' => [':phone'], 'may' => [':ensemble']],
     ];
 
@@ -66,6 +69,24 @@ class ProfileStory
             'Fun fact: :fact',
             'A little something about me: :fact',
         ],
+        'birthday_star_sign' => [
+            'My birthday is :birthday, so my star sign is :sign.',
+            'I celebrate on :birthday. Star sign? :sign, of course.',
+            'Cake on :birthday, please. My star sign is :sign, if you\'re wondering.',
+            'Mark :birthday in your diary. That makes my star sign :sign.',
+        ],
+        'birthday' => [
+            'My birthday is :birthday.',
+            'I celebrate my birthday on :birthday.',
+            'Cake on :birthday, please. It\'s my birthday.',
+            'Mark :birthday in your diary. It\'s my birthday.',
+        ],
+        'star_sign' => [
+            'My star sign is :sign.',
+            'Star sign? :sign, of course.',
+            'I\'m told my star sign is :sign.',
+            'If you\'re into star signs, mine is :sign.',
+        ],
         'phone' => [
             'Oh, and if you need it, my number is :phone, but please don\'t share it with others.',
             'If you need to reach me, call or text :phone. Please keep it within the :ensemble.',
@@ -102,6 +123,18 @@ class ProfileStory
 
         if (filled($membership->fun_fact)) {
             $sentences['fun_fact'] = $say('fun_fact', [':fact' => e($membership->fun_fact)]);
+        }
+
+        $user = $membership->user;
+        $birthday = $user->hide_birthday ? null : $user->birthdayLabel();
+        $sign = $user->hide_star_sign ? null : $user->starSign()?->label();
+
+        if ($birthday !== null && $sign !== null) {
+            $sentences['birthday'] = $say('birthday_star_sign', [':birthday' => e($birthday), ':sign' => e($sign)]);
+        } elseif ($birthday !== null) {
+            $sentences['birthday'] = $say('birthday', [':birthday' => e($birthday)]);
+        } elseif ($sign !== null) {
+            $sentences['birthday'] = $say('star_sign', [':sign' => e($sign)]);
         }
 
         if (filled($membership->phone)) {

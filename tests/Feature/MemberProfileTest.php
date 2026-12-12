@@ -28,7 +28,7 @@ test('profile pages live under /app', function () {
         ->and(route('ensemble.members.show', 5, absolute: false))->toBe('/app/ensemble/members/5');
 });
 
-test('Profile sits in the main navigation between Home and the ensemble', function () {
+test('Profile sits at the end of the main navigation', function () {
     $user = User::factory()->create();
     profileMembership($user, Ensemble::factory()->create());
 
@@ -37,8 +37,8 @@ test('Profile sits in the main navigation between Home and the ensemble', functi
         ->assertSeeInOrder([
             'data-test="main-nav"',
             'data-test="nav-dashboard"',
-            'data-test="nav-member-profile"',
             'data-test="nav-ensemble"',
+            'data-test="nav-member-profile"',
         ], false)
         ->assertSee(route('member-profile'));
 });

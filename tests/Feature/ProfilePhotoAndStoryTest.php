@@ -191,6 +191,9 @@ test('every way of saying something includes the details', function () {
             'one_instrument' => [':main'],
             'instruments' => [':main', ':others'],
             'fun_fact' => [':fact'],
+            'birthday_star_sign' => [':birthday', ':sign'],
+            'birthday' => [':birthday'],
+            'star_sign' => [':sign'],
             'phone' => [':phone'],
         };
 

@@ -29,6 +29,8 @@ new #[Title('Edit my profile')] class extends Component {
 
     public string $birthday_day = '';
     public string $birthday_month = '';
+    public bool $hide_birthday = false;
+    public bool $hide_star_sign = false;
 
     /** @var list<string> */
     public array $instruments = [];
@@ -62,6 +64,8 @@ new #[Title('Edit my profile')] class extends Component {
         $this->instrument_other = $this->membership->instrument_other ?? '';
         $this->birthday_day = (string) ($user->birthday_day ?? '');
         $this->birthday_month = (string) ($user->birthday_month ?? '');
+        $this->hide_birthday = (bool) $user->hide_birthday;
+        $this->hide_star_sign = (bool) $user->hide_star_sign;
     }
 
     public function save(UpdateProfile $updater, UpdateBirthday $birthdays): void
@@ -87,6 +91,8 @@ new #[Title('Edit my profile')] class extends Component {
                     $fail(__('That month doesn\'t have that many days.'));
                 }
             }],
+            'hide_birthday' => ['boolean'],
+            'hide_star_sign' => ['boolean'],
         ], [
             'birthday_day.required_with' => __('Pick the day too, or leave both empty.'),
             'birthday_month.required_with' => __('Pick the month too, or leave both empty.'),
@@ -109,6 +115,7 @@ new #[Title('Edit my profile')] class extends Component {
             filled($validated['birthday_day'] ?? null) ? (int) $validated['birthday_day'] : null,
             filled($validated['birthday_month'] ?? null) ? (int) $validated['birthday_month'] : null,
         );
+        $birthdays->updatePrivacy(Auth::user(), (bool) $validated['hide_birthday'], (bool) $validated['hide_star_sign']);
 
         $updater->update(Auth::user(), $this->membership, [
             'phone' => $validated['phone'],
@@ -314,6 +321,12 @@ new #[Title('Edit my profile')] class extends Component {
                     </flux:text>
                     <flux:error name="birthday_day" />
                     <flux:error name="birthday_month" />
+
+                    <div class="mt-1 flex flex-col gap-2" data-test="birthday-privacy">
+                        <flux:checkbox wire:model="hide_birthday" :label="__('Hide my birthday')" data-test="hide-birthday" />
+                        <flux:checkbox wire:model="hide_star_sign" :label="__('Hide my star sign')" data-test="hide-star-sign" />
+                        <flux:text class="text-xs">{{ __('Your star sign comes from your birthday. Anything hidden is seen by you only.') }}</flux:text>
+                    </div>
                 </div>
 
                 <flux:input wire:model="town" :label="__('Town')" :description="__('Optional.')" type="text" maxlength="100" />

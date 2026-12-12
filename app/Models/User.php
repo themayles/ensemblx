@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\StarSign;
 use App\Notifications\VerifyEmailQueued;
 use App\Support\Birthdays;
 use Database\Factories\UserFactory;
@@ -32,6 +33,8 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $last_seen_at
  * @property int|null $birthday_day
  * @property int|null $birthday_month
+ * @property bool $hide_birthday
+ * @property bool $hide_star_sign
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property string|null $two_factor_secret
@@ -50,6 +53,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
      */
     protected $attributes = [
         'upcoming_days' => 14,
+        'hide_birthday' => false,
+        'hide_star_sign' => false,
     ];
 
     /** @use HasFactory<UserFactory> */
@@ -70,6 +75,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'last_seen_at' => 'datetime',
             'birthday_day' => 'integer',
             'birthday_month' => 'integer',
+            'hide_birthday' => 'boolean',
+            'hide_star_sign' => 'boolean',
         ];
     }
 
@@ -101,6 +108,18 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         }
 
         return Birthdays::label($this->birthday_day, $this->birthday_month);
+    }
+
+    /**
+     * The star sign that goes with the birthday, or null if they left it blank.
+     */
+    public function starSign(): ?StarSign
+    {
+        if ($this->birthday_day === null || $this->birthday_month === null) {
+            return null;
+        }
+
+        return StarSign::fromBirthday($this->birthday_day, $this->birthday_month);
     }
 
     /**

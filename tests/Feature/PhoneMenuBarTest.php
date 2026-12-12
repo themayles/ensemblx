@@ -29,8 +29,8 @@ test('admins still see every section in the menu bar', function () {
         ->assertOk()
         ->assertSeeInOrder([
             'data-test="nav-dashboard"',
-            'data-test="nav-member-profile"',
             'data-test="nav-ensemble"',
             'data-test="nav-admin"',
+            'data-test="nav-member-profile"',
         ], false);
 });
