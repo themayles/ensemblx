@@ -19,6 +19,11 @@ use Livewire\WithFileUploads;
 new #[Title('Settings')] class extends Component {
     use WithFileUploads;
 
+    /**
+     * The Musical Director choice for someone who isn't in ensemblx.
+     */
+    private const OUTSIDE = 'outside';
+
     public ?Ensemble $ensemble = null;
 
     public string $name = '';
@@ -26,6 +31,8 @@ new #[Title('Settings')] class extends Component {
     public string $type = '';
     public string $type_other = '';
     public string $contact_membership_id = '';
+    public string $musical_director = '';
+    public string $musical_director_name = '';
     public string $email = '';
     public string $timezone = '';
     public string $rehearsal_address = '';
@@ -62,6 +69,8 @@ new #[Title('Settings')] class extends Component {
             'type' => ['required', Rule::enum(EnsembleType::class)],
             'type_other' => ['nullable', 'required_if:type,'.EnsembleType::Other->value, 'string', 'max:255'],
             'contact_membership_id' => ['nullable', Rule::exists('ensemble_user', 'id')->where('ensemble_id', $this->ensemble->id)],
+            'musical_director' => ['nullable', Rule::when($this->musical_director !== self::OUTSIDE, [Rule::exists('ensemble_user', 'id')->where('ensemble_id', $this->ensemble->id)])],
+            'musical_director_name' => ['nullable', 'required_if:musical_director,'.self::OUTSIDE, 'string', 'max:255'],
             'email' => ['nullable', 'string', 'email', 'max:255'],
             'timezone' => ['required', 'timezone:all'],
             'rehearsal_address' => ['nullable', 'string', 'max:1000'],
@@ -71,6 +80,8 @@ new #[Title('Settings')] class extends Component {
             'type' => __('type of ensemble'),
             'type_other' => __('kind of ensemble'),
             'contact_membership_id' => __('contact person'),
+            'musical_director' => __('Musical Director'),
+            'musical_director_name' => __('Musical Director\'s name'),
             'timezone' => __('time zone'),
             'rehearsal_address' => __('rehearsal address'),
             'logo' => __('logo'),
@@ -79,13 +90,17 @@ new #[Title('Settings')] class extends Component {
         $oldLogo = $this->ensemble->logo_path;
         $newLogo = ($validated['logo'] ?? null) !== null ? $validated['logo']->store('logos', 'public') : null;
 
-        DB::transaction(function () use ($validated, $newLogo) {
+        $outside = $validated['musical_director'] === self::OUTSIDE;
+
+        DB::transaction(function () use ($validated, $newLogo, $outside) {
             $this->ensemble->fill([
                 'name' => $validated['name'],
                 'short_name' => $validated['short_name'],
                 'type' => $validated['type'],
                 'type_other' => $validated['type'] === EnsembleType::Other->value ? $validated['type_other'] : null,
                 'contact_membership_id' => filled($validated['contact_membership_id']) ? (int) $validated['contact_membership_id'] : null,
+                'musical_director_membership_id' => ! $outside && filled($validated['musical_director']) ? (int) $validated['musical_director'] : null,
+                'musical_director_name' => $outside ? trim($validated['musical_director_name']) : null,
                 'email' => filled($validated['email']) ? $validated['email'] : null,
                 'timezone' => $validated['timezone'],
                 'rehearsal_address' => filled($validated['rehearsal_address']) ? $validated['rehearsal_address'] : null,
@@ -209,6 +224,13 @@ new #[Title('Settings')] class extends Component {
         $this->type = $this->ensemble->type->value;
         $this->type_other = $this->ensemble->type_other ?? '';
         $this->contact_membership_id = $picked !== null && (int) $picked->ensemble_id === (int) $this->ensemble->id ? (string) $picked->id : '';
+        $director = $this->ensemble->musicalDirectorMembership;
+        $this->musical_director = match (true) {
+            $director !== null && (int) $director->ensemble_id === (int) $this->ensemble->id => (string) $director->id,
+            filled($this->ensemble->musical_director_name) => self::OUTSIDE,
+            default => '',
+        };
+        $this->musical_director_name = $this->musical_director === self::OUTSIDE ? $this->ensemble->musical_director_name : '';
         $this->email = $this->ensemble->email ?? '';
         $this->timezone = $this->ensemble->timezone;
         $this->rehearsal_address = $this->ensemble->rehearsal_address ?? '';
@@ -344,6 +366,30 @@ new #[Title('Settings')] class extends Component {
                         @endforeach
                     </flux:select>
 
+                    <flux:select
+                        wire:model.live="musical_director"
+                        :label="__('Musical Director')"
+                        :description="__('Optional. Pick someone from the list, or type a name if they aren\'t on ensemblx.')"
+                        data-test="musical-director-select"
+                    >
+                        <flux:select.option value="">{{ __('Nobody picked') }}</flux:select.option>
+                        @foreach ($this->members as $member)
+                            <flux:select.option :value="(string) $member->membership->id">{{ $member->name }}</flux:select.option>
+                        @endforeach
+                        <flux:select.option value="outside">{{ __('Someone not on ensemblx') }}</flux:select.option>
+                    </flux:select>
+
+                    @if ($musical_director === 'outside')
+                        <flux:input
+                            wire:model="musical_director_name"
+                            :label="__('Their name')"
+                            type="text"
+                            required
+                            :placeholder="__('For example, Pat Smith')"
+                            data-test="musical-director-name"
+                        />
+                    @endif
+
                     <flux:input wire:model="email" :label="__(':Ensemble email', ['ensemble' => $ensemble->word()])" :description="__('Optional.')" type="email" />
 
                     <flux:select wire:model="timezone" :label="__('Time zone')">
@@ -387,6 +433,7 @@ new #[Title('Settings')] class extends Component {
                             __('Short name') => $ensemble->short_name,
                             __('Kind of ensemble') => $ensemble->type === \App\Enums\EnsembleType::Other ? $ensemble->type_other : $ensemble->type->label(),
                             __('Contact person') => $this->contactPerson?->name,
+                            __('Musical Director') => $ensemble->musicalDirectorName(),
                             __(':Ensemble email', ['ensemble' => $ensemble->word()]) => $ensemble->email,
                             __('Time zone') => str_replace(['/', '_'], [' / ', ' '], $ensemble->timezone),
                             __('Rehearsal address') => $ensemble->rehearsal_address,

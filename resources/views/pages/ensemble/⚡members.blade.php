@@ -63,11 +63,37 @@ new #[Title('Members')] class extends Component {
     {
         return $this->ensemble?->contactPerson()?->id;
     }
+
+    /**
+     * The Musical Director, when they are a member here.
+     */
+    #[Computed]
+    public function directorId(): ?int
+    {
+        return $this->ensemble?->musicalDirector()?->id;
+    }
+
+    /**
+     * The Musical Director's name, when they aren't on ensemblx.
+     */
+    #[Computed]
+    public function outsideDirector(): ?string
+    {
+        return $this->directorId === null ? $this->ensemble?->musicalDirectorName() : null;
+    }
 }; ?>
 
 <section class="w-full">
     @if ($ensemble)
         <x-pages::ensemble.layout :ensemble="$ensemble" tab="members" :heading="__('Members')">
+            @if ($this->outsideDirector)
+                <p class="mb-4 flex flex-wrap items-center gap-2 text-sm text-zinc-700 dark:text-zinc-200" data-test="outside-director">
+                    <flux:badge size="sm" color="violet">{{ __('Musical Director') }}</flux:badge>
+                    <span>{{ $this->outsideDirector }}</span>
+                    <span class="text-xs text-zinc-400 dark:text-zinc-500">{{ __('(not on ensemblx)') }}</span>
+                </p>
+            @endif
+
             <ul class="grid lg:grid-cols-2 lg:gap-x-10" data-test="members-list">
                 @foreach ($this->members as $member)
                     @php($ended = $member->membership->hasEnded($ensemble->timezone))
@@ -84,6 +110,9 @@ new #[Title('Members')] class extends Component {
                             @endif
                             @if ($member->membership->primary_instrument)
                                 <span class="inline-flex items-center rounded-md border border-zinc-300 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-zinc-600 dark:border-zinc-600 dark:text-zinc-300" data-test="instrument-badge">{{ $member->membership->instrumentName($member->membership->primary_instrument) }}</span>
+                            @endif
+                            @if ($this->directorId === $member->id)
+                                <flux:badge size="sm" color="violet" data-test="director-badge">{{ __('Musical Director') }}</flux:badge>
                             @endif
                             @if ($this->contactId === $member->id)
                                 <flux:badge size="sm" color="orange" data-test="contact-badge">{{ __(':Ensemble contact', ['ensemble' => $ensemble->word()]) }}</flux:badge>
