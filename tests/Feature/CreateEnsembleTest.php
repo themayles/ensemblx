@@ -156,10 +156,13 @@ test('starting an ensemble is written to the audit trail', function () {
 
     expect($activities)->toHaveCount(3)
         ->and($activities->pluck('log_name')->unique()->all())->toBe(['ensembles'])
-        ->and($activities->pluck('event')->unique()->all())->toBe(['created'])
-        ->and($activities->every(fn (Activity $activity) => $activity->causer?->is($user)))->toBeTrue();
+        ->and($activities->pluck('event')->unique()->all())->toBe(['created']);
 
     [$created, $joined, $allMembers] = $activities->all();
+
+    // The person did the first two; the app starts All Members by itself (Maestro).
+    expect($created->causer?->is($user))->toBeTrue()
+        ->and($joined->causer?->is($user))->toBeTrue();
 
     expect($created->description)->toBe('Created the ensemble')
         ->and($created->subject->is($ensemble))->toBeTrue()
@@ -173,7 +176,8 @@ test('starting an ensemble is written to the audit trail', function () {
         ->and($joined->getProperty('role'))->toBe('admin');
 
     expect($allMembers->description)->toBe('Started the All Members group')
-        ->and($allMembers->subject->is(Group::sole()))->toBeTrue();
+        ->and($allMembers->subject->is(Group::sole()))->toBeTrue()
+        ->and($allMembers->causer_id)->toBeNull();
 });
 
 test('each detail is needed', function (string $field) {

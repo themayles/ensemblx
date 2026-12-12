@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Maestro;
 use Database\Factories\GroupFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -114,11 +115,12 @@ class Group extends Model
             return;
         }
 
-        activity('groups')
+        // The app does this by itself, so it is credited to Maestro, not whoever is signed in.
+        Maestro::claim(activity('groups')
             ->performedOn($group)
             ->event($event)
             ->withProperties(['membership_id' => $membership->id, 'user_id' => $membership->user_id])
-            ->log($description);
+            ->log($description));
     }
 
     /**

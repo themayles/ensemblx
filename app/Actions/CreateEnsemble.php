@@ -8,6 +8,7 @@ use App\Models\Ensemble;
 use App\Models\Group;
 use App\Models\Membership;
 use App\Models\User;
+use App\Support\Maestro;
 use Illuminate\Validation\Rule;
 
 /**
@@ -92,12 +93,12 @@ class CreateEnsemble
             ->withProperties(['role' => Role::Admin->value])
             ->log('Became admin of the ensemble');
 
-        activity($logName)
+        // The app starts this group by itself, so it is credited to Maestro.
+        Maestro::claim(activity($logName)
             ->performedOn($allMembers)
-            ->causedBy($user)
             ->event('created')
             ->withProperties(['name' => $allMembers->name])
-            ->log('Started the All Members group');
+            ->log('Started the All Members group'));
 
         return $ensemble;
     }

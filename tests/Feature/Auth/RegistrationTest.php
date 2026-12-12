@@ -132,9 +132,10 @@ test('registering is written to the audit trail', function () {
         ->and($activities->pluck('log_name')->unique()->all())->toBe(['registration'])
         ->and($activities->pluck('event')->unique()->all())->toBe(['created']);
 
-    expect($activities->every(fn (Activity $activity) => $activity->causer?->is($user)))->toBeTrue();
-
     [$registered, $created, $joined, $allMembers] = $activities->all();
+
+    // The person did the first three; the app starts All Members by itself (Maestro).
+    expect(collect([$registered, $created, $joined])->every(fn (Activity $activity) => $activity->causer?->is($user)))->toBeTrue();
 
     expect($registered->description)->toBe('Registered')
         ->and($registered->subject->is($user))->toBeTrue();
@@ -151,7 +152,8 @@ test('registering is written to the audit trail', function () {
         ->and($joined->getProperty('role'))->toBe('admin');
 
     expect($allMembers->description)->toBe('Started the All Members group')
-        ->and($allMembers->subject->is(Group::sole()))->toBeTrue();
+        ->and($allMembers->subject->is(Group::sole()))->toBeTrue()
+        ->and($allMembers->causer_id)->toBeNull();
 });
 
 test('the password is not written to the audit trail', function () {
