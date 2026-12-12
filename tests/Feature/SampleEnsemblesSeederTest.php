@@ -35,24 +35,57 @@ test('it never runs in production', function () {
         ->and(User::count())->toBe(0);
 });
 
-test('it makes one ensemble per row, with people in the size range', function () {
-    (new SampleEnsemblesSeeder(sampleCsv("Concert Band,8,10\nrock band,3,4\n")))->run();
+test('it makes 50 ensembles unless told otherwise', function () {
+    expect(SampleEnsemblesSeeder::ENSEMBLES)->toBe(50);
+});
 
-    $concert = Ensemble::where('type', EnsembleType::ConcertBand)->sole();
-    $rock = Ensemble::where('type', EnsembleType::RockBand)->sole();
+test('it goes through the rows in turn, with people in each row\'s size range', function () {
+    (new SampleEnsemblesSeeder(sampleCsv("Concert Band,8,10\nrock band,3,4\n"), 5))->run();
 
-    expect(Membership::where('ensemble_id', $concert->id)->count())->toBeGreaterThanOrEqual(8)->toBeLessThanOrEqual(10)
-        ->and(Membership::where('ensemble_id', $rock->id)->count())->toBeGreaterThanOrEqual(3)->toBeLessThanOrEqual(4);
+    $concerts = Ensemble::where('type', EnsembleType::ConcertBand)->get();
+    $rocks = Ensemble::where('type', EnsembleType::RockBand)->get();
 
-    foreach ([$concert, $rock] as $ensemble) {
+    expect(Ensemble::count())->toBe(5)
+        ->and($concerts)->toHaveCount(3)
+        ->and($rocks)->toHaveCount(2)
+        ->and(Ensemble::pluck('name')->unique())->toHaveCount(5);
+
+    foreach ($concerts as $ensemble) {
+        expect(Membership::where('ensemble_id', $ensemble->id)->count())->toBeGreaterThanOrEqual(8)->toBeLessThanOrEqual(10);
+    }
+
+    foreach ($rocks as $ensemble) {
+        expect(Membership::where('ensemble_id', $ensemble->id)->count())->toBeGreaterThanOrEqual(3)->toBeLessThanOrEqual(4);
+    }
+
+    foreach ([...$concerts, ...$rocks] as $ensemble) {
         expect(Membership::where('ensemble_id', $ensemble->id)->where('role', Role::Admin)->count())->toBeGreaterThanOrEqual(1)
             ->and($ensemble->contact_membership_id)->not->toBeNull()
             ->and($ensemble->email)->toEndWith('@example.com');
     }
 });
 
+test('people belong to between 1 and 5 ensembles, mostly just one', function () {
+    (new SampleEnsemblesSeeder(sampleCsv("Concert Band,15,20\nChoir,10,15\n"), 6))->run();
+
+    $perPerson = Membership::query()->selectRaw('user_id, count(*) as ensembles')->groupBy('user_id')->pluck('ensembles')->map(fn ($n) => (int) $n);
+
+    expect($perPerson->min())->toBeGreaterThanOrEqual(1)
+        ->and($perPerson->max())->toBeLessThanOrEqual(5)
+        ->and($perPerson->filter(fn (int $n) => $n > 1))->not->toBeEmpty()
+        ->and($perPerson->avg())->toBeLessThan(2.5);
+
+    // Each person's account starts when they first joined, and opens on an ensemble they are in.
+    foreach (User::all() as $user) {
+        $joined = Membership::where('user_id', $user->id)->get();
+
+        expect($user->created_at->toDateTimeString())->toBe($joined->min('created_at')->toDateTimeString())
+            ->and($joined->pluck('ensemble_id'))->toContain($user->current_ensemble_id);
+    }
+});
+
 test('every email ends in example.com and every password is Password!', function () {
-    (new SampleEnsemblesSeeder(sampleCsv("Big Band,10,12\n")))->run();
+    (new SampleEnsemblesSeeder(sampleCsv("Big Band,10,12\n"), 2))->run();
 
     $users = User::all();
 
@@ -70,7 +103,7 @@ test('every email ends in example.com and every password is Password!', function
 });
 
 test('it fills groups, profiles, instruments and a year of events with answers and who came', function () {
-    (new SampleEnsemblesSeeder(sampleCsv("Concert Band,20,22\n")))->run();
+    (new SampleEnsemblesSeeder(sampleCsv("Concert Band,20,22\n"), 1))->run();
 
     $ensemble = Ensemble::sole();
     $memberships = Membership::where('ensemble_id', $ensemble->id)->get();
@@ -116,7 +149,7 @@ test('it leaves people already on the site alone', function () {
     $richard = User::factory()->superAdmin()->create(['email' => 'boss@ensemblx.test']);
     $hash = $richard->password;
 
-    (new SampleEnsemblesSeeder(sampleCsv("Choir,8,10\n")))->run();
+    (new SampleEnsemblesSeeder(sampleCsv("Choir,8,10\n"), 2))->run();
 
     $richard->refresh();
 
