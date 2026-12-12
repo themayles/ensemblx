@@ -20,7 +20,10 @@
 
         {{-- Two equal columns on desktop: the left holds the friendly bits, the right your events.
              On phones one column, in Richard's order: quote, events, birthdays, then the rest. --}}
-        <div class="flex flex-col gap-10 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12" data-test="home-columns">
+        <div class="flex flex-col gap-10 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12 lg:relative" data-test="home-columns">
+            {{-- Desktop only: a thin light grey line between the columns, stopping short of both ends.
+                 Richard may drop it later: delete this one line. --}}
+            <div class="pointer-events-none absolute inset-y-14 left-1/2 hidden w-px bg-zinc-200 lg:block dark:bg-zinc-700" aria-hidden="true" data-test="home-divider"></div>
             {{-- "contents" on phones lets the events slot in between these cards; a real column from lg up. --}}
             <div class="contents lg:flex lg:flex-col lg:gap-10" data-test="home-left">
                 {{-- Same style as the events heading, so both columns start level. --}}
