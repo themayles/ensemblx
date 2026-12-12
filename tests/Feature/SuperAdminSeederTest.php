@@ -3,14 +3,21 @@
 use App\Enums\EnsembleType;
 use App\Enums\Role;
 use App\Models\Ensemble;
+use App\Models\Event;
+use App\Models\EventReply;
 use App\Models\Group;
 use App\Models\Membership;
+use App\Models\Quote;
 use App\Models\User;
+use App\Support\ActiveMembers;
+use App\Support\Birthdays;
+use App\Support\RecentActivity;
 use Database\Seeders\SampleEnsemblesSeeder;
 use Database\Seeders\StagingSeeder;
 use Database\Seeders\SuperAdminSeeder;
 use Illuminate\Database\Seeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 uses(RefreshDatabase::class);
@@ -118,6 +125,48 @@ test('the staging seeder makes the super admin and then the sample ensembles', f
         ->and(Ensemble::count())->toBe(3)
         ->and(Membership::where('user_id', $pat->id)->count())->toBe(1)
         ->and(User::where('is_super_admin', true)->count())->toBe(1);
+});
+
+test('the staging seeder puts 15 to 25 sample people and some quotes in the super admin\'s ensemble', function () {
+    $path = tempnam(sys_get_temp_dir(), 'sample');
+    file_put_contents($path, "Type,Min Members,Max Members\nChoir,20,25\n");
+    app()->bind(SampleEnsemblesSeeder::class, fn () => new SampleEnsemblesSeeder($path, 3));
+
+    seedNow(StagingSeeder::class);
+
+    $ensemble = Ensemble::where('name', 'Hometown Concert Band')->sole();
+    $people = Membership::where('ensemble_id', $ensemble->id)->get();
+
+    expect($people->count())->toBeGreaterThanOrEqual(16)->toBeLessThanOrEqual(26)
+        ->and($people->where('role', Role::Admin))->toHaveCount(1)
+        ->and($people->where('role', Role::Moderator))->toHaveCount(2)
+        ->and(User::whereIn('id', $people->pluck('user_id'))->where('email', 'like', '%@example.com')->count())->toBe($people->count() - 1)
+        ->and(Quote::where('ensemble_id', $ensemble->id)->count())->toBeGreaterThanOrEqual(3)
+        ->and(Membership::query()->selectRaw('count(*) as n')->groupBy('user_id')->pluck('n')->max())->toBeLessThanOrEqual(5);
+
+    // They are in the All Members group like everyone else.
+    $allMembers = $ensemble->groups()->where('is_all_members', true)->sole();
+
+    expect($allMembers->memberships()->count())->toBe($people->count());
+
+    // Filled out like the sample ensembles: groups, a year of events with answers and who came.
+    $pat = User::where('email', 'pat@ensemblx.test')->sole();
+    $mine = $people->firstWhere('user_id', $pat->id);
+    $today = now($ensemble->timezone)->toDateString();
+    $events = Event::where('ensemble_id', $ensemble->id)->get();
+
+    expect($ensemble->groups()->count())->toBeGreaterThan(1)
+        ->and($events->filter(fn (Event $e) => $e->date->toDateString() < $today))->not->toBeEmpty()
+        ->and($events->filter(fn (Event $e) => $e->date->toDateString() >= $today))->not->toBeEmpty()
+        ->and(EventReply::whereIn('event_id', $events->pluck('id'))->count())->toBeGreaterThan(0)
+        ->and(DB::table('event_attendances')->whereIn('event_id', $events->pluck('id'))->where('membership_id', $mine->id)->count())->toBeGreaterThan(0)
+        ->and($ensemble->fresh()->rehearsal_address)->not->toBeEmpty();
+
+    // Every part of Home has something for the super admin.
+    expect(Birthdays::upcoming($pat))->not->toBeEmpty()
+        ->and(RecentActivity::for($pat))->not->toBeEmpty()
+        ->and(ActiveMembers::for($pat))->not->toBeEmpty()
+        ->and(Event::forMembership($mine)->whereDate('date', '>=', $today)->whereDate('date', '<=', now($ensemble->timezone)->addDays(14)->toDateString())->exists())->toBeTrue();
 });
 
 test('the staging seeder never runs in production', function () {
