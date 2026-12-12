@@ -42,3 +42,20 @@ test('events on Home are listed one per row so they fit the half width column', 
 
     expect($view)->not->toContain('lg:grid-cols-2');
 });
+
+test('upcoming birthdays sit in the left column, under the quote and before the events', function () {
+    $user = homeLayoutPerson();
+    $ensemble = $user->ensembles()->first();
+    $friend = User::factory()->create(['first_name' => 'Sam', 'last_name' => 'Lee']);
+    $friend->forceFill(['birthday_day' => now()->addDays(2)->day, 'birthday_month' => now()->addDays(2)->month])->save();
+    $ensemble->users()->attach($friend, ['role' => Role::Member]);
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertSeeInOrder([
+            'data-test="home-left"',
+            'data-test="home-quote"',
+            'data-test="home-birthdays"',
+            'data-test="home-right"',
+        ], false);
+});

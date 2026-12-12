@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Notifications\VerifyEmailQueued;
+use App\Support\Birthdays;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -29,6 +30,8 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property bool $is_super_admin
  * @property int $upcoming_days
  * @property Carbon|null $last_seen_at
+ * @property int|null $birthday_day
+ * @property int|null $birthday_month
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property string|null $two_factor_secret
@@ -65,6 +68,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'is_super_admin' => 'boolean',
             'upcoming_days' => 'integer',
             'last_seen_at' => 'datetime',
+            'birthday_day' => 'integer',
+            'birthday_month' => 'integer',
         ];
     }
 
@@ -84,6 +89,18 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     protected function name(): Attribute
     {
         return Attribute::get(fn (): string => trim($this->first_name.' '.$this->last_name));
+    }
+
+    /**
+     * The birthday as people say it, such as "19 December", or null if they left it blank.
+     */
+    public function birthdayLabel(): ?string
+    {
+        if ($this->birthday_day === null || $this->birthday_month === null) {
+            return null;
+        }
+
+        return Birthdays::label($this->birthday_day, $this->birthday_month);
     }
 
     /**

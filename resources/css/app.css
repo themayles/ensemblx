@@ -11,18 +11,19 @@
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 
-    /* Warm greys (stone) in place of the cool zinc greys Flux uses. */
+    /* Warm greys (stone) for borders and backgrounds, in place of the cool zinc greys Flux uses. */
     --color-zinc-50: #fafaf9;
     --color-zinc-100: #f5f5f4;
     --color-zinc-200: #e7e5e4;
     --color-zinc-300: #d6d3d1;
     --color-zinc-400: #a8a29e;
-    --color-zinc-500: #78716c;
-    --color-zinc-600: #57534e;
-    --color-zinc-700: #44403c;
-    --color-zinc-800: #292524;
-    --color-zinc-900: #1c1917;
-    --color-zinc-950: #0c0a09;
+    /* Text greys: a deep slate ink with a hint of blue, crisp on the cream. */
+    --color-zinc-500: oklch(0.53 0.0133 231.77);
+    --color-zinc-600: oklch(0.45 0.017 233);
+    --color-zinc-700: oklch(0.38 0.019 233);
+    --color-zinc-800: oklch(0.3209 0.0204 233.83);
+    --color-zinc-900: oklch(0.2303 0.0211 232.9);
+    --color-zinc-950: oklch(0.1891 0.0191 235.5);
 
     /* A soft, warm page background. */
     --color-canvas: #fbf7f1;
@@ -87,6 +88,11 @@
 .sheet p.text-center,
 .sheet .text-center p {
     margin-inline: auto;
+}
+
+/* Friendly pill shaped buttons everywhere, like Basecamp. */
+[data-flux-button] {
+    border-radius: 9999px;
 }
 
 [data-flux-field]:not(ui-radio, ui-checkbox) {

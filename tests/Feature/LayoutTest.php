@@ -82,14 +82,15 @@ test('text grows a little on wider screens and big monitors', function () {
         ->toContain('font-size: 118.75%');
 });
 
-test('every page sits on one wide white sheet', function () {
+test('every page sits on one full width white sheet with side margins', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)
         ->get(route('dashboard'))
         ->assertOk()
-        ->assertSee('<main class="mx-auto max-w-6xl sm:px-6 sm:py-8">', false)
+        ->assertSee('<main class="sm:px-6 sm:py-8 lg:px-10" data-test="page-main">', false)
         ->assertSee('data-test="page-sheet"', false)
+        ->assertDontSee('max-w-6xl', false)
         ->assertDontSee('max-w-4xl', false);
 });
 
@@ -99,4 +100,19 @@ test('paragraphs keep a comfortable reading width on the sheet', function () {
     expect($css)
         ->toContain('.sheet p {')
         ->toContain('max-width: 75ch');
+});
+
+test('buttons are pill shaped', function () {
+    $css = file_get_contents(resource_path('css/app.css'));
+
+    expect($css)->toMatch('/\[data-flux-button\]\s*\{\s*border-radius:\s*9999px;/');
+});
+
+test('text uses a slate ink while borders and backgrounds stay warm', function () {
+    $css = file_get_contents(resource_path('css/app.css'));
+
+    expect($css)
+        ->toContain('--color-zinc-800: oklch(0.3209 0.0204 233.83);')
+        ->toContain('--color-zinc-200: #e7e5e4;')
+        ->toContain('--color-canvas: #fbf7f1;');
 });
