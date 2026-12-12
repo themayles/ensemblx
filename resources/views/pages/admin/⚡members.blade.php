@@ -60,7 +60,7 @@ new #[Title('Members')] class extends Component {
 <section class="w-full">
     @if ($ensemble)
         <x-pages::admin.layout :ensemble="$ensemble" tab="members" subtab="admin.members" :heading="__('Members')" :subheading="__('Tap someone to see everything about them.')">
-            <div class="grid gap-4 sm:grid-cols-2" data-test="admin-members">
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-test="admin-members">
                 @foreach ($this->members as $member)
                     @php($ended = $member->membership->hasEnded($ensemble->timezone))
                     @php($percent = \App\Support\Attendance::percent($this->attendance[$member->membership->id][30]))

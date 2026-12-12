@@ -11,7 +11,7 @@
         <flux:navbar.item :href="route('admin.notes')" :current="($tab ?? '') === 'notes'" wire:navigate data-test="admin-notes-tab">{{ __('Notes') }}</flux:navbar.item>
     </flux:navbar>
 
-    <div class="rounded-3xl border border-zinc-200/70 bg-white p-5 shadow-sm sm:p-10 dark:border-zinc-800 dark:bg-zinc-800">
+    <div class="sm:rounded-2xl sm:border sm:border-zinc-200 sm:p-8 dark:sm:border-zinc-700">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <flux:heading size="xl" level="2" class="text-xl! font-extrabold! tracking-tight! sm:text-2xl!" data-test="section-heading">{{ $heading ?? '' }}</flux:heading>
             {{ $action ?? '' }}

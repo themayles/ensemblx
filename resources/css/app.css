@@ -68,6 +68,27 @@
     }
 }
 
+/* The page sheet: soft, layered shadow so it floats on the cream background. */
+@media (min-width: 640px) {
+    .sheet {
+        box-shadow:
+            0 1px 2px rgb(41 37 36 / 0.04),
+            0 4px 12px -2px rgb(41 37 36 / 0.06),
+            0 24px 48px -12px rgb(41 37 36 / 0.10);
+    }
+}
+
+/* Keep paragraphs to a comfortable reading width, however wide the sheet. */
+.sheet p {
+    max-width: 75ch;
+}
+
+/* Centred text stays centred on the sheet. */
+.sheet p.text-center,
+.sheet .text-center p {
+    margin-inline: auto;
+}
+
 [data-flux-field]:not(ui-radio, ui-checkbox) {
     @apply grid gap-2;
 }

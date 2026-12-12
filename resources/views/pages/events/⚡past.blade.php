@@ -80,7 +80,7 @@ new #[Title('Past events')] class extends Component {
                     <flux:text class="mx-auto mt-2 max-w-md text-base">{{ __('Once an event\'s day has been and gone, you\'ll find it here.') }}</flux:text>
                 </div>
             @else
-                <div class="space-y-4" data-test="events-list">
+                <div class="grid gap-4 lg:grid-cols-2" data-test="events-list">
                     @foreach ($this->events as $event)
                         @include('pages.events.card', ['event' => $event, 'mine' => $this->myAnswers[$event->id] ?? null, 'canAnswer' => false])
                     @endforeach

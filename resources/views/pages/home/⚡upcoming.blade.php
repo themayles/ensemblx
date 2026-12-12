@@ -135,7 +135,7 @@ new class extends Component {
                 {{ trans_choice('{1} Coming up today and tomorrow|[2,*] Coming up in the next :count days', Auth::user()->upcoming_days, ['count' => Auth::user()->upcoming_days]) }}
             </flux:heading>
 
-            <div class="mt-4 space-y-4">
+            <div class="mt-4 grid gap-4 lg:grid-cols-2">
                 @foreach ($this->events as $event)
                     @include('pages.events.card', [
                         'event' => $event,
@@ -153,7 +153,7 @@ new class extends Component {
             <flux:heading size="xl" level="2" class="text-xl! font-extrabold! tracking-tight! sm:text-2xl!">{{ __('Next performance') }}</flux:heading>
             <flux:text class="mt-1 text-base">{{ __('Nothing to perform in that time, so here\'s what\'s next.') }}</flux:text>
 
-            <div class="mt-4 space-y-4">
+            <div class="mt-4 grid gap-4 lg:grid-cols-2">
                 @foreach ($this->nextPerformances as $event)
                     @include('pages.events.card', [
                         'event' => $event,
@@ -167,7 +167,7 @@ new class extends Component {
     @endif
 
     @if ($this->events->isEmpty() && $this->nextPerformances->isEmpty())
-        <div class="rounded-3xl border border-zinc-200/70 bg-white px-8 py-16 text-center shadow-sm dark:border-zinc-800 dark:bg-zinc-800" data-test="home-quiet">
+        <div class="rounded-2xl border border-zinc-200 px-6 py-16 text-center sm:px-8 dark:border-zinc-700" data-test="home-quiet">
             <flux:heading size="lg" level="2" class="font-bold!">{{ __('It\'s nice and quiet in here.') }}</flux:heading>
             <flux:text class="mx-auto mt-2 max-w-md text-base">
                 {{ __('Nothing to see yet. As your :ensemble gets going, everything you need will show up right here.', ['ensemble' => Auth::user()->currentEnsemble()?->word() ?? 'ensemble']) }}

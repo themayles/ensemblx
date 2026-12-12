@@ -211,7 +211,7 @@ new #[Title('Event')] class extends Component {
         </flux:link>
     </div>
 
-    <div class="rounded-3xl border border-zinc-200/70 bg-white p-5 shadow-sm sm:p-10 dark:border-zinc-800 dark:bg-zinc-800">
+    <div class="sm:rounded-2xl sm:border sm:border-zinc-200 sm:p-8 dark:sm:border-zinc-700">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div class="flex flex-wrap items-center gap-2">
                 <flux:badge size="sm" color="zinc">{{ $event->type->label() }}</flux:badge>
@@ -320,7 +320,7 @@ new #[Title('Event')] class extends Component {
 
     @can('update', $event)
         @if (! $event->isCancelled() && ! $event->isPast())
-            <div class="rounded-3xl border border-zinc-200/70 bg-white p-6 text-center shadow-sm dark:border-zinc-800 dark:bg-zinc-800" data-test="email-box">
+            <div class="rounded-2xl border border-zinc-200 p-6 text-center dark:border-zinc-700" data-test="email-box">
                 @if ($emailed !== null)
                     <flux:text class="text-base font-medium" data-test="emailed-note">
                         {{ trans_choice('{0} Everyone has answered, so nobody needed an email.|{1} Emailed 1 person. They can answer straight from the email.|[2,*] Emailed :count people. They can answer straight from the email.', $emailed) }}
@@ -344,7 +344,7 @@ new #[Title('Event')] class extends Component {
     @endcan
 
     @can('markAttendance', $event)
-        <div class="rounded-3xl border border-zinc-200/70 bg-white p-5 shadow-sm sm:p-10 dark:border-zinc-800 dark:bg-zinc-800" data-test="who-came">
+        <div class="sm:rounded-2xl sm:border sm:border-zinc-200 sm:p-8 dark:sm:border-zinc-700" data-test="who-came">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div>
                     <flux:heading size="xl" level="2" class="text-xl! font-extrabold! tracking-tight! sm:text-2xl!">{{ __('Who came?') }}</flux:heading>
@@ -384,7 +384,7 @@ new #[Title('Event')] class extends Component {
     @endcan
 
     @can('viewAnswers', $event)
-        <div class="rounded-3xl border border-zinc-200/70 bg-white p-5 shadow-sm sm:p-10 dark:border-zinc-800 dark:bg-zinc-800" data-test="who-is-coming">
+        <div class="sm:rounded-2xl sm:border sm:border-zinc-200 sm:p-8 dark:sm:border-zinc-700" data-test="who-is-coming">
             <flux:heading size="xl" level="2" class="text-xl! font-extrabold! tracking-tight! sm:text-2xl!">{{ __('Who\'s coming') }}</flux:heading>
 
             <div class="mt-6 grid gap-6 sm:grid-cols-3">
