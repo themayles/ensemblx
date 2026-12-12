@@ -107,3 +107,12 @@ test('buttons are pill shaped', function () {
 
     expect($css)->toMatch('/\[data-flux-button\]\s*\{\s*border-radius:\s*9999px;/');
 });
+
+test('text uses a slate ink while borders and backgrounds stay warm', function () {
+    $css = file_get_contents(resource_path('css/app.css'));
+
+    expect($css)
+        ->toContain('--color-zinc-800: oklch(0.3209 0.0204 233.83);')
+        ->toContain('--color-zinc-200: #e7e5e4;')
+        ->toContain('--color-canvas: #fbf7f1;');
+});
