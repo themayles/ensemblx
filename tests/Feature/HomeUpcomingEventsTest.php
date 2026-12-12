@@ -97,7 +97,7 @@ test('the home page lists your events from all your ensembles, soonest first, wi
         ->assertOk()
         ->assertSee('Coming up in the next 14 days')
         ->assertSeeInOrder(['Today thing', 'BB', 'Choir rehearsal', 'CC', 'Brass rehearsal', 'BB'])
-        ->assertDontSee('data-test="home-quiet"', false);
+        ->assertDontSee('data-test="home-events-empty"', false);
 });
 
 test('events past the chosen number of days are left out', function () {
@@ -146,7 +146,7 @@ test('with nothing coming up the quiet message shows', function () {
     homeJoin($me, Ensemble::factory()->create());
 
     $this->actingAs($me)->get(route('dashboard'))
-        ->assertSee('data-test="home-quiet"', false)
+        ->assertSee('data-test="home-events-empty"', false)
         ->assertDontSee('data-test="home-upcoming"', false);
 });
 

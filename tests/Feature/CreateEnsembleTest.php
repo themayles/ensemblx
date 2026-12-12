@@ -34,7 +34,7 @@ test('the home screen invites people to start another ensemble', function () {
     $this->actingAs(User::factory()->create())
         ->get(route('dashboard'))
         ->assertSeeInOrder([
-            "It's nice and quiet in here.",
+            'Events will show here',
             'Loving ensemblx?',
             'Try it with another ensemble you belong to.',
         ])

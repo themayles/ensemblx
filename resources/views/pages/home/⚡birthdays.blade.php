@@ -23,9 +23,17 @@ new class extends Component {
     }
 }; ?>
 
-{{-- Hidden when empty, so it leaves no gap on the home page. --}}
-<div @class(['hidden' => $this->birthdays->isEmpty()])>
-    @if ($this->birthdays->isNotEmpty())
+<div>
+    @if ($this->birthdays->isEmpty())
+        <section class="rounded-2xl border border-zinc-200 px-6 py-8 text-center sm:px-8 dark:border-zinc-700" data-test="home-birthdays-empty">
+            <flux:text class="mx-auto max-w-md text-base">
+                {{ __('Birthdays of your members will appear here, if they add them via their profile.') }}
+            </flux:text>
+            <flux:link :href="route('member-profile.edit')" wire:navigate class="mt-2 inline-block font-semibold" data-test="home-birthdays-add">
+                {{ __('Add your birthday') }}
+            </flux:link>
+        </section>
+    @else
         <section data-test="home-birthdays">
             <flux:heading size="xl" level="2" class="text-xl! font-extrabold! tracking-tight! sm:text-2xl!">{{ __('Birthdays coming up') }}</flux:heading>
 

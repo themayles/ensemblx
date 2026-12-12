@@ -166,7 +166,7 @@ test('home lists birthdays coming up in all your ensembles, soonest first, with 
         ->assertOk()
         ->assertSee('Birthdays coming up')
         ->assertSeeInOrder(['Amy Smith', 'Tuesday 15 December', 'in 3 days', 'CC', 'Zoe Smith', 'Sunday 20 December', 'BB'])
-        ->assertDontSee('data-test="home-quiet"', false);
+        ->assertDontSee('data-test="home-birthdays-empty"', false);
 
     // Only the birthdays card: people joining also show under Recent activity.
     $birthdays = str($response->getContent())->after('data-test="home-birthdays"')->before('data-test="home-activity"')->toString();
@@ -273,14 +273,16 @@ test('people with no birthday, guests whose access ended, and other ensembles ar
     expect(Birthdays::upcoming($me)->map(fn (array $row) => $row['user']->first_name)->all())->toBe(['Visiting']);
 });
 
-test('home has no birthday section when nobody has one coming up', function () {
+test('home shows a friendly birthday placeholder, with a link to your profile, when nobody has one coming up', function () {
     $ensemble = Ensemble::factory()->create();
     $me = birthdayJoin($ensemble, 'Me')->user;
 
     $this->actingAs($me)
         ->get(route('dashboard'))
         ->assertDontSee('data-test="home-birthdays"', false)
-        ->assertSee('data-test="home-quiet"', false);
+        ->assertSee('data-test="home-birthdays-empty"', false)
+        ->assertSee('Birthdays of your members will appear here, if they add them via their profile.')
+        ->assertSee(route('member-profile.edit'));
 });
 
 // Band admin
