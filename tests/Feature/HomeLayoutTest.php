@@ -70,3 +70,9 @@ test('on phones birthdays come after the events, with activity and faces', funct
     expect($beforeWrapper)->not->toContain('data-test="home-birthdays')
         ->and($firstWrapper)->toContain('data-test="home-birthdays');
 });
+
+test('the left column starts with a Your ensemblx overview heading, above the quote', function () {
+    $this->actingAs(homeLayoutPerson())
+        ->get(route('dashboard'))
+        ->assertSeeInOrder(['data-test="home-left"', 'data-test="home-overview-heading"', 'Your ensemblx overview', 'data-test="home-quote"', 'data-test="home-right"'], false);
+});
