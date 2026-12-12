@@ -100,3 +100,9 @@ test('paragraphs keep a comfortable reading width on the sheet', function () {
         ->toContain('.sheet p {')
         ->toContain('max-width: 75ch');
 });
+
+test('buttons are pill shaped', function () {
+    $css = file_get_contents(resource_path('css/app.css'));
+
+    expect($css)->toMatch('/\[data-flux-button\]\s*\{\s*border-radius:\s*9999px;/');
+});
