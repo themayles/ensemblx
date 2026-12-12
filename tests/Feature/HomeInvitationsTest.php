@@ -53,7 +53,7 @@ test('an invitation waiting for you shows on Home with a Join button', function 
         ->assertOk()
         ->assertSee('data-test="home-invitation"', false)
         ->assertSee('You&#039;ve been invited to join Bendigo Big Band', false)
-        ->assertSee('Pat Smith has invited you to join as member.')
+        ->assertSee('Pat Smith has invited you to join as a member.')
         ->assertSee('data-test="home-invitation-join"', false);
 });
 
@@ -152,3 +152,17 @@ test('you cannot join with a timed out invitation', function () {
 
     expect($user->membershipOf($inviting))->toBeNull();
 });
+
+test('the role reads naturally with a or an in front', function (Role $role, string $words) {
+    [$user, , $inviting] = homeInvitee();
+    homeInvitation($inviting, ['role' => $role]);
+
+    $this->actingAs($user);
+
+    Livewire::test('pages::home.invitations')->assertSee("Pat Smith has invited you to join as {$words}.");
+})->with([
+    [Role::Admin, 'an admin'],
+    [Role::Moderator, 'a moderator'],
+    [Role::Member, 'a member'],
+    [Role::Guest, 'a guest'],
+]);

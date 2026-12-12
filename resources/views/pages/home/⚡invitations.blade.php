@@ -61,8 +61,8 @@ new class extends Component {
                         </p>
                         <p class="text-sm text-zinc-600 dark:text-zinc-300">
                             {{ $invitation->inviter
-                                ? __(':inviter has invited you to join as :role.', ['inviter' => $invitation->inviter->name, 'role' => mb_strtolower($invitation->role->label())])
-                                : __('You have been invited to join as :role.', ['role' => mb_strtolower($invitation->role->label())]) }}
+                                ? __(':inviter has invited you to join as :role.', ['inviter' => $invitation->inviter->name, 'role' => $invitation->role->withArticle()])
+                                : __('You have been invited to join as :role.', ['role' => $invitation->role->withArticle()]) }}
                         </p>
                     </div>
                     <flux:button variant="primary" wire:click="join({{ $invitation->id }})" class="shrink-0" data-test="home-invitation-join">
