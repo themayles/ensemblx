@@ -22,8 +22,19 @@ test('home splits into two equal columns on desktop and one column on phones', f
     $this->actingAs(homeLayoutPerson())
         ->get(route('dashboard'))
         ->assertOk()
-        ->assertSee('class="flex flex-col gap-10 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12" data-test="home-columns"', false)
+        ->assertSee('class="flex flex-col gap-10 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12 lg:relative" data-test="home-columns"', false)
         ->assertSee('class="contents lg:flex lg:flex-col lg:gap-10" data-test="home-left"', false);
+});
+
+test('a thin light grey line divides the two columns on desktop only, short of both ends', function () {
+    $this->actingAs(homeLayoutPerson())
+        ->get(route('dashboard'))
+        ->assertSee('class="pointer-events-none absolute inset-y-14 left-1/2 hidden w-px bg-zinc-200 lg:block dark:bg-zinc-700" aria-hidden="true" data-test="home-divider"', false)
+        ->assertSeeInOrder([
+            'data-test="home-columns"',
+            'data-test="home-divider"',
+            'data-test="home-left"',
+        ], false);
 });
 
 test('the quote sits in the left column and upcoming events in the right', function () {
