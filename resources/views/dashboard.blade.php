@@ -23,6 +23,9 @@
         <div class="flex flex-col gap-10 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12" data-test="home-columns">
             {{-- "contents" on phones lets the events slot in between these cards; a real column from lg up. --}}
             <div class="contents lg:flex lg:flex-col lg:gap-10" data-test="home-left">
+                {{-- Same style as the events heading, so both columns start level. --}}
+                <flux:heading size="xl" level="2" class="text-xl! font-extrabold! tracking-tight! sm:text-2xl! -mb-6" data-test="home-overview-heading">{{ __('Your ensemblx overview') }}</flux:heading>
+
                 @if ($quote)
                     <figure class="rounded-3xl bg-white px-6 py-8 text-center shadow-sm ring-1 ring-zinc-200/70 sm:px-12 sm:py-10 dark:bg-zinc-800 dark:ring-zinc-700" data-test="home-quote">
                         <blockquote class="mx-auto max-w-2xl text-2xl font-extrabold leading-snug tracking-tight text-zinc-900 sm:text-3xl dark:text-white">
