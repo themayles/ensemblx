@@ -49,7 +49,8 @@ test('Profile is no longer in the name menu, Settings still is', function () {
 
     $page = $this->actingAs($user)->get(route('dashboard'))->getContent();
 
-    $menu = str($page)->after('data-test="account-menu-button"')->before('data-test="main-nav"')->toString();
+    // The name menu runs from its button to the Log out button at its foot.
+    $menu = str($page)->after('data-test="account-menu-button"')->before('data-test="logout-button"')->toString();
 
     expect($menu)->not->toContain(route('member-profile'))
         ->and($menu)->toContain(route('profile.edit'));
