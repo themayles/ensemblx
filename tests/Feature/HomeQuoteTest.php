@@ -44,13 +44,13 @@ test('home shows a quote with who said it, the event and the band short name', f
         ->assertSee('BCB');
 });
 
-test('home sits the quote above everything else', function () {
+test('home sits the quote at the top of the left column, under the once a day greeting', function () {
     $ensemble = Ensemble::factory()->create();
     Quote::factory()->for($ensemble)->create(['body' => 'Top of the page']);
 
     $this->actingAs(homeQuotePerson($ensemble))
         ->get(route('dashboard'))
-        ->assertSeeInOrder(['data-test="home-quote"', 'data-test="greeting"'], false);
+        ->assertSeeInOrder(['data-test="greeting"', 'data-test="home-left"', 'data-test="home-quote"', 'data-test="home-right"'], false);
 });
 
 test('home picks quotes from all your bands, and never from bands you are not in', function () {
