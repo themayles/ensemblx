@@ -61,7 +61,7 @@ new #[Layout('layouts::auth')] #[Title('Join your ensemble')] class extends Comp
     /**
      * Join the ensemble with the account that is logged in.
      */
-    public function join(AcceptInvitation $acceptor): void
+    public function joinEnsemble(AcceptInvitation $acceptor): void
     {
         $invitation = $this->invitation;
 
@@ -136,7 +136,7 @@ new #[Layout('layouts::auth')] #[Title('Join your ensemble')] class extends Comp
             {{ __('This invitation is for :email. Log out, then open the link again to join.', ['email' => $invitation->email]) }}
         </flux:text>
     @elseif ($existingUser)
-        <flux:button variant="primary" wire:click="join" class="w-full" data-test="join-button">
+        <flux:button variant="primary" wire:click="joinEnsemble" class="w-full" data-test="join-button">
             {{ __('Join :ensemble', ['ensemble' => $invitation->ensemble->name]) }}
         </flux:button>
     @else

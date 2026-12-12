@@ -180,7 +180,7 @@ test('someone with an account presses Join and that ensemble becomes the one the
         ->assertDontSee('Type it again');
 
     Livewire::test('pages::invitations.accept', ['token' => 'plain-token'])
-        ->call('join')
+        ->call('joinEnsemble')
         ->assertRedirect(route('dashboard'));
 
     $membership = invitedMembership($user, $ensemble);
@@ -219,7 +219,7 @@ test('someone logged in as a different account cannot accept', function () {
         ->assertSee('Log out, then open the link again');
 
     Livewire::test('pages::invitations.accept', ['token' => 'plain-token'])
-        ->call('join')
+        ->call('joinEnsemble')
         ->assertForbidden();
 
     expect(invitedMembership($other, $ensemble))->toBeNull();
@@ -234,7 +234,7 @@ test('someone already in the ensemble just goes home, with their place unchanged
     $this->actingAs($user);
 
     Livewire::test('pages::invitations.accept', ['token' => 'plain-token'])
-        ->call('join')
+        ->call('joinEnsemble')
         ->assertRedirect(route('dashboard'));
 
     expect(invitedMembership($user, $ensemble)->role)->toBe(Role::Moderator)
