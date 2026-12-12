@@ -1,9 +1,11 @@
 <?php
 
+use App\Actions\Profiles\UpdateBirthday;
 use App\Actions\Profiles\UpdateProfile;
 use App\Enums\Instrument;
 use App\Models\Ensemble;
 use App\Models\Membership;
+use App\Support\Birthdays;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -24,6 +26,9 @@ new #[Title('Edit my profile')] class extends Component {
     public string $town = '';
     public string $fun_fact = '';
     public bool $everywhere = false;
+
+    public string $birthday_day = '';
+    public string $birthday_month = '';
 
     /** @var list<string> */
     public array $instruments = [];
@@ -55,9 +60,11 @@ new #[Title('Edit my profile')] class extends Component {
         $this->instruments = array_map(fn (Instrument $i) => $i->value, $this->membership->instrumentList());
         $this->primary_instrument = $this->membership->primary_instrument?->value ?? '';
         $this->instrument_other = $this->membership->instrument_other ?? '';
+        $this->birthday_day = (string) ($user->birthday_day ?? '');
+        $this->birthday_month = (string) ($user->birthday_month ?? '');
     }
 
-    public function save(UpdateProfile $updater): void
+    public function save(UpdateProfile $updater, UpdateBirthday $birthdays): void
     {
         $validated = $this->validate([
             'phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+()\s.\-]+$/', function (string $attribute, mixed $value, \Closure $fail) {
@@ -73,7 +80,16 @@ new #[Title('Edit my profile')] class extends Component {
             'instruments.*' => [Rule::enum(Instrument::class)],
             'primary_instrument' => ['nullable', Rule::enum(Instrument::class)],
             'instrument_other' => [Rule::requiredIf(in_array(Instrument::Other->value, $this->instruments, true)), 'nullable', 'string', 'max:50'],
+            'birthday_day' => ['nullable', 'required_with:birthday_month', 'integer', 'between:1,31'],
+            'birthday_month' => ['nullable', 'required_with:birthday_day', 'integer', 'between:1,12', function (string $attribute, mixed $value, \Closure $fail) {
+                if (filled($value) && filled($this->birthday_day) && is_numeric($value) && is_numeric($this->birthday_day)
+                    && ! Birthdays::isValid((int) $this->birthday_day, (int) $value)) {
+                    $fail(__('That month doesn\'t have that many days.'));
+                }
+            }],
         ], [
+            'birthday_day.required_with' => __('Pick the day too, or leave both empty.'),
+            'birthday_month.required_with' => __('Pick the month too, or leave both empty.'),
             'phone.regex' => __('That doesn\'t look like a phone number.'),
             ...$this->photoMessages(),
         ], [
@@ -82,9 +98,17 @@ new #[Title('Edit my profile')] class extends Component {
             'primary_instrument' => __('main instrument'),
             'instrument_other' => __('other instrument'),
             'photo' => __('photo'),
+            'birthday_day' => __('day'),
+            'birthday_month' => __('month'),
         ]);
 
         $everywhere = $this->everywhere && $this->hasOtherEnsembles;
+
+        $birthdays->update(
+            Auth::user(),
+            filled($validated['birthday_day'] ?? null) ? (int) $validated['birthday_day'] : null,
+            filled($validated['birthday_month'] ?? null) ? (int) $validated['birthday_month'] : null,
+        );
 
         $updater->update(Auth::user(), $this->membership, [
             'phone' => $validated['phone'],
@@ -265,6 +289,32 @@ new #[Title('Edit my profile')] class extends Component {
                 </div>
 
                 <flux:input wire:model="phone" :label="__('Phone')" :description="__('Optional. Leave it empty if you would rather not share it.')" type="tel" maxlength="30" />
+
+                <div class="flex flex-col gap-3" data-test="birthday-field">
+                    <flux:label>{{ __('Birthday') }}</flux:label>
+                    <div class="grid grid-cols-2 gap-3 sm:max-w-sm">
+                        <flux:select wire:model="birthday_day" :aria-label="__('Day')" data-test="birthday-day">
+                            <flux:select.option value="">{{ __('Day') }}</flux:select.option>
+                            @foreach (range(1, 31) as $day)
+                                <flux:select.option :value="$day">{{ $day }}</flux:select.option>
+                            @endforeach
+                        </flux:select>
+                        <flux:select wire:model="birthday_month" :aria-label="__('Month')" data-test="birthday-month">
+                            <flux:select.option value="">{{ __('Month') }}</flux:select.option>
+                            @foreach (\App\Support\Birthdays::months() as $number => $name)
+                                <flux:select.option :value="$number">{{ $name }}</flux:select.option>
+                            @endforeach
+                        </flux:select>
+                    </div>
+                    <flux:text class="text-xs">
+                        {{ __('Optional. Just the day and month, never the year. Your :ensemble will see it coming up on their home page.', ['ensemble' => $ensemble->word()]) }}
+                        @if ($this->hasOtherEnsembles)
+                            {{ __('It\'s the same in every :ensemble you belong to.', ['ensemble' => $ensemble->word()]) }}
+                        @endif
+                    </flux:text>
+                    <flux:error name="birthday_day" />
+                    <flux:error name="birthday_month" />
+                </div>
 
                 <flux:input wire:model="town" :label="__('Town')" :description="__('Optional.')" type="text" maxlength="100" />
 
