@@ -76,15 +76,16 @@ class Birthdays
      * number of days ahead, soonest first. Someone in more than one of those ensembles
      * is listed once, with each ensemble. Guests whose last day has passed are left out,
      * and so are people who hid their birthday, though you always see your own.
+     * Give an ensemble to look at that band only.
      *
      * @return Collection<int, array{user: User, membership: Membership, date: CarbonImmutable, days: int, ensembles: list<Ensemble>}>
      */
-    public static function upcoming(User $viewer): Collection
+    public static function upcoming(User $viewer, ?Ensemble $only = null): Collection
     {
         /** @var array<int, array{user: User, membership: Membership, date: CarbonImmutable, days: int, ensembles: list<Ensemble>}> $found */
         $found = [];
 
-        foreach ($viewer->openEnsembles() as $ensemble) {
+        foreach ($viewer->openEnsembles($only) as $ensemble) {
             $today = CarbonImmutable::now($ensemble->timezone)->startOfDay();
             $until = $today->addDays($viewer->upcoming_days);
 

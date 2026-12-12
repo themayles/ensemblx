@@ -38,15 +38,15 @@ class RecentActivity
     public const LIMIT = 8;
 
     /**
-     * The newest lines first.
+     * The newest lines first. Give an ensemble to look at that band only.
      *
      * @return Collection<int, Line>
      */
-    public static function for(User $user): Collection
+    public static function for(User $user, ?Ensemble $only = null): Collection
     {
         $since = now()->subDays(self::DAYS);
 
-        return $user->openEnsembles()
+        return $user->openEnsembles($only)
             ->flatMap(function (Ensemble $ensemble) use ($user, $since) {
                 /** @var Membership $mine */
                 $mine = $ensemble->getRelation('membership');

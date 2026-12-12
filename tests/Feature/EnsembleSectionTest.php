@@ -17,13 +17,13 @@ test('the Ensemble section lives under /app', function () {
         ->and(route('ensemble.members', absolute: false))->toBe('/app/ensemble/members');
 });
 
-test('the Ensemble section opens on Members', function () {
+test('the Ensemble section opens on its Overview', function () {
     $user = User::factory()->create();
     joinEnsemble($user, Ensemble::factory()->create());
 
     $this->actingAs($user)
         ->get(route('ensemble'))
-        ->assertRedirect('/app/ensemble/members');
+        ->assertRedirect('/app/ensemble/overview');
 });
 
 test('the top bar links to Home and Ensemble, between the logo and your menu', function () {

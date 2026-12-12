@@ -8,9 +8,16 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 new class extends Component {
+    /**
+     * Set on a band's own overview page: only that band. Left empty on Home: all your bands.
+     */
+    #[Locked]
+    public ?Ensemble $ensemble = null;
+
     /**
      * Birthdays coming up in any of this person's ensembles, as far ahead as they look for events.
      *
@@ -19,7 +26,7 @@ new class extends Component {
     #[Computed]
     public function birthdays(): Collection
     {
-        return Birthdays::upcoming(Auth::user());
+        return Birthdays::upcoming(Auth::user(), $this->ensemble);
     }
 
     /**
@@ -72,9 +79,12 @@ new class extends Component {
                             </p>
                             <div class="flex flex-wrap items-center justify-center gap-2">
                                 <span class="text-base font-semibold text-zinc-700 dark:text-zinc-200">{{ $isMe ? __('From all of us.') : $birthday['user']->name }}</span>
-                                @foreach ($birthday['ensembles'] as $ensemble)
-                                    <flux:badge size="sm" color="orange">{{ $ensemble->short_name ?: $ensemble->name }}</flux:badge>
-                                @endforeach
+                                {{-- On a band's own page it is always that band, so no pill. --}}
+                                @if ($this->ensemble === null)
+                                    @foreach ($birthday['ensembles'] as $band)
+                                        <flux:badge size="sm" color="orange">{{ $band->short_name ?: $band->name }}</flux:badge>
+                                    @endforeach
+                                @endif
                             </div>
                         </li>
                     @endforeach
@@ -99,9 +109,11 @@ new class extends Component {
                                 </p>
                             </div>
                             <div class="flex shrink-0 flex-wrap justify-end gap-1">
-                                @foreach ($birthday['ensembles'] as $ensemble)
-                                    <flux:badge size="sm" color="orange" data-test="birthday-ensemble">{{ $ensemble->short_name ?: $ensemble->name }}</flux:badge>
-                                @endforeach
+                                @if ($this->ensemble === null)
+                                    @foreach ($birthday['ensembles'] as $band)
+                                        <flux:badge size="sm" color="orange" data-test="birthday-ensemble">{{ $band->short_name ?: $band->name }}</flux:badge>
+                                    @endforeach
+                                @endif
                             </div>
                         </li>
                     @endforeach
