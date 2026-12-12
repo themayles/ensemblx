@@ -17,6 +17,15 @@ new class extends Component {
     {
         return RecentActivity::for(Auth::user());
     }
+
+    /**
+     * Which band each line is from only needs saying when you are in more than one, as on the quote card.
+     */
+    #[Computed]
+    public function showBand(): bool
+    {
+        return Auth::user()->openEnsembles()->count() > 1;
+    }
 }; ?>
 
 <section data-test="home-activity">
@@ -31,9 +40,12 @@ new class extends Component {
                     <x-member-photo :name="$line['name']" :url="$line['photo']" class="mt-0.5" />
                     <div class="min-w-0">
                         <flux:text class="text-base text-zinc-800! dark:text-zinc-100!">{{ $line['text'] }}</flux:text>
-                        <flux:text class="text-sm">
-                            {{ $line['ensemble']->short_name ?: $line['ensemble']->name }} · {{ $line['when']->diffForHumans() }}
-                        </flux:text>
+                        <div class="mt-0.5 flex flex-wrap items-center gap-2">
+                            @if ($this->showBand)
+                                <flux:badge size="sm" color="orange" data-test="home-activity-ensemble">{{ $line['ensemble']->short_name ?: $line['ensemble']->name }}</flux:badge>
+                            @endif
+                            <flux:text class="text-sm">{{ $line['when']->diffForHumans() }}</flux:text>
+                        </div>
                     </div>
                 </li>
             @endforeach

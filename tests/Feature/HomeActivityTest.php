@@ -154,3 +154,28 @@ test('at most eight lines are shown', function () {
 
     expect(RecentActivity::for($me->user))->toHaveCount(RecentActivity::LIMIT);
 });
+
+test('each line carries the band pill when you are in more than one band', function () {
+    $brass = Ensemble::factory()->create(['name' => 'Bendigo Brass', 'short_name' => 'BB']);
+    $choir = Ensemble::factory()->create(['name' => 'Castlemaine Choir', 'short_name' => 'CC']);
+    $me = activityJoin($brass);
+    $me->user->ensembles()->attach($choir, ['role' => Role::Member]);
+    activityJoin($brass, Role::Member, ['first_name' => 'Sam', 'last_name' => 'Lee']);
+    activityJoin($choir, Role::Member, ['first_name' => 'Jo', 'last_name' => 'Bell']);
+
+    $this->actingAs($me->user)
+        ->get(route('dashboard'))
+        ->assertSeeInOrder(['Jo Bell joined Castlemaine Choir.', 'data-test="home-activity-ensemble"', 'CC'], false)
+        ->assertSeeInOrder(['Sam Lee joined Bendigo Brass.', 'data-test="home-activity-ensemble"', 'BB'], false);
+});
+
+test('with only one band there is no band pill on the lines', function () {
+    $band = Ensemble::factory()->create();
+    $me = activityJoin($band);
+    activityJoin($band, Role::Member, ['first_name' => 'Sam', 'last_name' => 'Lee']);
+
+    $this->actingAs($me->user)
+        ->get(route('dashboard'))
+        ->assertSee('Sam Lee joined')
+        ->assertDontSee('data-test="home-activity-ensemble"', false);
+});
