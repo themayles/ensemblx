@@ -520,9 +520,14 @@ class SampleEnsemblesSeeder extends Seeder
             'last_name' => $last,
             'email' => $this->emailFor($first, $last),
         ]);
+        // Most people give a birthday (day and month only); some leave it blank.
+        $birthday = $this->chance(0.75) ? CarbonImmutable::create(2024, 1, 1)->addDays(random_int(0, 365)) : null;
+
         $user->forceFill([
             'password' => $this->passwordHash,
             'email_verified_at' => $joined,
+            'birthday_day' => $birthday?->day,
+            'birthday_month' => $birthday?->month,
             'created_at' => $joined,
             'updated_at' => $joined,
         ])->save();

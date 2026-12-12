@@ -178,3 +178,21 @@ test('every type in the shipped file is a real ensemble type', function () {
         expect($labels)->toContain(str_getcsv($line, escape: '')[0]);
     }
 });
+
+test('most people have a real birthday, day and month only, and some leave it blank', function () {
+    (new SampleEnsemblesSeeder(sampleCsv("Concert Band,30,40\n"), 1))->run();
+
+    $users = User::all();
+    $withBirthday = $users->whereNotNull('birthday_day');
+
+    expect($withBirthday)->not->toBeEmpty()
+        ->and($users->whereNull('birthday_day'))->not->toBeEmpty();
+
+    foreach ($users as $user) {
+        expect($user->birthday_day === null)->toBe($user->birthday_month === null);
+    }
+
+    foreach ($withBirthday as $user) {
+        expect(checkdate((int) $user->birthday_month, (int) $user->birthday_day, 2024))->toBeTrue();
+    }
+});
