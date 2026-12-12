@@ -32,8 +32,9 @@ new class extends Component {
 
     /**
      * Join the ensemble, just like pressing Join from the email.
+     * Not called "join": in the browser that name runs JavaScript's own array join instead.
      */
-    public function join(int $invitationId, AcceptInvitation $acceptor): void
+    public function joinEnsemble(int $invitationId, AcceptInvitation $acceptor): void
     {
         $invitation = $this->invitations->firstWhere('id', $invitationId);
 
@@ -65,7 +66,7 @@ new class extends Component {
                                 : __('You have been invited to join as :role.', ['role' => $invitation->role->withArticle()]) }}
                         </p>
                     </div>
-                    <flux:button variant="primary" wire:click="join({{ $invitation->id }})" class="shrink-0" data-test="home-invitation-join">
+                    <flux:button variant="primary" wire:click="joinEnsemble({{ $invitation->id }})" class="shrink-0" data-test="home-invitation-join">
                         {{ __('Join') }}
                     </flux:button>
                 </section>

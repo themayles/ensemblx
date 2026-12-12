@@ -75,7 +75,7 @@ test('pressing Join puts you in the ensemble, makes it current and marks the inv
     $this->actingAs($user);
 
     Livewire::test('pages::home.invitations')
-        ->call('join', $invitation->id)
+        ->call('joinEnsemble', $invitation->id)
         ->assertRedirect(route('dashboard'));
 
     $membership = Membership::where('user_id', $user->id)->where('ensemble_id', $inviting->id)->sole();
@@ -133,7 +133,7 @@ test('you cannot join with someone else\'s invitation', function () {
     $this->actingAs($user);
 
     Livewire::test('pages::home.invitations')
-        ->call('join', $invitation->id)
+        ->call('joinEnsemble', $invitation->id)
         ->assertNotFound();
 
     expect($user->membershipOf($inviting))->toBeNull()
@@ -147,7 +147,7 @@ test('you cannot join with a timed out invitation', function () {
     $this->actingAs($user);
 
     Livewire::test('pages::home.invitations')
-        ->call('join', $invitation->id)
+        ->call('joinEnsemble', $invitation->id)
         ->assertNotFound();
 
     expect($user->membershipOf($inviting))->toBeNull();
