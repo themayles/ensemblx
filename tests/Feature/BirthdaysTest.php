@@ -339,3 +339,27 @@ test('it has a friendly line when nobody has added a birthday', function () {
         ->get(route('admin.birthdays'))
         ->assertSee('Nobody has added a birthday yet.');
 });
+
+test('a birthday today gets a big full width card at the top of the birthdays section, above the ones still to come', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-12 09:00', 'Australia/Melbourne'));
+
+    $ensemble = Ensemble::factory()->create();
+    $me = birthdayJoin($ensemble, 'Me')->user;
+    birthdayJoin($ensemble, 'Amy', 12, 12);
+    birthdayJoin($ensemble, 'Bob', 13, 12);
+
+    $response = $this->actingAs($me)->get(route('dashboard'));
+
+    $response->assertSeeInOrder([
+        'data-test="home-birthdays"',
+        'Birthdays coming up',
+        'data-test="birthday-today-card"',
+        'It&#039;s Amy&#039;s birthday today!',
+        'data-test="birthday"',
+        'Bob Smith',
+    ], false);
+
+    // Amy is only in the big card, not again in the list below it.
+    $list = str($response->getContent())->after('data-test="birthday"')->before('data-test="home-activity"')->toString();
+    expect($list)->not->toContain('Amy Smith');
+});
