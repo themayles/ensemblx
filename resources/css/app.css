@@ -89,6 +89,11 @@
     margin-inline: auto;
 }
 
+/* Friendly pill shaped buttons everywhere, like Basecamp. */
+[data-flux-button] {
+    border-radius: 9999px;
+}
+
 [data-flux-field]:not(ui-radio, ui-checkbox) {
     @apply grid gap-2;
 }
