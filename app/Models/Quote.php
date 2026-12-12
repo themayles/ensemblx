@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Database\Factories\QuoteFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -94,7 +95,7 @@ class Quote extends Model
     /**
      * The day it was said: the event's day, or the date typed in.
      */
-    public function day(): ?Carbon
+    public function day(): ?CarbonInterface
     {
         return $this->event !== null ? $this->event->date : $this->said_on;
     }

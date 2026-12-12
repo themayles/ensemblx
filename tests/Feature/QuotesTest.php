@@ -61,7 +61,8 @@ test('a friendly empty state shows when there are no quotes', function () {
 
 test('everyone in the ensemble sees its quotes, newest first, guests included', function () {
     $ensemble = Ensemble::factory()->create();
-    $old = Quote::factory()->for($ensemble)->create(['body' => 'Older line', 'created_at' => now()->subDay()]);
+    $old = Quote::factory()->for($ensemble)->create(['body' => 'Older line']);
+    $old->forceFill(['created_at' => now()->subDay()])->save();
     $new = Quote::factory()->for($ensemble)->create(['body' => 'Newer line']);
     Quote::factory()->create(['body' => 'Another band line']);
 
@@ -70,8 +71,16 @@ test('everyone in the ensemble sees its quotes, newest first, guests included', 
         ->assertOk()
         ->assertSeeInOrder(['Newer line', 'Older line'])
         ->assertDontSee('Another band line')
-        ->assertDontSee('data-test="new-quote-button"', false)
-        ->assertSee('When a quote is added');
+        ->assertDontSee('data-test="new-quote-button"', false);
+});
+
+test('guests see a friendly empty state without the add button', function () {
+    $ensemble = Ensemble::factory()->create();
+
+    $this->actingAs(quotesPerson($ensemble, Role::Guest))
+        ->get(route('ensemble.quotes'))
+        ->assertSee('When a quote is added')
+        ->assertDontSee('data-test="new-quote-button"', false);
 });
 
 test('a quote shows who said it and the event or date', function () {
