@@ -51,13 +51,13 @@ test('the admin section lives under /app', function () {
         ->and(route('admin.members', absolute: false))->toBe('/app/admin/members');
 });
 
-test('admins and moderators see the Admin button last in the menu bar, named with the ensemble word and a capital A', function (Role $role) {
+test('admins and moderators see the Admin button just before Profile at the end of the menu bar, named with the ensemble word and a capital A', function (Role $role) {
     $ensemble = Ensemble::factory()->create();
 
     $page = $this->actingAs(adminJoin($ensemble, $role)->user)->get(route('dashboard'))->getContent();
 
     preg_match_all('/data-test="nav-([a-z\-]+)"/', $page, $matches);
-    expect(end($matches[1]))->toBe('admin');
+    expect(array_slice($matches[1], -2))->toBe(['admin', 'member-profile']);
 
     preg_match('/<a\b[^>]*data-test="nav-admin"[^>]*>(.*?)<\/a>/s', $page, $match);
     expect(trim(strip_tags($match[1] ?? '')))->toBe(ucfirst($ensemble->word()).' Admin');
