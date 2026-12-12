@@ -73,13 +73,18 @@ test('home shows faces of people from your bands active in the last 24 hours', f
 
     expect(activeNames($me->user))->toBe(['Sam Lee']);
 
-    $this->actingAs($me->user)
+    $response = $this->actingAs($me->user)
         ->get(route('dashboard'))
         ->assertSeeInOrder(['data-test="home-left"', 'data-test="home-active"', 'data-test="home-right"'], false)
-        ->assertSee('Active in the last 24 hours')
-        ->assertSee('Sam Lee')
-        ->assertDontSee('Old Timer')
-        ->assertDontSee('Stranger Danger');
+        ->assertSee('Active in the last 24 hours');
+
+    // Only the faces card: people joining also show under Recent activity.
+    $faces = str($response->getContent())->after('data-test="home-active"')->before('data-test="home-right"')->toString();
+
+    expect($faces)->toContain('Sam Lee')
+        ->not->toContain('Old Timer')
+        ->not->toContain('Never Seen')
+        ->not->toContain('Stranger Danger');
 });
 
 test('you are not shown to yourself, and nobody is shown twice', function () {

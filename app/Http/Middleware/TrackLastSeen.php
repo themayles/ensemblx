@@ -25,7 +25,7 @@ class TrackLastSeen
 
             if ($lastSeen === null || $lastSeen->lt(now()->subMinutes(self::EVERY_MINUTES))) {
                 // Straight to the table: no updated_at change, no model events, no audit log.
-                $user->newQuery()->whereKey($user->id)->update(['last_seen_at' => now()]);
+                $user->newQuery()->whereKey($user->id)->toBase()->update(['last_seen_at' => now()]);
                 $user->forceFill(['last_seen_at' => now()])->syncOriginalAttribute('last_seen_at');
             }
         }
