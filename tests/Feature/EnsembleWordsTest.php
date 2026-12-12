@@ -60,18 +60,13 @@ test('the Ensemble section uses the ensemble\'s word', function () {
         ->assertSee('Everything about your choir, in one place.');
 });
 
-test('the home screen uses the word of the ensemble you are looking at', function () {
+test('the admin menu pill uses the word of the ensemble you are looking at', function () {
     $ensemble = Ensemble::factory()->create(['type' => EnsembleType::Orchestra]);
 
-    $this->actingAs(wordsPersonIn($ensemble))
+    // Home's old "As your ensemble gets going" line was replaced by Richard's empty states, so the pill carries the word there now.
+    $this->actingAs(wordsPersonIn($ensemble, Role::Admin))
         ->get(route('dashboard'))
-        ->assertSee('As your orchestra gets going');
-});
-
-test('the home screen says ensemble for someone in no ensemble', function () {
-    $this->actingAs(User::factory()->create())
-        ->get(route('dashboard'))
-        ->assertSee('As your ensemble gets going');
+        ->assertSee('Orchestra Admin');
 });
 
 test('the settings labels use the ensemble\'s word', function () {
