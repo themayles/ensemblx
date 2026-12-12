@@ -32,8 +32,11 @@ use Illuminate\Support\Str;
  * @property Carbon|null $updated_at
  * @property-read Membership $membership
  * @property-read Membership|null $contactMembership
+ * @property int|null $musical_director_membership_id
+ * @property string|null $musical_director_name
+ * @property-read Membership|null $musicalDirectorMembership
  */
-#[Fillable(['name', 'short_name', 'type', 'type_other', 'town', 'state', 'contact_membership_id', 'email', 'timezone', 'rehearsal_address', 'logo_path'])]
+#[Fillable(['name', 'short_name', 'type', 'type_other', 'town', 'state', 'contact_membership_id', 'musical_director_membership_id', 'musical_director_name', 'email', 'timezone', 'rehearsal_address', 'logo_path'])]
 class Ensemble extends Model
 {
     /** @use HasFactory<EnsembleFactory> */
@@ -163,6 +166,41 @@ class Ensemble extends Model
             ->orderByPivot('created_at')
             ->orderByPivot('id')
             ->first();
+    }
+
+    /**
+     * The membership of the person picked as the Musical Director, when they are in the app.
+     *
+     * @return BelongsTo<Membership, $this>
+     */
+    public function musicalDirectorMembership(): BelongsTo
+    {
+        return $this->belongsTo(Membership::class, 'musical_director_membership_id');
+    }
+
+    /**
+     * The Musical Director when they are a member here. Nobody is filled in
+     * for them when they leave: it is only a label.
+     */
+    public function musicalDirector(): ?User
+    {
+        $picked = $this->musicalDirectorMembership;
+
+        return $picked !== null && (int) $picked->ensemble_id === (int) $this->id ? $picked->user : null;
+    }
+
+    /**
+     * The Musical Director's name: a member's, or one typed in for someone not in the app.
+     */
+    public function musicalDirectorName(): ?string
+    {
+        $director = $this->musicalDirector();
+
+        if ($director !== null) {
+            return $director->name;
+        }
+
+        return filled($this->musical_director_name) ? $this->musical_director_name : null;
     }
 
     /**

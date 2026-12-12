@@ -73,6 +73,8 @@ new #[Layout('layouts.super-admin'), Title('Ensemble')] class extends Component 
         <dd>{{ $ensemble->timezone }}</dd>
         <dt class="text-zinc-500">{{ __('Contact person') }}</dt>
         <dd>{{ $ensemble->contactPerson()?->name ?? '-' }}</dd>
+        <dt class="text-zinc-500">{{ __('Musical Director') }}</dt>
+        <dd data-test="musical-director">{{ $ensemble->musicalDirectorName() ?? '-' }}</dd>
         <dt class="text-zinc-500">{{ __('Ensemble email') }}</dt>
         <dd>{{ $ensemble->email ?? '-' }}</dd>
         <dt class="text-zinc-500">{{ __('Rehearsal address') }}</dt>

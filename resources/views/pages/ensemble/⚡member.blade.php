@@ -77,6 +77,12 @@ new #[Title('Profile')] class extends Component {
     {
         return $this->ensemble->contactPerson()?->id === $this->membership->user_id;
     }
+
+    #[Computed]
+    public function isDirector(): bool
+    {
+        return $this->ensemble->musicalDirector()?->id === $this->membership->user_id;
+    }
 }; ?>
 
 <section class="w-full">
@@ -118,6 +124,9 @@ new #[Title('Profile')] class extends Component {
                     <div class="mb-5 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
                         @if ($membership->primary_instrument)
                             <span class="inline-flex items-center rounded-md border border-zinc-300 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-zinc-600 dark:border-zinc-600 dark:text-zinc-300" data-test="instrument-badge">{{ $membership->instrumentName($membership->primary_instrument) }}</span>
+                        @endif
+                        @if ($this->isDirector)
+                            <flux:badge size="sm" color="violet" data-test="director-badge">{{ __('Musical Director') }}</flux:badge>
                         @endif
                         @if ($this->isContact)
                             <flux:badge size="sm" color="orange" data-test="contact-badge">{{ __(':Ensemble contact', ['ensemble' => $ensemble->word()]) }}</flux:badge>
