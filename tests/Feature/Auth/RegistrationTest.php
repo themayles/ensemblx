@@ -151,7 +151,8 @@ test('registering is written to the audit trail', function () {
         ->and($joined->getProperty('role'))->toBe('admin');
 
     expect($allMembers->description)->toBe('Started the All Members group')
-        ->and($allMembers->subject->is(Group::sole()))->toBeTrue();
+        ->and($allMembers->subject->is(Group::sole()))->toBeTrue()
+        ->and($allMembers->causer_id)->toBeNull();
 });
 
 test('the password is not written to the audit trail', function () {

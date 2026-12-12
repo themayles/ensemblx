@@ -96,7 +96,7 @@ new #[Layout('layouts.super-admin'), Title('Activity')] class extends Component 
                     <tr class="border-b border-zinc-200 align-top dark:border-zinc-800" data-test="activity-row">
                         <td class="py-2 pr-4 whitespace-nowrap">{{ $entry->created_at?->timezone('Australia/Melbourne')->format('Y-m-d H:i') }}</td>
                         <td class="py-2 pr-4">
-                            {{ $entry->causer?->name ?? __('the app') }}
+                            {{ $entry->causer?->name ?? ($entry->causer_id === null ? \App\Support\Maestro::NAME : __('Someone since deleted')) }}
                             @if ($entry->getProperty('impersonator'))
                                 <span class="block text-zinc-500" data-test="impersonated-by">{{ __('done by :name', ['name' => $entry->getProperty('impersonator')]) }}</span>
                             @endif

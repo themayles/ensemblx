@@ -42,8 +42,10 @@ class ActivityFeed
                     $query->orWhere(fn (Builder $q) => $q->where('subject_type', (new $type)->getMorphClass())->whereIn('subject_id', $ids));
                 }
             })
-            // Things the app does by itself, like keeping All Members up to date, are left out.
-            ->whereNotNull('causer_id')
+            // Things the app does by itself are credited to Maestro. Starting the All Members group shows;
+            // keeping it up to date as people come and go is left out, as it would crowd the list.
+            ->where(fn (Builder $query) => $query->whereNotNull('causer_id')
+                ->orWhere(fn (Builder $q) => $q->where('subject_type', (new Group)->getMorphClass())->where('event', 'created')))
             ->whereNot(fn (Builder $q) => $q->where('subject_type', (new Membership)->getMorphClass())->where('event', 'created'))
             ->with([
                 'causer',
@@ -60,7 +62,12 @@ class ActivityFeed
      */
     public static function sentence(Activity $entry, Ensemble $ensemble): string
     {
-        $who = $entry->causer instanceof User ? $entry->causer->first_name : __('Someone');
+        // No one behind it means the app did it (Maestro); a person since deleted is just "Someone".
+        $who = match (true) {
+            $entry->causer instanceof User => $entry->causer->first_name,
+            $entry->causer_id === null => Maestro::NAME,
+            default => __('Someone'),
+        };
         $subject = $entry->subject;
 
         $what = match (true) {

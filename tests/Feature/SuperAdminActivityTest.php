@@ -84,13 +84,13 @@ test('the tracker shows the details saved with an entry', function () {
         ->assertSee('Bendigo');
 });
 
-test('entries nobody caused are shown as done by the app', function () {
+test('entries nobody caused are credited to Maestro', function () {
     activity('groups')->log('Joined automatically');
 
     $this->actingAs(User::factory()->superAdmin()->create())
         ->get(route('super-admin.activity'))
         ->assertSee('Joined automatically')
-        ->assertSee('the app');
+        ->assertSee('Maestro');
 });
 
 test('entries whose subject has gone still show', function () {
