@@ -22,12 +22,17 @@
             <div class="contents lg:flex lg:flex-col lg:gap-10" data-test="home-left">
                 @if ($quote)
                     <figure class="rounded-3xl bg-white px-6 py-8 text-center shadow-sm ring-1 ring-zinc-200/70 sm:px-12 sm:py-10 dark:bg-zinc-800 dark:ring-zinc-700" data-test="home-quote">
-                        <flux:badge size="sm" color="orange" data-test="home-quote-ensemble">{{ $quote->ensemble->short_name ?: $quote->ensemble->name }}</flux:badge>
-                        <blockquote class="mx-auto mt-4 max-w-2xl text-2xl font-extrabold leading-snug tracking-tight text-zinc-900 sm:text-3xl dark:text-white">
+                        <blockquote class="mx-auto max-w-2xl text-2xl font-extrabold leading-snug tracking-tight text-zinc-900 sm:text-3xl dark:text-white">
                             &ldquo;{{ $quote->body }}&rdquo;
                         </blockquote>
                         <figcaption class="mt-4">
-                            <flux:text class="text-base font-bold text-zinc-800! dark:text-zinc-100!" data-test="home-quote-speaker">{{ $quote->speakerName() }}</flux:text>
+                            <div class="flex flex-wrap items-center justify-center gap-2">
+                                <flux:text class="text-base font-bold text-zinc-800! dark:text-zinc-100!" data-test="home-quote-speaker">{{ $quote->speakerName() }}</flux:text>
+                                {{-- Which band, only worth saying when you are in more than one. --}}
+                                @if ($quoteShowsBand)
+                                    <flux:badge size="sm" color="orange" data-test="home-quote-ensemble">{{ $quote->ensemble->short_name ?: $quote->ensemble->name }}</flux:badge>
+                                @endif
+                            </div>
                             @if ($quote->event)
                                 <flux:text class="text-sm">{{ __('At :event, :date', ['event' => $quote->event->title, 'date' => \App\Support\Display::date($quote->day())]) }}</flux:text>
                             @elseif ($quote->day())
