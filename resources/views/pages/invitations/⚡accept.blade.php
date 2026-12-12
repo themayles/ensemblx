@@ -114,8 +114,8 @@ new #[Layout('layouts::auth')] #[Title('Join your ensemble')] class extends Comp
     <x-auth-header
         :title="__('Join :ensemble', ['ensemble' => $invitation->ensemble->name])"
         :description="$invitation->inviter
-            ? __(':inviter has invited you to join as :role.', ['inviter' => $invitation->inviter->name, 'role' => mb_strtolower($invitation->role->label())])
-            : __('You have been invited to join as :role.', ['role' => mb_strtolower($invitation->role->label())])"
+            ? __(':inviter has invited you to join as :role.', ['inviter' => $invitation->inviter->name, 'role' => $invitation->role->withArticle()])
+            : __('You have been invited to join as :role.', ['role' => $invitation->role->withArticle()])"
     />
 
     @if ($invitation->currentStatus() === InvitationStatus::Accepted)

@@ -26,6 +26,20 @@ enum Role: string
     }
 
     /**
+     * The role in lower case with "a" or "an" in front, for sentences
+     * like "join as a member" or "join as an admin".
+     */
+    public function withArticle(): string
+    {
+        return match ($this) {
+            self::Admin => __('an admin'),
+            self::Moderator => __('a moderator'),
+            self::Member => __('a member'),
+            self::Guest => __('a guest'),
+        };
+    }
+
+    /**
      * Admins and moderators start groups, change them and choose who is in them.
      */
     public function canEditGroups(): bool
