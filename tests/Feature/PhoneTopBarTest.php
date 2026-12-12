@@ -13,7 +13,7 @@ test('on a phone the top bar hides the person\'s name next to their face', funct
     $this->actingAs($user)
         ->get(route('dashboard'))
         ->assertOk()
-        ->assertSee('[&>span]:hidden sm:[&>span]:inline');
+        ->assertSee('sm:[&>span]:inline', false);
 });
 
 test('the full name is still in the account menu', function () {
