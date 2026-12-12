@@ -19,7 +19,7 @@
         <livewire:pages::home.invitations />
 
         {{-- Two equal columns on desktop: the left holds the friendly bits, the right your events.
-             On phones one column, in Richard's order: quote, birthdays, events, then the rest. --}}
+             On phones one column, in Richard's order: quote, events, birthdays, then the rest. --}}
         <div class="flex flex-col gap-10 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12" data-test="home-columns">
             {{-- "contents" on phones lets the events slot in between these cards; a real column from lg up. --}}
             <div class="contents lg:flex lg:flex-col lg:gap-10" data-test="home-left">
@@ -55,9 +55,11 @@
                     @endcan
                 @endif
 
-                <livewire:pages::home.birthdays />
+                {{-- These three go under the events on phones. --}}
+                <div class="max-lg:order-1">
+                    <livewire:pages::home.birthdays />
+                </div>
 
-                {{-- Under the events on phones. --}}
                 <div class="max-lg:order-1">
                     <livewire:pages::home.activity />
                 </div>

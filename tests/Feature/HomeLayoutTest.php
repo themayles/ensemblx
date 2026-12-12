@@ -59,3 +59,14 @@ test('upcoming birthdays sit in the left column, under the quote and before the 
             'data-test="home-right"',
         ], false);
 });
+
+test('on phones birthdays come after the events, with activity and faces', function () {
+    $page = $this->actingAs(homeLayoutPerson())->get(route('dashboard'))->getContent();
+
+    // Everything wrapped in max-lg:order-1 drops below the events on phones; birthdays must be inside the first one.
+    $beforeWrapper = str($page)->before('class="max-lg:order-1"')->toString();
+    $firstWrapper = str($page)->after('class="max-lg:order-1"')->before('data-test="home-activity"')->toString();
+
+    expect($beforeWrapper)->not->toContain('data-test="home-birthdays')
+        ->and($firstWrapper)->toContain('data-test="home-birthdays');
+});
