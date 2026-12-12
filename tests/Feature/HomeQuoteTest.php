@@ -26,7 +26,7 @@ test('home shows no quote card when there are no quotes', function () {
         ->assertDontSee('data-test="home-quote"', false);
 });
 
-test('home shows a quote with who said it, the event and the band short name', function () {
+test('home shows a quote with who said it and the event, and no band name with only one band', function () {
     $ensemble = Ensemble::factory()->create(['name' => 'Bendigo Concert Band', 'short_name' => 'BCB']);
     $event = Event::factory()->for($ensemble)->create(['title' => 'Christmas concert', 'date' => '2026-12-05']);
     Quote::factory()->for($ensemble)->create([
@@ -41,16 +41,28 @@ test('home shows a quote with who said it, the event and the band short name', f
         ->assertSee('Who moved my mute?')
         ->assertSee('Sam Lee')
         ->assertSee('At Christmas concert, Sat 5 Dec 2026')
-        ->assertSee('BCB');
+        ->assertDontSee('data-test="home-quote-ensemble"', false);
 });
 
-test('home sits the quote above everything else', function () {
+test('with more than one band, the band short name sits to the right of who said it', function () {
+    $user = User::factory()->create();
+    $ensemble = Ensemble::factory()->create(['short_name' => 'BCB']);
+    homeQuotePerson($ensemble, user: $user);
+    homeQuotePerson(Ensemble::factory()->create(), user: $user);
+    Quote::factory()->for($ensemble)->create(['said_by_name' => 'Sam Lee']);
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertSeeInOrder(['data-test="home-quote-speaker"', 'Sam Lee', 'data-test="home-quote-ensemble"', 'BCB'], false);
+});
+
+test('home sits the quote at the top of the left column, under the once a day greeting', function () {
     $ensemble = Ensemble::factory()->create();
     Quote::factory()->for($ensemble)->create(['body' => 'Top of the page']);
 
     $this->actingAs(homeQuotePerson($ensemble))
         ->get(route('dashboard'))
-        ->assertSeeInOrder(['data-test="home-quote"', 'data-test="greeting"'], false);
+        ->assertSeeInOrder(['data-test="greeting"', 'data-test="home-left"', 'data-test="home-quote"', 'data-test="home-right"'], false);
 });
 
 test('home picks quotes from all your bands, and never from bands you are not in', function () {

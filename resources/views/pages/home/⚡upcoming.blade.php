@@ -135,7 +135,7 @@ new class extends Component {
                 {{ trans_choice('{1} Coming up today and tomorrow|[2,*] Coming up in the next :count days', Auth::user()->upcoming_days, ['count' => Auth::user()->upcoming_days]) }}
             </flux:heading>
 
-            <div class="mt-4 grid gap-4 lg:grid-cols-2">
+            <div class="mt-4 grid gap-4">
                 @foreach ($this->events as $event)
                     @include('pages.events.card', [
                         'event' => $event,
@@ -153,7 +153,7 @@ new class extends Component {
             <flux:heading size="xl" level="2" class="text-xl! font-extrabold! tracking-tight! sm:text-2xl!">{{ __('Next performance') }}</flux:heading>
             <flux:text class="mt-1 text-base">{{ __('Nothing to perform in that time, so here\'s what\'s next.') }}</flux:text>
 
-            <div class="mt-4 grid gap-4 lg:grid-cols-2">
+            <div class="mt-4 grid gap-4">
                 @foreach ($this->nextPerformances as $event)
                     @include('pages.events.card', [
                         'event' => $event,

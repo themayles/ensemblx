@@ -1,0 +1,44 @@
+<?php
+
+use App\Enums\Role;
+use App\Models\Ensemble;
+use App\Models\Quote;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
+function homeLayoutPerson(): User
+{
+    $ensemble = Ensemble::factory()->create();
+    $user = User::factory()->create();
+    $ensemble->users()->attach($user, ['role' => Role::Member]);
+    Quote::factory()->for($ensemble)->create(['body' => 'Who moved my mute?']);
+
+    return $user;
+}
+
+test('home splits into two equal columns on desktop and one column on phones', function () {
+    $this->actingAs(homeLayoutPerson())
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('class="flex flex-col gap-10 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12" data-test="home-columns"', false)
+        ->assertSee('class="contents lg:flex lg:flex-col lg:gap-10" data-test="home-left"', false);
+});
+
+test('the quote sits in the left column and upcoming events in the right', function () {
+    $this->actingAs(homeLayoutPerson())
+        ->get(route('dashboard'))
+        ->assertSeeInOrder([
+            'data-test="home-left"',
+            'data-test="home-quote"',
+            'data-test="home-right"',
+            'data-test="home-quiet"',
+        ], false);
+});
+
+test('events on Home are listed one per row so they fit the half width column', function () {
+    $view = file_get_contents(resource_path('views/pages/home/⚡upcoming.blade.php'));
+
+    expect($view)->not->toContain('lg:grid-cols-2');
+});
