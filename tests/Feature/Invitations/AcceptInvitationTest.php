@@ -59,7 +59,7 @@ test('a brand new person sees who invited them, with their name filled in', func
     $this->get(route('invitations.accept', 'plain-token'))
         ->assertOk()
         ->assertSee('Join Bendigo Big Band')
-        ->assertSee('Pat Smith has invited you to join as member.')
+        ->assertSee('Pat Smith has invited you to join as a member.')
         ->assertSee('jamie@example.com')
         ->assertDontSee('Ensemble name');
 
