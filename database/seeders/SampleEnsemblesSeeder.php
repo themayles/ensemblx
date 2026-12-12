@@ -28,7 +28,9 @@ use RuntimeException;
  * Fills a staging or local site with made up ensembles, people and a year of
  * history, so every screen has something on it.
  *
- * One ensemble per row of a CSV with the columns Type, Min Members, Max Members.
+ * Makes 50 ensembles from a CSV with the columns Type, Min Members, Max Members,
+ * going through the rows in turn. People belong to between 1 and 5 of them,
+ * most to just one.
  * Every email ends in @example.com and every password is "Password!".
  * It only ever adds: nobody who is already on the site is changed.
  *
@@ -41,6 +43,18 @@ class SampleEnsemblesSeeder extends Seeder
     public const PASSWORD = 'Password!';
 
     public const EMAIL_DOMAIN = 'example.com';
+
+    /**
+     * How many ensembles to make.
+     */
+    public const ENSEMBLES = 50;
+
+    /**
+     * How many ensembles a person belongs to, and how often: weighted to one.
+     *
+     * @var array<int, int>
+     */
+    public const ENSEMBLES_PER_PERSON = [1 => 50, 2 => 25, 3 => 13, 4 => 8, 5 => 4];
 
     /**
      * How far back and ahead events go, in months.
@@ -74,6 +88,9 @@ class SampleEnsemblesSeeder extends Seeder
         'Hamilton', 'Portland', 'Swan Hill', 'Benalla', 'Wangaratta', 'Seymour', 'Warragul', 'Leongatha',
         'Torquay', 'Ararat', 'Stawell', 'Maryborough', 'Kilmore', 'Gisborne', 'Healesville', 'Frankston',
         'Box Hill', 'Williamstown', 'Brunswick', 'Footscray', 'Ringwood', 'Mornington', 'Sunbury', 'Bacchus Marsh',
+        'Camberwell', 'Doncaster', 'Werribee', 'Melton', 'Craigieburn', 'Pakenham', 'Cranbourne', 'Lilydale',
+        'Belgrave', 'Eltham', 'Hawthorn', 'Kew', 'Northcote', 'Coburg', 'Essendon', 'Moonee Ponds',
+        'Ocean Grove', 'Lorne', 'Apollo Bay', 'Inverloch', 'Wonthaggi', 'Phillip Island', 'Mansfield', 'Bright',
     ];
 
     private const STREETS = [
@@ -121,12 +138,14 @@ class SampleEnsemblesSeeder extends Seeder
 
     private string $csvPath;
 
+    private int $ensembleCount;
+
     private string $passwordHash = '';
 
     /** @var array<string, true> */
     private array $usedEmails = [];
 
-    /** @var list<User> */
+    /** @var array<int, User> Person number => their account, once made. */
     private array $people = [];
 
     /** @var array<int, float> How likely each membership is to say yes and turn up. */
@@ -138,9 +157,10 @@ class SampleEnsemblesSeeder extends Seeder
     /** @var list<array{0: string, 1: string, 2: int, 3: string}> */
     private array $summary = [];
 
-    public function __construct(?string $csvPath = null)
+    public function __construct(?string $csvPath = null, ?int $ensembles = null)
     {
         $this->csvPath = $csvPath ?? database_path('seeders/data/sample-ensembles.csv');
+        $this->ensembleCount = $ensembles ?? self::ENSEMBLES;
     }
 
     public function run(): void
@@ -157,16 +177,146 @@ class SampleEnsemblesSeeder extends Seeder
             true,
         );
 
-        DB::transaction(function () use ($rows) {
-            foreach ($rows as [$type, $min, $max]) {
-                $this->seedEnsemble($type, random_int($min, $max));
+        $types = [];
+        $sizes = [];
+
+        for ($i = 0; $i < $this->ensembleCount; $i++) {
+            [$type, $min, $max] = $rows[$i % count($rows)];
+            $types[] = $type;
+            $sizes[] = random_int($min, $max);
+        }
+
+        $seats = $this->seatPeople($sizes);
+
+        DB::transaction(function () use ($types, $seats) {
+            foreach ($types as $i => $type) {
+                $this->seedEnsemble($type, $seats[$i]);
             }
+
+            // Someone's account starts when they first joined any of their ensembles.
+            DB::table('users')
+                ->whereIn('id', array_map(fn (User $user) => $user->id, array_values($this->people)))
+                ->update([
+                    'created_at' => DB::raw('(select min(ensemble_user.created_at) from ensemble_user where ensemble_user.user_id = users.id)'),
+                    'email_verified_at' => DB::raw('(select min(ensemble_user.created_at) from ensemble_user where ensemble_user.user_id = users.id)'),
+                ]);
         });
 
         if (isset($this->command)) {
             $this->command->info('Every password is "'.self::PASSWORD.'".');
             $this->command->table(['Ensemble', 'Type', 'Members', 'Admin email'], $this->summary);
+            $this->showPeopleInSeveralEnsembles();
         }
+    }
+
+    /**
+     * Decide who sits in which ensemble. Each person gets a number of ensembles
+     * (mostly one), and the people in the most ensembles are placed first.
+     *
+     * @param  list<int>  $sizes  Places in each ensemble.
+     * @return list<list<int>> For each ensemble, the person numbers in it.
+     */
+    private function seatPeople(array $sizes): array
+    {
+        $total = array_sum($sizes);
+        $wanted = [];
+
+        $placed = 0;
+
+        while ($placed < $total) {
+            $count = min($this->ensemblesForOnePerson(), $total - $placed, count($sizes));
+            $wanted[] = $count;
+            $placed += $count;
+        }
+
+        rsort($wanted);
+
+        $free = $sizes;
+        $seats = array_fill(0, count($sizes), []);
+        $person = 0;
+
+        foreach ($wanted as $count) {
+            foreach ($this->roomiest($free, $count) as $ensemble) {
+                $seats[$ensemble][] = $person;
+                $free[$ensemble]--;
+            }
+
+            $person++;
+        }
+
+        // Anywhere still short gets people who are only in that one ensemble.
+        foreach ($free as $ensemble => $left) {
+            for (; $left > 0; $left--) {
+                $seats[$ensemble][] = $person++;
+            }
+        }
+
+        return $seats;
+    }
+
+    private function ensemblesForOnePerson(): int
+    {
+        $roll = random_int(1, array_sum(self::ENSEMBLES_PER_PERSON));
+
+        foreach (self::ENSEMBLES_PER_PERSON as $count => $weight) {
+            $roll -= $weight;
+
+            if ($roll <= 0) {
+                return $count;
+            }
+        }
+
+        return 1;
+    }
+
+    /**
+     * Pick up to this many different ensembles that still have room, the
+     * ones with more room being more likely.
+     *
+     * @param  array<int, int>  $free  Places left in each ensemble.
+     * @return list<int>
+     */
+    private function roomiest(array $free, int $count): array
+    {
+        $chosen = [];
+
+        while (count($chosen) < $count) {
+            $open = array_filter($free, fn (int $left, int $ensemble) => $left > 0 && ! in_array($ensemble, $chosen, true), ARRAY_FILTER_USE_BOTH);
+
+            if ($open === []) {
+                break;
+            }
+
+            $roll = random_int(1, array_sum($open));
+
+            foreach ($open as $ensemble => $left) {
+                $roll -= $left;
+
+                if ($roll <= 0) {
+                    $chosen[] = $ensemble;
+                    break;
+                }
+            }
+        }
+
+        return $chosen;
+    }
+
+    private function showPeopleInSeveralEnsembles(): void
+    {
+        $counts = DB::table('ensemble_user')
+            ->whereIn('user_id', array_map(fn (User $user) => $user->id, array_values($this->people)))
+            ->selectRaw('user_id, count(*) as ensembles')
+            ->groupBy('user_id')
+            ->pluck('ensembles', 'user_id');
+
+        $several = $counts->filter(fn ($count) => $count > 1)->sortDesc();
+
+        $this->command->info("{$several->count()} of {$counts->count()} people are in more than one ensemble. Some to log in as:");
+        $this->command->table(['Email', 'Ensembles'], $several->take(15)->map(fn ($count, $userId) => [
+            User::query()->whereKey($userId)->value('email'),
+            $count,
+        ])->values()->all());
     }
 
     /**
@@ -242,10 +392,12 @@ class SampleEnsemblesSeeder extends Seeder
         return null;
     }
 
-    private function seedEnsemble(EnsembleType $type, int $size): void
+    /**
+     * @param  list<int>  $people  Person numbers to put in it.
+     */
+    private function seedEnsemble(EnsembleType $type, array $people): void
     {
-        $town = $this->pick(self::TOWNS);
-        $name = $this->ensembleName($type, $town);
+        [$name, $town] = $this->ensembleName($type);
         $hall = $this->pick(self::HALLS);
         $rehearsalPlace = "{$town} {$hall}, ".random_int(1, 250).' '.$this->pick(self::STREETS).", {$town} VIC";
         $started = CarbonImmutable::now()->subDays(random_int(8 * 365, 9 * 365));
@@ -262,7 +414,7 @@ class SampleEnsemblesSeeder extends Seeder
         $ensemble->updated_at = Carbon::instance($started);
         $ensemble->save();
 
-        $memberships = $this->seedMembers($ensemble, $type, $size, $started);
+        $memberships = $this->seedMembers($ensemble, $type, $people, $started);
         $admin = $memberships[0];
 
         $ensemble->update(['contact_membership_id' => $admin->id]);
@@ -278,10 +430,13 @@ class SampleEnsemblesSeeder extends Seeder
     }
 
     /**
+     * @param  list<int>  $people  Person numbers to put in it.
      * @return list<Membership> The first is the founding admin.
      */
-    private function seedMembers(Ensemble $ensemble, EnsembleType $type, int $size, CarbonImmutable $started): array
+    private function seedMembers(Ensemble $ensemble, EnsembleType $type, array $people, CarbonImmutable $started): array
     {
+        shuffle($people);
+        $size = count($people);
         $admins = $size >= 20 ? 2 : 1;
         $moderators = $size >= 25 ? 2 : ($size >= 6 ? 1 : 0);
         $guests = $size >= 8 ? random_int(1, min(3, intdiv($size, 10) + 1)) : 0;
@@ -304,7 +459,7 @@ class SampleEnsemblesSeeder extends Seeder
                 default => CarbonImmutable::now()->subDays(random_int(7, 365)),
             };
 
-            $user = $this->personFor($joined, $index > 0 && $role !== Role::Guest, array_map(fn (Membership $m) => $m->user_id, $memberships));
+            $user = $this->personFor($people[$index], $joined);
             $primary = $instruments[$index];
 
             $membership = Membership::create([
@@ -349,18 +504,12 @@ class SampleEnsemblesSeeder extends Seeder
     }
 
     /**
-     * A new person, or now and then someone from an ensemble made earlier,
-     * so some people have more than one ensemble to switch between.
+     * The account for a person number, made the first time they join anything.
      */
-    /**
-     * @param  list<int>  $alreadyIn  Users already in this ensemble.
-     */
-    private function personFor(CarbonImmutable $joined, bool $mayReuse, array $alreadyIn): User
+    private function personFor(int $person, CarbonImmutable $joined): User
     {
-        $others = array_values(array_filter($this->people, fn (User $user) => ! in_array($user->id, $alreadyIn, true)));
-
-        if ($mayReuse && $others !== [] && $this->chance(0.05)) {
-            return $this->pick($others);
+        if (isset($this->people[$person])) {
+            return $this->people[$person];
         }
 
         $first = $this->pick(self::FIRST_NAMES);
@@ -378,7 +527,7 @@ class SampleEnsemblesSeeder extends Seeder
             'updated_at' => $joined,
         ])->save();
 
-        $this->people[] = $user;
+        $this->people[$person] = $user;
 
         return $user;
     }
@@ -399,19 +548,30 @@ class SampleEnsemblesSeeder extends Seeder
         return $email;
     }
 
-    private function ensembleName(EnsembleType $type, string $town): string
+    /**
+     * A name nobody has used yet, and the ensemble's town.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function ensembleName(EnsembleType $type): array
     {
-        $candidates = in_array($type, [EnsembleType::CoverBand, EnsembleType::RockBand, EnsembleType::PopBand], true)
-            ? [$this->pick(self::BAND_NAMES), "{$town} {$type->label()}"]
-            : ["{$town} {$type->label()}", "{$town} Community {$type->label()}"];
+        $towns = self::TOWNS;
+        shuffle($towns);
+        $catchy = in_array($type, [EnsembleType::CoverBand, EnsembleType::RockBand, EnsembleType::PopBand], true);
 
-        foreach ($candidates as $candidate) {
-            if (! Ensemble::query()->where('name', $candidate)->exists()) {
-                return $candidate;
+        foreach ($towns as $town) {
+            $candidates = $catchy
+                ? [$this->pick(self::BAND_NAMES), "{$town} {$type->label()}"]
+                : ["{$town} {$type->label()}", "{$town} Community {$type->label()}"];
+
+            foreach ($candidates as $candidate) {
+                if (! Ensemble::query()->where('name', $candidate)->exists()) {
+                    return [$candidate, $town];
+                }
             }
         }
 
-        return $candidates[0].' '.random_int(2, 999);
+        return ["{$towns[0]} {$type->label()} ".random_int(2, 999), $towns[0]];
     }
 
     /**
