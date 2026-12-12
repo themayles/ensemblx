@@ -3,6 +3,7 @@
 use App\Enums\Role;
 use App\Models\Ensemble;
 use App\Models\Event;
+use App\Models\Membership;
 use App\Models\Quote;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -104,7 +105,7 @@ test('the quote shows the band photo of the member who said it', function () {
     $ensemble = Ensemble::factory()->create();
     $sam = User::factory()->create(['first_name' => 'Sam', 'last_name' => 'Lee']);
     $ensemble->users()->attach($sam, ['role' => Role::Member, 'photo_path' => 'photos/sam.jpg']);
-    $samMembership = \App\Models\Membership::where('user_id', $sam->id)->sole();
+    $samMembership = Membership::where('user_id', $sam->id)->sole();
     Quote::factory()->for($ensemble)->create(['said_by_membership_id' => $samMembership->id, 'said_by_name' => 'Sam Lee']);
 
     $html = $this->actingAs(homeQuotePerson($ensemble))->get(route('dashboard'))->getContent();
