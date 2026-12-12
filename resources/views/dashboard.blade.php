@@ -41,6 +41,10 @@
                 <div class="max-lg:order-1">
                     <livewire:pages::home.activity />
                 </div>
+
+                <div class="max-lg:order-1">
+                    <livewire:pages::home.active />
+                </div>
             </div>
 
             <div class="min-w-0" data-test="home-right">

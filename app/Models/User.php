@@ -63,6 +63,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'password' => 'hashed',
             'is_super_admin' => 'boolean',
             'upcoming_days' => 'integer',
+            'last_seen_at' => 'datetime',
         ];
     }
 
