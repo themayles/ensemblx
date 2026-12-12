@@ -58,6 +58,7 @@ Route::prefix('app')->group(function () {
         Route::livewire('admin', 'pages::admin.overview')->name('admin');
         Route::livewire('admin/members', 'pages::admin.members')->name('admin.members');
         Route::livewire('admin/members/instruments', 'pages::admin.instruments')->name('admin.instruments');
+        Route::livewire('admin/members/birthdays', 'pages::admin.birthdays')->name('admin.birthdays');
         Route::livewire('admin/members/invitations', 'pages::admin.invitations')->name('admin.invitations');
         Route::livewire('admin/members/invite', 'pages::admin.invite')->name('admin.invite');
         Route::livewire('admin/members/{membership}', 'pages::admin.member')->whereNumber('membership')->name('admin.member');

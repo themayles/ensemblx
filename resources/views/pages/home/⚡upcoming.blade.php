@@ -8,6 +8,7 @@ use App\Models\Ensemble;
 use App\Models\Event;
 use App\Models\EventReply;
 use App\Models\Membership;
+use App\Support\Birthdays;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
@@ -90,6 +91,15 @@ new class extends Component {
     }
 
     /**
+     * Whether any birthdays are coming up. They have their own card, but count for the quiet message.
+     */
+    #[Computed]
+    public function hasBirthdays(): bool
+    {
+        return Birthdays::upcoming(Auth::user())->isNotEmpty();
+    }
+
+    /**
      * This person's answers to the listed events, by event id.
      *
      * @return array<int, EventAnswer>
@@ -166,7 +176,7 @@ new class extends Component {
         </section>
     @endif
 
-    @if ($this->events->isEmpty() && $this->nextPerformances->isEmpty())
+    @if ($this->events->isEmpty() && $this->nextPerformances->isEmpty() && ! $this->hasBirthdays)
         <div class="rounded-2xl border border-zinc-200 px-6 py-16 text-center sm:px-8 dark:border-zinc-700" data-test="home-quiet">
             <flux:heading size="lg" level="2" class="font-bold!">{{ __('It\'s nice and quiet in here.') }}</flux:heading>
             <flux:text class="mx-auto mt-2 max-w-md text-base">

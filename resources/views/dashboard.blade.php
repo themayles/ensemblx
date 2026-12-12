@@ -17,6 +17,8 @@
 
         <livewire:pages::home.upcoming />
 
+        <livewire:pages::home.birthdays />
+
         <flux:text class="text-center text-sm" data-test="start-another-ensemble">
             {{ __('Loving ensemblx?') }}
             <flux:link :href="route('ensembles.create')" wire:navigate>{{ __('Try it with another ensemble you belong to.') }}</flux:link>
