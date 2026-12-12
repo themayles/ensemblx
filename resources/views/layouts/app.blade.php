@@ -122,7 +122,7 @@
         </header>
 
         <nav class="border-b border-zinc-200/70 dark:border-zinc-800" aria-label="{{ __('Main') }}" data-test="main-nav">
-            <div class="mx-auto flex max-w-4xl items-center gap-2 overflow-x-auto px-6 py-3">
+            <div class="mx-auto flex max-w-4xl items-center gap-1 overflow-x-auto px-4 py-2 sm:gap-2 sm:px-6 sm:py-3">
                 @php
                     // Your own profile page counts as Profile, not Ensemble.
                     $viewedMembership = request()->route('membership');
@@ -150,20 +150,21 @@
                         wire:navigate
                         @if ($isCurrent) aria-current="page" @endif
                         @class([
-                            'inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition',
+                            // On a phone: no icons and thumb sized (44px) pills, so every section fits on one row.
+                            'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-3 text-sm font-medium whitespace-nowrap transition sm:min-h-0 sm:px-4 sm:py-2',
                             'bg-accent/10 text-accent-content' => $isCurrent,
                             'text-zinc-600 hover:bg-zinc-900/5 hover:text-zinc-900 dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white' => ! $isCurrent,
                         ])
                         data-test="nav-{{ $section['route'] }}"
                     >
-                        <flux:icon :name="$section['icon']" variant="mini" class="size-4" />
+                        <flux:icon :name="$section['icon']" variant="mini" class="hidden size-4 sm:block" />
                         {{ $section['label'] }}
                     </a>
                 @endforeach
             </div>
         </nav>
 
-        <main class="mx-auto max-w-4xl px-6 py-12">
+        <main class="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-12">
             {{ $slot }}
         </main>
 
