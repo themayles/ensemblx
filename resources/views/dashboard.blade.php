@@ -33,6 +33,8 @@
                         </blockquote>
                         <figcaption class="mt-4">
                             <div class="flex flex-wrap items-center justify-center gap-2">
+                                {{-- Their band photo; initials for a member without one, or for someone typed in by name. --}}
+                                <x-member-photo :name="$quote->speakerName()" :url="$quote->saidBy?->photoUrl()" size="lg" class="mr-1" />
                                 <flux:text class="text-base font-bold text-zinc-800! dark:text-zinc-100!" data-test="home-quote-speaker">{{ $quote->speakerName() }}</flux:text>
                                 {{-- Which band, only worth saying when you are in more than one. --}}
                                 @if ($quoteShowsBand)

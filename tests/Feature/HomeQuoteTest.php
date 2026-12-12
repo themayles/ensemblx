@@ -99,3 +99,26 @@ test('a guest whose last day has passed sees no quotes from that band', function
         ->get(route('dashboard'))
         ->assertDontSee('Old news');
 });
+
+test('the quote shows the band photo of the member who said it', function () {
+    $ensemble = Ensemble::factory()->create();
+    $sam = User::factory()->create(['first_name' => 'Sam', 'last_name' => 'Lee']);
+    $ensemble->users()->attach($sam, ['role' => Role::Member, 'photo_path' => 'photos/sam.jpg']);
+    $samMembership = \App\Models\Membership::where('user_id', $sam->id)->sole();
+    Quote::factory()->for($ensemble)->create(['said_by_membership_id' => $samMembership->id, 'said_by_name' => 'Sam Lee']);
+
+    $html = $this->actingAs(homeQuotePerson($ensemble))->get(route('dashboard'))->getContent();
+    $card = str($html)->after('data-test="home-quote"')->before('</figure>')->toString();
+
+    expect($card)->toContain('photos/sam.jpg')->toContain('data-test="member-photo"');
+});
+
+test('someone typed in by name gets their initials instead of a photo', function () {
+    $ensemble = Ensemble::factory()->create();
+    Quote::factory()->for($ensemble)->create(['said_by_name' => 'Pat Visitor']);
+
+    $html = $this->actingAs(homeQuotePerson($ensemble))->get(route('dashboard'))->getContent();
+    $card = str($html)->after('data-test="home-quote"')->before('</figure>')->toString();
+
+    expect($card)->toContain('data-test="member-initials"')->toContain('PV');
+});
