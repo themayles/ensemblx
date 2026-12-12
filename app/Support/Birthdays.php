@@ -78,6 +78,7 @@ class Birthdays
      */
     public static function upcoming(User $viewer): Collection
     {
+        /** @var array<int, array{user: User, membership: Membership, date: CarbonImmutable, days: int, ensembles: list<Ensemble>}> $found */
         $found = [];
 
         foreach ($viewer->openEnsembles() as $ensemble) {
