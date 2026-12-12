@@ -194,7 +194,13 @@ class Ensemble extends Model
      */
     public function musicalDirectorName(): ?string
     {
-        return $this->musicalDirector()?->name ?? (filled($this->musical_director_name) ? $this->musical_director_name : null);
+        $director = $this->musicalDirector();
+
+        if ($director !== null) {
+            return $director->name;
+        }
+
+        return filled($this->musical_director_name) ? $this->musical_director_name : null;
     }
 
     /**
