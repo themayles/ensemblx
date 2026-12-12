@@ -21,17 +21,59 @@
             </div>
         @endif
 
+        {{-- One top bar: logo, the section links, then the band and your menu. On a phone the links drop to their own row. --}}
         <header class="border-b border-zinc-200/70 bg-canvas/90 dark:border-zinc-800 dark:bg-zinc-900/90">
-            <div class="flex items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-10">
+            @php
+                $currentEnsemble = auth()->user()->currentEnsemble();
+                $myEnsembles = auth()->user()->openEnsembles()->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values();
+
+                // Your own profile page counts as Profile, not Ensemble.
+                $viewedMembership = request()->route('membership');
+                $viewedUserId = $viewedMembership instanceof \App\Models\Membership
+                    ? $viewedMembership->user_id
+                    : (is_numeric($viewedMembership) ? \App\Models\Membership::whereKey($viewedMembership)->value('user_id') : null);
+                $onOwnProfile = request()->routeIs('member-profile*')
+                    || (request()->routeIs('ensemble.members.show') && (int) $viewedUserId === (int) auth()->id());
+
+                $sections = [
+                    ['label' => __('Home'), 'icon' => 'home', 'route' => 'dashboard', 'current' => request()->routeIs('dashboard'), 'show' => true],
+                    ['label' => __('Profile'), 'icon' => 'user', 'route' => 'member-profile', 'current' => $onOwnProfile, 'show' => $currentEnsemble !== null],
+                    ['label' => $currentEnsemble?->short_name ?: __('Ensemble'), 'icon' => 'user-group', 'route' => 'ensemble', 'current' => (request()->routeIs('ensemble*') || request()->routeIs('events*')) && ! $onOwnProfile, 'show' => $currentEnsemble !== null],
+                    ['label' => __(':Ensemble Admin', ['ensemble' => $currentEnsemble?->word() ?? 'ensemble']), 'icon' => 'clipboard-document-list', 'route' => 'admin', 'current' => request()->routeIs('admin*'), 'show' => $currentEnsemble !== null && auth()->user()->can('viewAdmin', $currentEnsemble)],
+                ];
+            @endphp
+
+            <div class="flex flex-wrap items-center gap-x-3 px-4 pt-3 sm:flex-nowrap sm:gap-x-6 sm:px-6 sm:py-3 lg:px-10">
                 <x-app-logo :href="route('dashboard')" wire:navigate class="shrink-0 text-xl! sm:text-2xl!" data-test="home-link" />
 
-                {{-- On a phone this row must fit 390px: the band name shortens and the menu shows only the face. --}}
-                <div class="flex min-w-0 items-center gap-2 sm:gap-4">
-                    @php
-                        $currentEnsemble = auth()->user()->currentEnsemble();
-                        $myEnsembles = auth()->user()->openEnsembles()->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)->values();
-                    @endphp
+                <nav class="order-last -mx-1 w-full py-2 sm:order-none sm:mx-0 sm:w-auto sm:min-w-0 sm:flex-1 sm:py-0" aria-label="{{ __('Main') }}" data-test="main-nav">
+                    <div class="flex items-center gap-1 overflow-x-auto sm:gap-2">
+                        @foreach ($sections as $section)
+                            @continue (! $section['show'])
 
+                            @php $isCurrent = $section['current']; @endphp
+
+                            <a
+                                href="{{ route($section['route']) }}"
+                                wire:navigate
+                                @if ($isCurrent) aria-current="page" @endif
+                                @class([
+                                    // On a phone: no icons and thumb sized (44px) pills, so every section fits on one row.
+                                    'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-3 text-sm font-medium whitespace-nowrap transition sm:min-h-0 sm:px-4 sm:py-2',
+                                    'bg-accent/10 text-accent-content' => $isCurrent,
+                                    'text-zinc-600 hover:bg-zinc-900/5 hover:text-zinc-900 dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white' => ! $isCurrent,
+                                ])
+                                data-test="nav-{{ $section['route'] }}"
+                            >
+                                <flux:icon :name="$section['icon']" variant="mini" class="hidden size-4 sm:block" />
+                                {{ $section['label'] }}
+                            </a>
+                        @endforeach
+                        </div>
+                </nav>
+
+                {{-- On a phone this row must fit 390px: the band name shortens and the menu shows only the face. --}}
+                <div class="ml-auto flex min-w-0 items-center gap-2 sm:gap-4">
                     @if ($currentEnsemble?->logo_path)
                         <img src="{{ $currentEnsemble->logoUrl() }}" alt="" class="-mr-1 size-8 shrink-0 rounded-lg object-contain sm:-mr-2" data-test="ensemble-logo" />
                     @endif
@@ -121,48 +163,6 @@
             </div>
         </header>
 
-        <nav class="border-b border-zinc-200/70 dark:border-zinc-800" aria-label="{{ __('Main') }}" data-test="main-nav">
-            <div class="flex items-center gap-1 overflow-x-auto px-4 py-2 sm:gap-2 sm:px-6 sm:py-3 lg:px-10">
-                @php
-                    // Your own profile page counts as Profile, not Ensemble.
-                    $viewedMembership = request()->route('membership');
-                    $viewedUserId = $viewedMembership instanceof \App\Models\Membership
-                        ? $viewedMembership->user_id
-                        : (is_numeric($viewedMembership) ? \App\Models\Membership::whereKey($viewedMembership)->value('user_id') : null);
-                    $onOwnProfile = request()->routeIs('member-profile*')
-                        || (request()->routeIs('ensemble.members.show') && (int) $viewedUserId === (int) auth()->id());
-
-                    $sections = [
-                        ['label' => __('Home'), 'icon' => 'home', 'route' => 'dashboard', 'current' => request()->routeIs('dashboard'), 'show' => true],
-                        ['label' => __('Profile'), 'icon' => 'user', 'route' => 'member-profile', 'current' => $onOwnProfile, 'show' => $currentEnsemble !== null],
-                        ['label' => $currentEnsemble?->short_name ?: __('Ensemble'), 'icon' => 'user-group', 'route' => 'ensemble', 'current' => (request()->routeIs('ensemble*') || request()->routeIs('events*')) && ! $onOwnProfile, 'show' => $currentEnsemble !== null],
-                        ['label' => __(':Ensemble Admin', ['ensemble' => $currentEnsemble?->word() ?? 'ensemble']), 'icon' => 'clipboard-document-list', 'route' => 'admin', 'current' => request()->routeIs('admin*'), 'show' => $currentEnsemble !== null && auth()->user()->can('viewAdmin', $currentEnsemble)],
-                    ];
-                @endphp
-
-                @foreach ($sections as $section)
-                    @continue (! $section['show'])
-
-                    @php $isCurrent = $section['current']; @endphp
-
-                    <a
-                        href="{{ route($section['route']) }}"
-                        wire:navigate
-                        @if ($isCurrent) aria-current="page" @endif
-                        @class([
-                            // On a phone: no icons and thumb sized (44px) pills, so every section fits on one row.
-                            'inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-3 text-sm font-medium whitespace-nowrap transition sm:min-h-0 sm:px-4 sm:py-2',
-                            'bg-accent/10 text-accent-content' => $isCurrent,
-                            'text-zinc-600 hover:bg-zinc-900/5 hover:text-zinc-900 dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white' => ! $isCurrent,
-                        ])
-                        data-test="nav-{{ $section['route'] }}"
-                    >
-                        <flux:icon :name="$section['icon']" variant="mini" class="hidden size-4 sm:block" />
-                        {{ $section['label'] }}
-                    </a>
-                @endforeach
-            </div>
-        </nav>
 
         <main class="sm:px-6 sm:py-8 lg:px-10" data-test="page-main">
             {{-- One white sheet per page, on the cream background. Full width with side margins (Richard chose full screen); edge to edge on phones. Text keeps its own reading width. --}}
