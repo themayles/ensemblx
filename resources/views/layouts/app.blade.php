@@ -6,7 +6,7 @@
     <body class="min-h-screen bg-canvas text-zinc-800 antialiased dark:bg-zinc-900 dark:text-zinc-100">
         @if (\App\Support\Impersonation::active())
             <div class="bg-amber-300 text-amber-950" data-test="impersonation-banner">
-                <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-3 text-sm">
+                <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm sm:px-6 lg:px-10">
                     <p>
                         {!! __('You\'re signed in as <strong>:name</strong>. Anything you do is real, and it\'s logged under your name.', ['name' => e(auth()->user()->name)]) !!}
                     </p>
@@ -22,7 +22,7 @@
         @endif
 
         <header class="border-b border-zinc-200/70 bg-canvas/90 dark:border-zinc-800 dark:bg-zinc-900/90">
-            <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-4 sm:px-6">
+            <div class="flex items-center justify-between gap-3 px-4 py-4 sm:px-6 lg:px-10">
                 <x-app-logo :href="route('dashboard')" wire:navigate class="shrink-0 text-xl! sm:text-2xl!" data-test="home-link" />
 
                 {{-- On a phone this row must fit 390px: the band name shortens and the menu shows only the face. --}}
@@ -122,7 +122,7 @@
         </header>
 
         <nav class="border-b border-zinc-200/70 dark:border-zinc-800" aria-label="{{ __('Main') }}" data-test="main-nav">
-            <div class="mx-auto flex max-w-6xl items-center gap-1 overflow-x-auto px-4 py-2 sm:gap-2 sm:px-6 sm:py-3">
+            <div class="flex items-center gap-1 overflow-x-auto px-4 py-2 sm:gap-2 sm:px-6 sm:py-3 lg:px-10">
                 @php
                     // Your own profile page counts as Profile, not Ensemble.
                     $viewedMembership = request()->route('membership');
@@ -164,8 +164,8 @@
             </div>
         </nav>
 
-        <main class="mx-auto max-w-6xl sm:px-6 sm:py-8">
-            {{-- One white sheet per page, on the cream background. Edge to edge on phones. --}}
+        <main class="sm:px-6 sm:py-8 lg:px-10" data-test="page-main">
+            {{-- One white sheet per page, on the cream background. Full width with side margins (Richard chose full screen); edge to edge on phones. Text keeps its own reading width. --}}
             <div class="sheet min-h-[60vh] bg-white px-4 py-6 sm:rounded-2xl sm:px-10 sm:py-12 lg:px-16 dark:bg-zinc-800" data-test="page-sheet">
                 {{ $slot }}
             </div>
