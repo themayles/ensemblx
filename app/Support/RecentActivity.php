@@ -22,6 +22,8 @@ use Illuminate\Support\Collection;
  * joined, a new event, a quote added, someone said yes. Events count only if they
  * are for this person (through their groups or added on their own), even for admins,
  * so nothing from a private group leaks out. Guests joining are left out.
+ *
+ * @phpstan-type Line array{when: CarbonInterface, ensemble: Ensemble, name: string, photo: ?string, text: string}
  */
 class RecentActivity
 {
@@ -38,7 +40,7 @@ class RecentActivity
     /**
      * The newest lines first.
      *
-     * @return Collection<int, array{when: CarbonInterface, ensemble: Ensemble, name: string, photo: ?string, text: string}>
+     * @return Collection<int, Line>
      */
     public static function for(User $user): Collection
     {
@@ -64,7 +66,7 @@ class RecentActivity
     /**
      * People who joined, other than guests and the viewer.
      *
-     * @return Collection<int, array<string, mixed>>
+     * @return Collection<int, Line>
      */
     private static function joined(Ensemble $ensemble, User $user, CarbonInterface $since): Collection
     {
@@ -86,7 +88,7 @@ class RecentActivity
     /**
      * New events that are for the viewer. Cancelled ones are left out.
      *
-     * @return Collection<int, array<string, mixed>>
+     * @return Collection<int, Line>
      */
     private static function newEvents(Membership $mine, CarbonInterface $since): Collection
     {
@@ -105,7 +107,7 @@ class RecentActivity
     /**
      * Quotes added.
      *
-     * @return Collection<int, array<string, mixed>>
+     * @return Collection<int, Line>
      */
     private static function quotes(Ensemble $ensemble, CarbonInterface $since): Collection
     {
@@ -131,7 +133,7 @@ class RecentActivity
     /**
      * Yes answers to events that are for the viewer.
      *
-     * @return Collection<int, array<string, mixed>>
+     * @return Collection<int, Line>
      */
     private static function saidYes(Membership $mine, CarbonInterface $since): Collection
     {
@@ -154,14 +156,14 @@ class RecentActivity
     }
 
     /**
-     * @return array{when: CarbonInterface, ensemble: Ensemble, name: string, photo: ?string, text: string}
+     * @return Line
      */
     private static function line(CarbonInterface $when, Ensemble $ensemble, ?Membership $membership, string $text): array
     {
         return [
             'when' => $when,
             'ensemble' => $ensemble,
-            'name' => $membership?->user?->name ?? $ensemble->name,
+            'name' => $membership?->user->name ?? $ensemble->name,
             'photo' => $membership?->photoUrl(),
             'text' => $text,
         ];
