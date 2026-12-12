@@ -22,6 +22,7 @@
                     ['label' => __('Everyone'), 'route' => 'admin.members'],
                     ['label' => __('Invitations'), 'route' => 'admin.invitations'],
                     ['label' => __('Instruments'), 'route' => 'admin.instruments'],
+                    ['label' => __('Birthdays'), 'route' => 'admin.birthdays'],
                 ],
                 'events' => [
                     ['label' => __('Coming up'), 'route' => 'admin.events'],

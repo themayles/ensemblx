@@ -214,7 +214,11 @@ new #[Title('Event')] class extends Component {
     <div class="sm:rounded-2xl sm:border sm:border-zinc-200 sm:p-8 dark:sm:border-zinc-700">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div class="flex flex-wrap items-center gap-2">
-                <flux:badge size="sm" color="zinc">{{ $event->type->label() }}</flux:badge>
+                @if ($event->type === \App\Enums\EventType::Performance)
+                    <flux:badge size="sm" color="orange" variant="solid" data-test="performance-tag">{{ $event->type->label() }}</flux:badge>
+                @else
+                    <flux:badge size="sm" color="zinc">{{ $event->type->label() }}</flux:badge>
+                @endif
 
                 @if ($event->status === \App\Enums\EventStatus::Tbc)
                     <flux:badge size="sm" color="amber" data-test="tbc-badge">{{ __('TBC') }}</flux:badge>

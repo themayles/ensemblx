@@ -7,7 +7,13 @@
     ])
     data-test="event"
 >
-    <div class="w-14 rounded-xl bg-accent/10 py-2 text-center text-accent-content sm:w-16">
+    @php($isPerformance = $event->type === \App\Enums\EventType::Performance)
+
+    <div @class([
+        'w-14 rounded-xl py-2 text-center sm:w-16',
+        'bg-accent text-accent-foreground' => $isPerformance,
+        'bg-accent/10 text-accent-content' => ! $isPerformance,
+    ]) @if ($isPerformance) data-test="performance-date" @endif>
         <div class="text-xs font-semibold uppercase tracking-wide">{{ $event->date->format('D') }}</div>
         <div class="text-2xl font-black leading-tight">{{ $event->date->format('j') }}</div>
         <div class="text-xs font-semibold uppercase tracking-wide">{{ $event->date->format('M') }}</div>
@@ -27,7 +33,11 @@
             @if ($showEnsemble ?? false)
                 <flux:badge size="sm" color="orange" data-test="event-ensemble">{{ $event->ensemble->short_name ?: $event->ensemble->name }}</flux:badge>
             @endif
-            <flux:badge size="sm" color="zinc">{{ $event->type->label() }}</flux:badge>
+            @if ($isPerformance)
+                <flux:badge size="sm" color="orange" variant="solid" data-test="performance-tag">{{ $event->type->label() }}</flux:badge>
+            @else
+                <flux:badge size="sm" color="zinc">{{ $event->type->label() }}</flux:badge>
+            @endif
 
             @if ($event->status === \App\Enums\EventStatus::Tbc)
                 <flux:badge size="sm" color="amber" data-test="tbc-badge">{{ __('TBC') }}</flux:badge>

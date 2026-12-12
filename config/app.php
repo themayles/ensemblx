@@ -123,4 +123,24 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Super Admin Account
+    |--------------------------------------------------------------------------
+    |
+    | Used by SuperAdminSeeder to make the super admin's account and their
+    | ensemble on a fresh database. Only read when the account doesn't exist.
+    |
+    */
+
+    'super_admin' => [
+        'first_name' => env('SUPER_ADMIN_FIRST_NAME'),
+        'last_name' => env('SUPER_ADMIN_LAST_NAME'),
+        'email' => env('SUPER_ADMIN_EMAIL'),
+        'password' => env('SUPER_ADMIN_PASSWORD'),
+        'ensemble' => env('SUPER_ADMIN_ENSEMBLE'),
+        'ensemble_type' => env('SUPER_ADMIN_ENSEMBLE_TYPE'),
+        'town' => env('SUPER_ADMIN_TOWN'),
+    ],
+
 ];

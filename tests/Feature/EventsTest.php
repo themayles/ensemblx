@@ -596,3 +596,24 @@ test('deleting a group takes it off its events', function () {
 
     expect($event->groups()->count())->toBe(0);
 });
+
+// Performances stand out
+
+test('performances get a solid date and a solid Performance tag, other events do not', function () {
+    $ensemble = Ensemble::factory()->create();
+    $me = eventsPerson($ensemble);
+    $all = eventsGroup($ensemble, 'Everyone here', [$me]);
+
+    $gig = Event::factory()->for($ensemble)->create(['title' => 'Christmas concert', 'type' => EventType::Performance, 'date' => eventsDay(3)]);
+    $gig->groups()->attach($all);
+    $rehearsal = Event::factory()->for($ensemble)->create(['title' => 'Tuesday rehearsal', 'type' => EventType::Rehearsal, 'date' => eventsDay(2)]);
+    $rehearsal->groups()->attach($all);
+
+    $page = $this->actingAs($me)->get(route('events'))->assertOk();
+
+    expect(substr_count($page->getContent(), 'data-test="performance-tag"'))->toBe(1)
+        ->and(substr_count($page->getContent(), 'data-test="performance-date"'))->toBe(1);
+
+    $this->actingAs($me)->get(route('events.show', $gig))->assertSee('data-test="performance-tag"', false);
+    $this->actingAs($me)->get(route('events.show', $rehearsal))->assertDontSee('data-test="performance-tag"', false);
+});
