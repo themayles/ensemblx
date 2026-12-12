@@ -15,6 +15,9 @@
             </div>
         @endif
 
+        {{-- Invitations waiting for this person, so they're not only in an email. --}}
+        <livewire:pages::home.invitations />
+
         {{-- Two equal columns on desktop: the left holds the friendly bits, the right your events.
              On phones one column, in Richard's order: quote, birthdays, events, then the rest. --}}
         <div class="flex flex-col gap-10 lg:grid lg:grid-cols-2 lg:items-start lg:gap-12" data-test="home-columns">
