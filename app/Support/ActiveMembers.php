@@ -41,7 +41,7 @@ class ActiveMembers
                 $membership = $withPhoto ?? $memberships->first();
 
                 return [
-                    'seen' => $membership->user->last_seen_at->getTimestamp(),
+                    'seen' => $membership->user->last_seen_at?->getTimestamp() ?? 0,
                     'name' => $membership->user->name,
                     'photo' => $membership->photoUrl(),
                 ];
