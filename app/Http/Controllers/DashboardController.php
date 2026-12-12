@@ -27,6 +27,7 @@ class DashboardController extends Controller
         return view('dashboard', [
             'showGreeting' => $showGreeting,
             'quote' => $this->randomQuote($request),
+            'quoteShowsBand' => ($request->user()?->openEnsembles()->count() ?? 0) > 1,
         ]);
     }
 
