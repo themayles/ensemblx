@@ -44,6 +44,8 @@ Route::prefix('app')->group(function () {
         Route::livewire('ensemble/groups/create', 'pages::ensemble.groups.create')->name('ensemble.groups.create');
         Route::livewire('ensemble/groups/{group}', 'pages::ensemble.groups.show')->name('ensemble.groups.show');
         Route::livewire('ensemble/groups/{group}/edit', 'pages::ensemble.groups.edit')->name('ensemble.groups.edit');
+        Route::livewire('ensemble/quotes', 'pages::ensemble.quotes.index')->name('ensemble.quotes');
+        Route::livewire('ensemble/quotes/create', 'pages::ensemble.quotes.create')->name('ensemble.quotes.create');
 
         // Events in the ensemble being looked at: coming up, past, and each one.
         Route::livewire('events', 'pages::events.index')->name('events');

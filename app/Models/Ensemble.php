@@ -127,6 +127,16 @@ class Ensemble extends Model
     }
 
     /**
+     * Funny things people in the ensemble said.
+     *
+     * @return HasMany<Quote, $this>
+     */
+    public function quotes(): HasMany
+    {
+        return $this->hasMany(Quote::class);
+    }
+
+    /**
      * The membership of the person picked as the ensemble's contact.
      *
      * @return BelongsTo<Membership, $this>
