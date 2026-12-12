@@ -211,7 +211,7 @@ new #[Title('Event')] class extends Component {
         </flux:link>
     </div>
 
-    <div class="rounded-3xl border border-zinc-200/70 bg-white p-8 shadow-sm sm:p-10 dark:border-zinc-800 dark:bg-zinc-800">
+    <div class="rounded-3xl border border-zinc-200/70 bg-white p-5 shadow-sm sm:p-10 dark:border-zinc-800 dark:bg-zinc-800">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div class="flex flex-wrap items-center gap-2">
                 <flux:badge size="sm" color="zinc">{{ $event->type->label() }}</flux:badge>
@@ -330,6 +330,7 @@ new #[Title('Event')] class extends Component {
                 @else
                     <flux:button
                         icon="envelope"
+                        class="h-auto! max-w-full py-2 whitespace-normal!"
                         wire:click="email"
                         wire:confirm="{{ trans_choice('{1} Email this event to the 1 person who hasn\'t answered?|[2,*] Email this event to the :count people who haven\'t answered?', $this->waitingCount) }}"
                         data-test="email-button"
@@ -343,7 +344,7 @@ new #[Title('Event')] class extends Component {
     @endcan
 
     @can('markAttendance', $event)
-        <div class="rounded-3xl border border-zinc-200/70 bg-white p-8 shadow-sm sm:p-10 dark:border-zinc-800 dark:bg-zinc-800" data-test="who-came">
+        <div class="rounded-3xl border border-zinc-200/70 bg-white p-5 shadow-sm sm:p-10 dark:border-zinc-800 dark:bg-zinc-800" data-test="who-came">
             <div class="flex flex-wrap items-start justify-between gap-4">
                 <div>
                     <flux:heading size="xl" level="2" class="text-xl! font-extrabold! tracking-tight!">{{ __('Who came?') }}</flux:heading>
@@ -383,7 +384,7 @@ new #[Title('Event')] class extends Component {
     @endcan
 
     @can('viewAnswers', $event)
-        <div class="rounded-3xl border border-zinc-200/70 bg-white p-8 shadow-sm sm:p-10 dark:border-zinc-800 dark:bg-zinc-800" data-test="who-is-coming">
+        <div class="rounded-3xl border border-zinc-200/70 bg-white p-5 shadow-sm sm:p-10 dark:border-zinc-800 dark:bg-zinc-800" data-test="who-is-coming">
             <flux:heading size="xl" level="2" class="text-xl! font-extrabold! tracking-tight!">{{ __('Who\'s coming') }}</flux:heading>
 
             <div class="mt-6 grid gap-6 sm:grid-cols-3">

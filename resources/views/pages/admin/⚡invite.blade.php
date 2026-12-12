@@ -178,7 +178,7 @@ new #[Title('Invite a member')] class extends Component {
             <flux:text class="mt-2 text-lg">{{ __('We\'ll email them a link to join :name.', ['name' => $ensemble->name]) }}</flux:text>
         </div>
 
-        <div class="rounded-3xl border border-zinc-200/70 bg-white p-8 shadow-sm sm:p-10 dark:border-zinc-800 dark:bg-zinc-800">
+        <div class="rounded-3xl border border-zinc-200/70 bg-white p-5 shadow-sm sm:p-10 dark:border-zinc-800 dark:bg-zinc-800">
             <form wire:submit="send" class="flex flex-col gap-6">
                 <div class="grid gap-6 sm:grid-cols-2">
                     <flux:input wire:model="first_name" :label="__('First name')" type="text" required autofocus />

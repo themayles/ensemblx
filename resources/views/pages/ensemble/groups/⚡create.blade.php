@@ -62,7 +62,7 @@ new #[Title('Start a group')] class extends Component {
         <flux:text class="mt-2 text-lg">{{ __('Give it a name, then you can add people to it.') }}</flux:text>
     </div>
 
-    <div class="rounded-3xl border border-zinc-200/70 bg-white p-8 shadow-sm sm:p-10 dark:border-zinc-800 dark:bg-zinc-800">
+    <div class="rounded-3xl border border-zinc-200/70 bg-white p-5 shadow-sm sm:p-10 dark:border-zinc-800 dark:bg-zinc-800">
         <form wire:submit="create" class="flex flex-col gap-6">
             @include('pages.ensemble.groups.form-fields')
 

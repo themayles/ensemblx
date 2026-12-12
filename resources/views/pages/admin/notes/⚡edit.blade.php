@@ -79,7 +79,7 @@ new #[Title('Edit note')] class extends Component {
             <flux:heading size="xl" level="1" class="text-xl! font-black! tracking-tight! sm:text-2xl!">{{ __('Edit note') }}</flux:heading>
         </div>
 
-        <div class="rounded-3xl border border-zinc-200/70 bg-white p-8 shadow-sm sm:p-10 dark:border-zinc-800 dark:bg-zinc-800">
+        <div class="rounded-3xl border border-zinc-200/70 bg-white p-5 shadow-sm sm:p-10 dark:border-zinc-800 dark:bg-zinc-800">
             <form wire:submit="save" class="flex flex-col gap-6">
                 @include('pages.admin.notes.form-fields')
 

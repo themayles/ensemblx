@@ -88,7 +88,7 @@ new #[Title('Change group details')] class extends Component {
         <flux:text class="mt-2 text-lg">{{ $group->name }}</flux:text>
     </div>
 
-    <div class="rounded-3xl border border-zinc-200/70 bg-white p-8 shadow-sm sm:p-10 dark:border-zinc-800 dark:bg-zinc-800">
+    <div class="rounded-3xl border border-zinc-200/70 bg-white p-5 shadow-sm sm:p-10 dark:border-zinc-800 dark:bg-zinc-800">
         <form wire:submit="save" class="flex flex-col gap-6">
             @include('pages.ensemble.groups.form-fields')
 

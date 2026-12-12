@@ -71,12 +71,12 @@ new #[Title('Members')] class extends Component {
             <ul class="divide-y divide-zinc-200/70 dark:divide-zinc-700" data-test="members-list">
                 @foreach ($this->members as $member)
                     @php($ended = $member->membership->hasEnded($ensemble->timezone))
-                    <li class="flex items-center justify-between gap-4 py-3" data-test="member">
+                    <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3" data-test="member">
                         <span class="flex min-w-0 items-center gap-3">
                             <x-member-photo :name="$member->name" :url="$member->membership->photoUrl()" :class="$ended ? 'opacity-50' : ''" />
                             <a href="{{ route('ensemble.members.show', $member->membership->id) }}" wire:navigate @class(['truncate text-sm hover:underline underline-offset-4', 'text-zinc-700 dark:text-zinc-200' => ! $ended, 'text-zinc-400 dark:text-zinc-500' => $ended]) data-test="member-link">{{ $member->name }}</a>
                         </span>
-                        <span class="flex shrink-0 items-center gap-2">
+                        <span class="flex flex-wrap items-center gap-2" data-test="member-badges">
                             @if ($ended)
                                 <flux:text class="text-xs" data-test="guest-ended">{{ __('Access ended') }}</flux:text>
                             @elseif ($member->membership->role === \App\Enums\Role::Guest && $member->membership->access_until && $this->canSeeGuestDates)
