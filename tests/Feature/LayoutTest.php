@@ -81,3 +81,22 @@ test('text grows a little on wider screens and big monitors', function () {
         ->toContain('@media (min-width: 1536px)')
         ->toContain('font-size: 118.75%');
 });
+
+test('every page sits on one wide white sheet', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->get(route('dashboard'))
+        ->assertOk()
+        ->assertSee('<main class="mx-auto max-w-6xl sm:px-6 sm:py-8">', false)
+        ->assertSee('data-test="page-sheet"', false)
+        ->assertDontSee('max-w-4xl', false);
+});
+
+test('paragraphs keep a comfortable reading width on the sheet', function () {
+    $css = file_get_contents(resource_path('css/app.css'));
+
+    expect($css)
+        ->toContain('.sheet p {')
+        ->toContain('max-width: 75ch');
+});

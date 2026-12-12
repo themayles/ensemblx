@@ -76,7 +76,7 @@ new #[Title('Groups')] class extends Component {
                     </flux:text>
                 </div>
             @else
-                <div class="grid gap-4 sm:grid-cols-2" data-test="groups-list">
+                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-test="groups-list">
                     @foreach ($this->groups as $group)
                         <a
                             href="{{ route('ensemble.groups.show', $group) }}"
