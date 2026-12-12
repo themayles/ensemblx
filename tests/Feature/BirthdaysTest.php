@@ -161,13 +161,17 @@ test('home lists birthdays coming up in all your ensembles, soonest first, with 
     birthdayJoin($choir, 'Amy', 15, 12);
     birthdayJoin($brass, 'Ned', 1, 3);
 
-    $this->actingAs($me)
+    $response = $this->actingAs($me)
         ->get(route('dashboard'))
         ->assertOk()
         ->assertSee('Birthdays coming up')
         ->assertSeeInOrder(['Amy Smith', 'Tuesday 15 December', 'in 3 days', 'CC', 'Zoe Smith', 'Sunday 20 December', 'BB'])
-        ->assertDontSee('Ned Smith')
         ->assertDontSee('data-test="home-quiet"', false);
+
+    // Only the birthdays card: people joining also show under Recent activity.
+    $birthdays = str($response->getContent())->after('data-test="home-birthdays"')->before('data-test="home-activity"')->toString();
+
+    expect($birthdays)->not->toContain('Ned Smith');
 });
 
 test('a birthday today gets a friendly line', function () {
