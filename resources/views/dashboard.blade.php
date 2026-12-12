@@ -40,6 +40,16 @@
                             @endif
                         </figcaption>
                     </figure>
+                @elseif ($quoteEnsemble = auth()->user()->currentEnsemble())
+                    @can('create', [\App\Models\Quote::class, $quoteEnsemble])
+                        <div class="rounded-2xl border border-zinc-200 px-6 py-8 text-center sm:px-8 dark:border-zinc-700" data-test="home-quote-empty">
+                            <flux:text class="mx-auto max-w-md text-base">
+                                {{ __('Heard someone from :band say something amusing and/or clever?', ['band' => $quoteEnsemble->name]) }}
+                                <flux:link :href="route('ensemble.quotes')" wire:navigate class="font-semibold" data-test="home-quote-add">{{ __('Add it to the Quotes page') }}</flux:link>
+                                {{ __('and you\'ll see it pop up here.') }}
+                            </flux:text>
+                        </div>
+                    @endcan
                 @endif
 
                 <livewire:pages::home.birthdays />

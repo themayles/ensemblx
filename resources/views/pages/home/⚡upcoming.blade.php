@@ -8,7 +8,6 @@ use App\Models\Ensemble;
 use App\Models\Event;
 use App\Models\EventReply;
 use App\Models\Membership;
-use App\Support\Birthdays;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
@@ -91,15 +90,6 @@ new class extends Component {
     }
 
     /**
-     * Whether any birthdays are coming up. They have their own card, but count for the quiet message.
-     */
-    #[Computed]
-    public function hasBirthdays(): bool
-    {
-        return Birthdays::upcoming(Auth::user())->isNotEmpty();
-    }
-
-    /**
      * This person's answers to the listed events, by event id.
      *
      * @return array<int, EventAnswer>
@@ -176,12 +166,16 @@ new class extends Component {
         </section>
     @endif
 
-    @if ($this->events->isEmpty() && $this->nextPerformances->isEmpty() && ! $this->hasBirthdays)
-        <div class="rounded-2xl border border-zinc-200 px-6 py-16 text-center sm:px-8 dark:border-zinc-700" data-test="home-quiet">
-            <flux:heading size="lg" level="2" class="font-bold!">{{ __('It\'s nice and quiet in here.') }}</flux:heading>
-            <flux:text class="mx-auto mt-2 max-w-md text-base">
-                {{ __('Nothing to see yet. As your :ensemble gets going, everything you need will show up right here.', ['ensemble' => Auth::user()->currentEnsemble()?->word() ?? 'ensemble']) }}
-            </flux:text>
+    @if ($this->events->isEmpty() && $this->nextPerformances->isEmpty())
+        @php($ensemble = Auth::user()->currentEnsemble())
+        <div class="rounded-2xl border border-zinc-200 px-6 py-12 text-center sm:px-8 dark:border-zinc-700" data-test="home-events-empty">
+            <flux:heading size="lg" level="2" class="font-bold!">{{ __('Events will show here') }}</flux:heading>
+
+            @if ($ensemble && Auth::user()->can('create', [\App\Models\Event::class, $ensemble]))
+                <flux:button :href="route('events.create')" wire:navigate variant="primary" icon="plus" class="mt-6" data-test="home-add-event">
+                    {{ __('Add an event') }}
+                </flux:button>
+            @endif
         </div>
     @endif
 </div>

@@ -33,7 +33,7 @@ test('the quote sits in the left column and upcoming events in the right', funct
             'data-test="home-left"',
             'data-test="home-quote"',
             'data-test="home-right"',
-            'data-test="home-quiet"',
+            'data-test="home-events-empty"',
         ], false);
 });
 

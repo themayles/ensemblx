@@ -24,7 +24,7 @@ test('the home screen greets people by their first name', function () {
     $this->actingAs($user)
         ->get(route('dashboard'))
         ->assertSee('Hi Jamie, welcome in.')
-        ->assertSee("It's nice and quiet in here.");
+        ->assertSee('Events will show here');
 });
 
 test('settings use friendly words', function () {
