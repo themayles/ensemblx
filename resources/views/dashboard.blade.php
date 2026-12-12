@@ -41,14 +41,19 @@
                         </figcaption>
                     </figure>
                 @endif
+
+                <livewire:pages::home.birthdays />
+
+                {{-- Under the events on phones. --}}
+                <div class="max-lg:order-1">
+                    <livewire:pages::home.activity />
+                </div>
             </div>
 
             <div class="min-w-0" data-test="home-right">
                 <livewire:pages::home.upcoming />
             </div>
         </div>
-
-        <livewire:pages::home.birthdays />
 
         <flux:text class="text-center text-sm" data-test="start-another-ensemble">
             {{ __('Loving ensemblx?') }}

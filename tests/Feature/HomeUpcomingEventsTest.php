@@ -109,11 +109,14 @@ test('events past the chosen number of days are left out', function () {
     homeEvent($brass, 8, ['title' => 'Too far off']);
     homeEvent($brass, -1, ['title' => 'Yesterday']);
 
-    $this->actingAs($me)->get(route('dashboard'))
-        ->assertSee('Coming up in the next 7 days')
-        ->assertSee('In a week')
-        ->assertDontSee('Too far off')
-        ->assertDontSee('Yesterday');
+    // Only the events column: new events also show up under Recent activity.
+    $events = str($this->actingAs($me)->get(route('dashboard'))->getContent())->after('data-test="home-right"')->toString();
+
+    expect($events)
+        ->toContain('Coming up in the next 7 days')
+        ->toContain('In a week')
+        ->not->toContain('Too far off')
+        ->not->toContain('Yesterday');
 });
 
 test('only events that are for you show, even for admins', function () {
@@ -195,9 +198,12 @@ test('no next performance section when every ensemble has one in that time', fun
     homeEvent($brass, 3, ['type' => EventType::Performance]);
     homeEvent($brass, 30, ['title' => 'Later gig', 'type' => EventType::Performance]);
 
-    $this->actingAs($me)->get(route('dashboard'))
-        ->assertDontSee('data-test="home-next-performances"', false)
-        ->assertDontSee('Later gig');
+    // Only the events column: new events also show up under Recent activity.
+    $events = str($this->actingAs($me)->get(route('dashboard'))->getContent())->after('data-test="home-right"')->toString();
+
+    expect($events)
+        ->not->toContain('data-test="home-next-performances"')
+        ->not->toContain('Later gig');
 });
 
 // Answering from the home page
