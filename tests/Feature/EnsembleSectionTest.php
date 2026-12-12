@@ -26,7 +26,7 @@ test('the Ensemble section opens on Members', function () {
         ->assertRedirect('/app/ensemble/members');
 });
 
-test('a navigation bar under the top bar links to Home and Ensemble', function () {
+test('the top bar links to Home and Ensemble, between the logo and your menu', function () {
     $user = User::factory()->create();
     joinEnsemble($user, Ensemble::factory()->create());
 
@@ -34,10 +34,13 @@ test('a navigation bar under the top bar links to Home and Ensemble', function (
         ->get(route('dashboard'))
         ->assertSee('data-test="main-nav"', false)
         ->assertSeeInOrder([
-            'data-test="account-menu-button"',
+            '<header',
+            'data-test="home-link"',
             'data-test="main-nav"',
             'data-test="nav-dashboard"',
             'data-test="nav-ensemble"',
+            'data-test="account-menu-button"',
+            '</header>',
         ], false)
         ->assertSee(route('ensemble'));
 });

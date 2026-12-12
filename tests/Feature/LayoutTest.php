@@ -116,3 +116,13 @@ test('text uses a slate ink while borders and backgrounds stay warm', function (
         ->toContain('--color-zinc-200: #e7e5e4;')
         ->toContain('--color-canvas: #fbf7f1;');
 });
+
+test('there is one top bar, and on a phone the section links drop to their own row', function () {
+    $user = User::factory()->create();
+
+    $html = $this->actingAs($user)->get(route('dashboard'))->assertOk()->getContent();
+
+    expect(substr_count($html, '<header'))->toBe(1)
+        ->and(substr_count($html, '<nav'))->toBe(1)
+        ->and($html)->toContain('order-last -mx-1 w-full py-2 sm:order-none');
+});
