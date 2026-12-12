@@ -27,27 +27,38 @@ class ActiveMembers
             return collect();
         }
 
-        return Membership::query()
+        $memberships = Membership::query()
             ->with('user')
             ->whereIn('ensemble_id', $ensembles->keys())
             ->where('user_id', '!=', $user->id)
             ->whereHas('user', fn ($query) => $query->where('last_seen_at', '>=', now()->subHours(self::HOURS)))
-            ->get()
-            // A guest whose last day has passed is no longer one of your band.
-            ->reject(fn (Membership $membership) => $membership->hasEnded($ensembles[$membership->ensemble_id]->timezone))
-            ->groupBy('user_id')
-            ->map(function (Collection $memberships) {
-                $withPhoto = $memberships->first(fn (Membership $membership) => $membership->photo_path !== null);
-                $membership = $withPhoto ?? $memberships->first();
+            ->get();
 
-                return [
+        /** @var array<int, array{seen: int, name: string, photo: ?string}> $people */
+        $people = [];
+
+        foreach ($memberships as $membership) {
+            // A guest whose last day has passed is no longer one of your band.
+            if ($membership->hasEnded($ensembles[$membership->ensemble_id]->timezone)) {
+                continue;
+            }
+
+            $id = $membership->user_id;
+            $photo = $membership->photoUrl();
+
+            // One entry per person; use a band photo if any of the shared bands has one.
+            if (! isset($people[$id]) || ($people[$id]['photo'] === null && $photo !== null)) {
+                $people[$id] = [
                     'seen' => $membership->user->last_seen_at?->getTimestamp() ?? 0,
                     'name' => $membership->user->name,
-                    'photo' => $membership->photoUrl(),
+                    'photo' => $photo,
                 ];
-            })
-            ->sortByDesc('seen')
-            ->map(fn (array $person) => ['name' => $person['name'], 'photo' => $person['photo']])
+            }
+        }
+
+        return collect($people)
+            ->sortByDesc(fn (array $person): int => $person['seen'])
+            ->map(fn (array $person): array => ['name' => $person['name'], 'photo' => $person['photo']])
             ->values();
     }
 }

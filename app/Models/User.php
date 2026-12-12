@@ -28,6 +28,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property int|null $current_ensemble_id
  * @property bool $is_super_admin
  * @property int $upcoming_days
+ * @property Carbon|null $last_seen_at
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property string|null $two_factor_secret
